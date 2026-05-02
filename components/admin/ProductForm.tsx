@@ -1,0 +1,295 @@
+'use client'
+
+import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
+import { Plus, X, Upload } from 'lucide-react'
+import type { Product, Tag, ProductVariant } from '@/types'
+
+interface ProductFormProps {
+  product?: Product
+  tags: Tag[]
+  mode: 'create' | 'edit'
+}
+
+interface VariantDraft {
+  id: string
+  type: 'color' | 'size' | 'surprise'
+  label: string
+  value: string
+  stock: number
+  price_modifier: number
+}
+
+export function ProductForm({ product, tags, mode }: ProductFormProps) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const [name, setName] = useState(product?.name ?? '')
+  const [slug, setSlug] = useState(product?.slug ?? '')
+  const [description, setDescription] = useState(product?.description ?? '')
+  const [price, setPrice] = useState(product?.price?.toString() ?? '')
+  const [isActive, setIsActive] = useState(product?.is_active ?? true)
+  const [isSurprise, setIsSurprise] = useState(product?.is_surprise ?? false)
+  const [images, setImages] = useState<string[]>(product?.images ?? [])
+  const [selectedTags, setSelectedTags] = useState<string[]>(
+    product?.tags?.map((t) => t.id) ?? []
+  )
+  const [variants, setVariants] = useState<VariantDraft[]>(
+    (product?.variants ?? []).map((v) => ({ ...v })) as VariantDraft[]
+  )
+
+  function autoSlug(n: string) {
+    return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+  }
+
+  function handleNameChange(n: string) {
+    setName(n)
+    if (mode === 'create') setSlug(autoSlug(n))
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setUploading(true)
+    const supabase = createClient()
+    const urls: string[] = []
+    for (const file of Array.from(files)) {
+      const ext = file.name.split('.').pop()
+      const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const { error } = await supabase.storage.from('product-images').upload(path, file)
+      if (!error) {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+        urls.push(data.publicUrl)
+      }
+    }
+    setImages((prev) => [...prev, ...urls])
+    setUploading(false)
+  }
+
+  function removeImage(url: string) {
+    setImages((prev) => prev.filter((i) => i !== url))
+  }
+
+  function toggleTag(id: string) {
+    setSelectedTags((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+    )
+  }
+
+  function addVariant() {
+    setVariants((prev) => [
+      ...prev,
+      {
+        id: `new-${Date.now()}`,
+        type: 'color',
+        label: '',
+        value: '',
+        stock: 0,
+        price_modifier: 0,
+      },
+    ])
+  }
+
+  function updateVariant(id: string, field: keyof VariantDraft, val: string | number) {
+    setVariants((prev) => prev.map((v) => (v.id === id ? { ...v, [field]: val } : v)))
+  }
+
+  function removeVariant(id: string) {
+    setVariants((prev) => prev.filter((v) => v.id !== id))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name || !slug || !price) return
+    setLoading(true)
+    const supabase = createClient()
+
+    const productData = {
+      name,
+      slug,
+      description,
+      price: parseFloat(price),
+      is_active: isActive,
+      is_surprise: isSurprise,
+      images,
+    }
+
+    let productId = product?.id
+
+    if (mode === 'create') {
+      const { data, error } = await supabase.from('products').insert(productData).select('id').single()
+      if (error) { toast.error(error.message); setLoading(false); return }
+      productId = data.id
+    } else {
+      const { error } = await supabase.from('products').update(productData).eq('id', productId!)
+      if (error) { toast.error(error.message); setLoading(false); return }
+    }
+
+    // Sync tags
+    await supabase.from('product_tags').delete().eq('product_id', productId!)
+    if (selectedTags.length > 0) {
+      await supabase.from('product_tags').insert(
+        selectedTags.map((tag_id) => ({ product_id: productId!, tag_id }))
+      )
+    }
+
+    // Sync variants
+    await supabase.from('product_variants').delete().eq('product_id', productId!)
+    const newVariants = variants.filter((v) => v.label && v.value)
+    if (newVariants.length > 0) {
+      await supabase.from('product_variants').insert(
+        newVariants.map(({ id: _id, ...v }) => ({ ...v, product_id: productId! }))
+      )
+    }
+
+    toast.success(mode === 'create' ? 'Product created!' : 'Product updated!')
+    router.push('/admin/products')
+    router.refresh()
+    setLoading(false)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+      {/* Basic info */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Name *</Label>
+          <Input required value={name} onChange={(e) => handleNameChange(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Slug *</Label>
+          <Input required value={slug} onChange={(e) => setSlug(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm font-mono" />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Description</Label>
+        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
+      </div>
+
+      <div className="space-y-1.5 w-40">
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Price (€) *</Label>
+        <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
+      </div>
+
+      {/* Flags */}
+      <div className="flex gap-6">
+        <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-ink" />
+          Active (visible in shop)
+        </label>
+        <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
+          <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-ink" />
+          Surprise item
+        </label>
+      </div>
+
+      {/* Images */}
+      <div className="space-y-2">
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Images</Label>
+        <div className="flex flex-wrap gap-2">
+          {images.map((url) => (
+            <div key={url} className="relative w-20 h-20 bg-[#C4B49C] overflow-hidden">
+              <img src={url} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removeImage(url)}
+                className="absolute top-0.5 right-0.5 w-5 h-5 bg-ink/70 text-white flex items-center justify-center"
+              >
+                <X size={10} />
+              </button>
+            </div>
+          ))}
+          <label className="w-20 h-20 bg-[#C4B49C] border border-dashed border-[#A89880] flex flex-col items-center justify-center cursor-pointer hover:border-ink transition-colors">
+            <Upload size={14} className="text-[#8C7D67]" />
+            <span className="text-[9px] text-[#8C7D67] mt-1">{uploading ? '...' : 'Upload'}</span>
+            <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+          </label>
+        </div>
+      </div>
+
+      {/* Tags */}
+      <div className="space-y-2">
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Tags</Label>
+        <div className="flex flex-wrap gap-2">
+          {tags.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => toggleTag(tag.id)}
+              className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-colors ${
+                selectedTags.includes(tag.id)
+                  ? 'bg-ink text-[#F7F3EE] border-ink'
+                  : 'border-[#A89880] text-ink hover:border-ink'
+              }`}
+            >
+              {tag.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Variants */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Variants</Label>
+          <button type="button" onClick={addVariant} className="flex items-center gap-1 text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors">
+            <Plus size={12} /> Add
+          </button>
+        </div>
+        {variants.map((v) => (
+          <div key={v.id} className="grid grid-cols-[1fr_1fr_1fr_80px_80px_auto] gap-2 items-end">
+            <div className="space-y-1">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Type</p>
+              <select
+                value={v.type}
+                onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
+                className="w-full h-9 px-2 text-xs bg-[#C4B49C] border border-[#A89880] text-ink"
+              >
+                <option value="color">Color</option>
+                <option value="size">Size</option>
+                <option value="surprise">Surprise</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Label</p>
+              <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="e.g. Colour" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Value</p>
+              <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="e.g. Blue" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Stock</p>
+              <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">+€</p>
+              <Input type="number" step="0.01" min="0" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+            </div>
+            <button type="button" onClick={() => removeVariant(v.id)} className="h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-3 pt-4">
+        <Button type="submit" disabled={loading} className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
+          {loading ? 'Saving...' : mode === 'create' ? 'Create Product' : 'Save Changes'}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => router.back()} className="border-[#A89880] text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-11 px-6">
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

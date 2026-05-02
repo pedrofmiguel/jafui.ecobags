@@ -1,0 +1,97 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { useCartStore } from '@/lib/stores/cart'
+import { useWishlistStore } from '@/lib/stores/wishlist'
+import { CartDrawer } from './CartDrawer'
+import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
+
+export function Navbar() {
+  const [cartOpen, setCartOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const totalItems = useCartStore((s) => s.totalItems)
+  const wishlistTotal = useWishlistStore((s) => s.totalItems)
+
+  const cartCount = totalItems()
+  const wishCount = wishlistTotal()
+
+  const links = [
+    { href: '/', label: 'Shop' },
+    { href: '/about', label: 'About' },
+    { href: '/where-to-find', label: 'Where to Find' },
+  ]
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-[#A89880]/40 bg-[#C4B49C]/95 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+          <Link href="/" className="font-light tracking-[0.3em] uppercase text-ink text-sm hover:opacity-70 transition-opacity">
+            Jafui
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden md:flex items-center gap-8">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="text-xs tracking-widest uppercase text-ink/70 hover:text-ink transition-colors"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <Link href="/wishlist" className="relative text-ink/70 hover:text-ink transition-colors">
+              <Heart size={18} />
+              {wishCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-ink text-[#F7F3EE] rounded-full text-[9px] flex items-center justify-center">
+                  {wishCount}
+                </span>
+              )}
+            </Link>
+            <button
+              onClick={() => setCartOpen(true)}
+              className="relative text-ink/70 hover:text-ink transition-colors"
+              aria-label="Open cart"
+            >
+              <ShoppingBag size={18} />
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-ink text-[#F7F3EE] rounded-full text-[9px] flex items-center justify-center">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+            <button
+              className="md:hidden text-ink/70 hover:text-ink transition-colors"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu */}
+        {menuOpen && (
+          <div className="md:hidden border-t border-[#A89880]/40 bg-[#C4B49C]">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuOpen(false)}
+                className="block px-4 py-3 text-xs tracking-widest uppercase text-ink/70 hover:text-ink hover:bg-[#D5C5B0] transition-colors"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+    </>
+  )
+}
