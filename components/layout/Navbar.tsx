@@ -1,20 +1,29 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { CartDrawer } from './CartDrawer'
 import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
 
 export function Navbar() {
+  const pathname = usePathname()
   const [cartOpen, setCartOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const totalItems = useCartStore((s) => s.totalItems)
   const wishlistTotal = useWishlistStore((s) => s.totalItems)
 
-  const cartCount = totalItems()
-  const wishCount = wishlistTotal()
+  useEffect(() => { setMounted(true) }, [])
+
+  // Don't render on the paused page
+  if (pathname === '/paused') return null
+
+  // Only show counts after hydration to avoid SSR mismatch
+  const cartCount = mounted ? totalItems() : 0
+  const wishCount = mounted ? wishlistTotal() : 0
 
   const links = [
     { href: '/', label: 'Shop' },
