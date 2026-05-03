@@ -19,8 +19,8 @@ function makeSupabase(request: NextRequest, response: NextResponse) {
   )
 }
 
-export async function middleware(request: NextRequest) {
-  // Skip entirely if env vars are missing (e.g. during local builds without .env)
+export async function proxy(request: NextRequest) {
+  // Skip entirely if env vars are missing
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return NextResponse.next()
   }
