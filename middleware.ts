@@ -20,6 +20,11 @@ function makeSupabase(request: NextRequest, response: NextResponse) {
 }
 
 export async function middleware(request: NextRequest) {
+  // Skip entirely if env vars are missing (e.g. during local builds without .env)
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return NextResponse.next()
+  }
+
   const { pathname } = request.nextUrl
   const response = NextResponse.next()
 
