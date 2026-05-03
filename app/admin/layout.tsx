@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             { href: '/admin/products', label: 'Products' },
             { href: '/admin/stores', label: 'Store Locations' },
             { href: '/admin/tags', label: 'Tags' },
+            { href: '/admin/settings', label: 'Site Settings' },
           ].map((item) => (
             <Link
               key={item.href}

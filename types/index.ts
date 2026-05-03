@@ -12,6 +12,7 @@ export interface ProductVariant {
   value: string
   stock: number
   price_modifier: number
+  image?: string
 }
 
 export interface Product {
