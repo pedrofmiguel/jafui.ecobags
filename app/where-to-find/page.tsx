@@ -1,7 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
-import { StoreMap } from '@/components/map/StoreMap'
+import dynamic from 'next/dynamic'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
+
+const StoreMap = dynamic(
+  () => import('@/components/map/StoreMap').then((m) => m.StoreMap),
+  { ssr: false, loading: () => <div className="w-full h-96 bg-[#D5C5B0] animate-pulse" /> }
+)
 
 export const metadata: Metadata = { title: 'Where to Find — Jafui Ecobags' }
 export const revalidate = 3600
