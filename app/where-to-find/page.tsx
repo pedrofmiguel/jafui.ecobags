@@ -1,12 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
-import dynamic from 'next/dynamic'
+import { StoreMapWrapper } from '@/components/map/StoreMapWrapper'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
-
-const StoreMap = dynamic(
-  () => import('@/components/map/StoreMap').then((m) => m.StoreMap),
-  { ssr: false, loading: () => <div className="w-full h-96 bg-[#D5C5B0] animate-pulse" /> }
-)
 
 export const metadata: Metadata = { title: 'Where to Find — Jafui Ecobags' }
 export const revalidate = 3600
@@ -37,7 +32,7 @@ export default async function WhereToFindPage() {
         </p>
       ) : (
         <>
-          <StoreMap stores={stores} />
+          <StoreMapWrapper stores={stores} />
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {stores.map((store) => (
