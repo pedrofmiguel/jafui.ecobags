@@ -7,7 +7,7 @@ export interface Tag {
 export interface ProductVariant {
   id: string
   product_id: string
-  type: 'color' | 'size' | 'surprise'
+  type: 'color' | 'surprise'
   label: string
   value: string
   stock: number

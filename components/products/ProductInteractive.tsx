@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
-import { Heart, ShoppingBag } from 'lucide-react'
+import { Heart, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Product, ProductVariant } from '@/types'
 
@@ -15,19 +15,51 @@ interface ProductInteractiveProps {
 }
 
 export function ProductInteractive({ product }: ProductInteractiveProps) {
-  const firstImage = product.images[0] ?? null
-  const [activeImage, setActiveImage] = useState<string | null>(firstImage)
+  const variantImages = (product.variants ?? [])
+    .map((v) => v.image)
+    .filter((img): img is string => !!img)
+
+  const fallback = product.images[0] ?? null
+
+  const [activeImage, setActiveImage] = useState<string | null>(
+    variantImages[0] ?? fallback
+  )
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
     product.variants?.[0] ?? null
   )
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   const { addItem: addToCart } = useCartStore()
   const { addItem: addToWish, removeItem: removeWish, hasItem } = useWishlistStore()
   const wished = hasItem(product.id)
 
+  // Keyboard navigation + scroll lock for lightbox
+  useEffect(() => {
+    if (lightboxIndex === null) return
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setLightboxIndex(null)
+      if (e.key === 'ArrowLeft')
+        setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
+      if (e.key === 'ArrowRight')
+        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [lightboxIndex, product.images.length])
+
+  function handleThumbnailClick(img: string) {
+    setActiveImage(img)
+    const match = (product.variants ?? []).find((v) => v.image === img)
+    if (match) setSelectedVariant(match)
+  }
+
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
-    if (v.image) setActiveImage(v.image)
+    setActiveImage(v.image ?? fallback)
   }
 
   function handleAddToCart() {
@@ -60,20 +92,13 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
         product_id: product.id,
         name: product.name,
         price: product.price,
-        image: firstImage ?? '',
+        image: fallback ?? '',
         slug: product.slug,
       })
       toast.success('Saved to wishlist')
     }
   }
 
-  // All images: product images + any variant images not already in the list
-  const variantImages = (product.variants ?? [])
-    .map((v) => v.image)
-    .filter((img): img is string => !!img && !product.images.includes(img))
-  const allThumbnails = [...product.images, ...variantImages]
-
-  // Group variants by type
   const byType = (product.variants ?? []).reduce<Record<string, ProductVariant[]>>(
     (acc, v) => {
       acc[v.type] = [...(acc[v.type] ?? []), v]
@@ -85,151 +110,238 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
   const finalPrice = product.price + (selectedVariant?.price_modifier ?? 0)
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
-      {/* Gallery */}
-      <div className="space-y-3">
-        <div className="relative aspect-[4/5] bg-[#D5C5B0] overflow-hidden">
-          {activeImage ? (
-            <Image
-              src={activeImage}
-              alt={product.name}
-              fill
-              className="object-cover transition-opacity duration-300"
-              priority
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-[#A89880] text-xs tracking-widest uppercase">No image</span>
+    <div className="space-y-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
+
+        {/* ── Left: main image + variation thumbnails ── */}
+        <div className="space-y-3">
+          <div className="relative aspect-[4/5] bg-[#D5C5B0] overflow-hidden">
+            {activeImage ? (
+              <Image
+                src={activeImage}
+                alt={product.name}
+                fill
+                className="object-cover transition-opacity duration-300"
+                priority
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <span className="text-[#A89880] text-xs tracking-widest uppercase">No image</span>
+              </div>
+            )}
+          </div>
+
+          {/* Variation image thumbnails */}
+          {variantImages.length > 1 && (
+            <div className="grid grid-cols-5 gap-2">
+              {variantImages.map((img, i) => (
+                <button
+                  key={img}
+                  onClick={() => handleThumbnailClick(img)}
+                  className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-all ${
+                    activeImage === img
+                      ? 'ring-2 ring-ink ring-offset-1 ring-offset-[#C4B49C]'
+                      : 'opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <Image
+                    src={img}
+                    alt={`${product.name} ${i + 1}`}
+                    fill
+                    className="object-cover"
+                  />
+                </button>
+              ))}
             </div>
           )}
         </div>
 
-        {allThumbnails.length > 1 && (
-          <div className="grid grid-cols-5 gap-2">
-            {allThumbnails.map((img, i) => (
+        {/* ── Right: product info ── */}
+        <div className="space-y-6">
+          {product.is_surprise && (
+            <span className="inline-block bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
+              Surprise Item
+            </span>
+          )}
+
+          <div>
+            <h1 className="text-2xl md:text-3xl font-light tracking-[0.1em] uppercase text-ink">
+              {product.name}
+            </h1>
+            <p className="text-xl text-ink mt-2">€{finalPrice.toFixed(2)}</p>
+          </div>
+
+          {product.tags && product.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {product.tags.map((tag) => (
+                <Badge
+                  key={tag.id}
+                  variant="outline"
+                  className="text-[9px] tracking-widest uppercase border-[#A89880] text-[#8C7D67] rounded-none"
+                >
+                  {tag.name}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          {product.description && (
+            <p className="text-sm text-[#8C7D67] leading-relaxed">{product.description}</p>
+          )}
+
+          {/* Variant selectors */}
+          {Object.keys(byType).length > 0 && (
+            <div className="space-y-4">
+              {Object.entries(byType).map(([type, items]) => (
+                <div key={type}>
+                  <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-2">
+                    {items[0]?.label ?? 'Variations'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {items.map((v) => {
+                      const isSelected = selectedVariant?.id === v.id
+                      const outOfStock = v.stock === 0
+                      return (
+                        <button
+                          key={v.id}
+                          onClick={() => !outOfStock && handleVariantChange(v)}
+                          disabled={outOfStock}
+                          className={`relative px-3 py-1.5 text-xs border transition-colors ${
+                            isSelected
+                              ? 'bg-ink text-[#F7F3EE] border-ink'
+                              : outOfStock
+                              ? 'opacity-30 cursor-not-allowed border-[#A89880] text-ink'
+                              : 'border-[#A89880] text-ink hover:border-ink'
+                          }`}
+                        >
+                          {v.value}
+                          {v.price_modifier !== 0 && (
+                            <span className="ml-1 text-[#8C7D67]">
+                              {v.price_modifier > 0 ? '+' : ''}€{v.price_modifier.toFixed(2)}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3">
+            <Button
+              onClick={handleAddToCart}
+              className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
+            >
+              <ShoppingBag size={14} className="mr-2" />
+              Add to Bag
+            </Button>
+            <button
+              onClick={toggleWishlist}
+              aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+              className="w-12 h-12 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
+            >
+              <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
+            </button>
+          </div>
+
+          <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed">
+            Each piece is unique — made from upcycled fabrics. Minor variations in colour and texture
+            are part of the charm.
+          </p>
+        </div>
+      </div>
+
+      {/* ── More product images ── */}
+      {product.images.length > 0 && (
+        <div>
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">
+            More product images
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {product.images.map((img, i) => (
               <button
                 key={img}
-                onClick={() => setActiveImage(img)}
-                className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-all ${
-                  activeImage === img
-                    ? 'ring-2 ring-ink ring-offset-1 ring-offset-[#C4B49C]'
-                    : 'opacity-60 hover:opacity-100'
-                }`}
+                onClick={() => setLightboxIndex(i)}
+                className="relative aspect-[4/5] bg-[#D5C5B0] overflow-hidden group"
               >
                 <Image
                   src={img}
-                  alt={`${product.name} ${i + 1}`}
+                  alt={`${product.name} photo ${i + 1}`}
                   fill
-                  className="object-cover"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
+                <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/10 transition-colors duration-300" />
               </button>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Info */}
-      <div className="space-y-6">
-        {product.is_surprise && (
-          <span className="inline-block bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
-            Surprise Item
-          </span>
-        )}
-
-        <div>
-          <h1 className="text-2xl md:text-3xl font-light tracking-[0.1em] uppercase text-ink">
-            {product.name}
-          </h1>
-          <p className="text-xl text-ink mt-2">€{finalPrice.toFixed(2)}</p>
         </div>
+      )}
 
-        {product.tags && product.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {product.tags.map((tag) => (
-              <Badge
-                key={tag.id}
-                variant="outline"
-                className="text-[9px] tracking-widest uppercase border-[#A89880] text-[#8C7D67] rounded-none"
-              >
-                {tag.name}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        {product.description && (
-          <p className="text-sm text-[#8C7D67] leading-relaxed">{product.description}</p>
-        )}
-
-        {/* Variant selectors */}
-        {Object.keys(byType).length > 0 && (
-          <div className="space-y-4">
-            {Object.entries(byType).map(([type, items]) => (
-              <div key={type}>
-                <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-2 capitalize">
-                  {type}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {items.map((v) => {
-                    const isSelected = selectedVariant?.id === v.id
-                    const outOfStock = v.stock === 0
-                    return (
-                      <button
-                        key={v.id}
-                        onClick={() => !outOfStock && handleVariantChange(v)}
-                        disabled={outOfStock}
-                        className={`relative px-3 py-1.5 text-xs border transition-colors ${
-                          isSelected
-                            ? 'bg-ink text-[#F7F3EE] border-ink'
-                            : outOfStock
-                            ? 'opacity-30 cursor-not-allowed border-[#A89880] text-ink'
-                            : 'border-[#A89880] text-ink hover:border-ink'
-                        }`}
-                      >
-                        {/* Variant thumbnail preview if it has an image */}
-                        {v.image && (
-                          <span className="inline-block w-4 h-4 mr-1.5 align-middle rounded-sm overflow-hidden relative -top-px">
-                            <Image src={v.image} alt={v.value} width={16} height={16} className="object-cover w-full h-full" />
-                          </span>
-                        )}
-                        {v.label !== v.value ? `${v.value}` : v.value}
-                        {v.price_modifier > 0 && (
-                          <span className="ml-1 text-[#8C7D67]">
-                            +€{v.price_modifier.toFixed(2)}
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Actions */}
-        <div className="flex gap-3">
-          <Button
-            onClick={handleAddToCart}
-            className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
-          >
-            <ShoppingBag size={14} className="mr-2" />
-            Add to Bag
-          </Button>
+      {/* ── Lightbox ── */}
+      {lightboxIndex !== null && (
+        <div
+          className="fixed inset-0 z-50 bg-ink/95 flex items-center justify-center"
+          onClick={() => setLightboxIndex(null)}
+        >
+          {/* Close */}
           <button
-            onClick={toggleWishlist}
-            aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
-            className="w-12 h-12 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
+            onClick={() => setLightboxIndex(null)}
+            className="absolute top-5 right-5 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors"
+            aria-label="Close"
           >
-            <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
+            <X size={22} />
           </button>
-        </div>
 
-        <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed">
-          Each piece is unique — made from upcycled fabrics. Minor variations in colour and texture
-          are part of the charm.
-        </p>
-      </div>
+          {/* Counter */}
+          <span className="absolute top-5 left-1/2 -translate-x-1/2 text-[#F7F3EE]/40 text-[10px] tracking-widest uppercase">
+            {lightboxIndex + 1} / {product.images.length}
+          </span>
+
+          {/* Image */}
+          <div
+            className="relative w-full max-w-3xl h-[80vh] mx-20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Image
+              src={product.images[lightboxIndex]}
+              alt={`${product.name} ${lightboxIndex + 1}`}
+              fill
+              className="object-contain"
+            />
+          </div>
+
+          {/* Prev */}
+          {product.images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
+              }}
+              className="absolute left-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
+              aria-label="Previous image"
+            >
+              <ChevronLeft size={32} />
+            </button>
+          )}
+
+          {/* Next */}
+          {product.images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
+              }}
+              className="absolute right-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
+              aria-label="Next image"
+            >
+              <ChevronRight size={32} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

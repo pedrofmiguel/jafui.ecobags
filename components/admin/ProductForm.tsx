@@ -20,7 +20,7 @@ interface ProductFormProps {
 
 interface VariantDraft {
   id: string
-  type: 'color' | 'size' | 'surprise'
+  type: 'color' | 'surprise'
   label: string
   value: string
   stock: number
@@ -66,7 +66,9 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       const ext = file.name.split('.').pop()
       const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
       const { error } = await supabase.storage.from('product-images').upload(path, file)
-      if (!error) {
+      if (error) {
+        toast.error(`Upload failed: ${error.message}`)
+      } else {
         const { data } = supabase.storage.from('product-images').getPublicUrl(path)
         urls.push(data.publicUrl)
       }
@@ -92,10 +94,12 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
     const ext = file.name.split('.').pop()
     const path = `variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
     const { error } = await supabase.storage.from('product-images').upload(path, file)
-    if (!error) {
-      const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-      updateVariant(variantId, 'image', data.publicUrl)
+    if (error) {
+      toast.error(`Image upload failed: ${error.message}`)
+      return
     }
+    const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+    updateVariant(variantId, 'image', data.publicUrl)
   }
 
   function addVariant() {
@@ -261,67 +265,74 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
           </button>
         </div>
         {variants.map((v) => (
-          <div key={v.id} className="space-y-2 pb-3 border-b border-[#A89880]/20 last:border-0">
-            <div className="grid grid-cols-[1fr_1fr_1fr_80px_80px_auto] gap-2 items-end">
-              <div className="space-y-1">
-                <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Type</p>
-                <select
-                  value={v.type}
-                  onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
-                  className="w-full h-9 px-2 text-xs bg-[#C4B49C] border border-[#A89880] text-ink"
-                >
-                  <option value="color">Color</option>
-                  <option value="size">Size</option>
-                  <option value="surprise">Surprise</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Label</p>
-                <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="e.g. Colour" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Value</p>
-                <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="e.g. Blue" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Stock</p>
-                <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">+€</p>
-                <Input type="number" step="0.01" min="0" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
-              </div>
-              <button type="button" onClick={() => removeVariant(v.id)} className="h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
-                <X size={14} />
-              </button>
-            </div>
+          <div key={v.id} className="flex gap-3 pb-4 border-b border-[#A89880]/20 last:border-0 items-start">
 
-            {/* Variant image */}
-            <div className="flex items-center gap-3 pl-0.5">
-              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] w-20 flex-shrink-0">Variant img</p>
-              {v.image ? (
-                <div className="relative w-10 h-10 bg-[#D5C5B0] overflow-hidden flex-shrink-0">
-                  <img src={v.image} alt="" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => updateVariant(v.id, 'image', '')}
-                    className="absolute top-0 right-0 w-4 h-4 bg-ink/70 text-white flex items-center justify-center"
-                  >
-                    <X size={8} />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex items-center gap-1.5 cursor-pointer text-[10px] text-[#8C7D67] hover:text-ink transition-colors">
-                  <Upload size={11} />
-                  Upload image
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleVariantImageUpload(v.id, e)}
-                    className="hidden"
-                  />
-                </label>
+            {/* Image thumbnail — always visible, click to upload */}
+            <label className="flex-shrink-0 cursor-pointer group relative">
+              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] mb-1">Image</p>
+              <div className={`w-14 h-16 overflow-hidden flex items-center justify-center transition-colors relative ${
+                v.image ? 'bg-[#D5C5B0]' : 'bg-[#C4B49C] border border-dashed border-[#A89880] group-hover:border-ink'
+              }`}>
+                {v.image ? (
+                  <>
+                    <img src={v.image} alt="" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/20 transition-colors flex items-center justify-center">
+                      <Upload size={12} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center gap-1">
+                    <Upload size={12} className="text-[#A89880] group-hover:text-ink transition-colors" />
+                    <span className="text-[8px] text-[#A89880] group-hover:text-ink transition-colors tracking-wide">Add</span>
+                  </div>
+                )}
+              </div>
+              {v.image && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.preventDefault(); updateVariant(v.id, 'image', '') }}
+                  className="absolute top-6 right-0 w-4 h-4 bg-ink text-white flex items-center justify-center"
+                >
+                  <X size={8} />
+                </button>
               )}
+              <input type="file" accept="image/*" onChange={(e) => handleVariantImageUpload(v.id, e)} className="hidden" />
+            </label>
+
+            {/* Fields */}
+            <div className="flex-1 space-y-2">
+              <div className="grid grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
+                <div className="space-y-1">
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Type</p>
+                  <select
+                    value={v.type}
+                    onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
+                    className="w-full h-9 px-2 text-xs bg-[#C4B49C] border border-[#A89880] text-ink"
+                  >
+                    <option value="color">Variation</option>
+                    <option value="surprise">Surprise</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Label</p>
+                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="e.g. Fabric" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Value</p>
+                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="e.g. Olive Velvet" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Stock</p>
+                  <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">+€</p>
+                  <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                </div>
+                <button type="button" onClick={() => removeVariant(v.id)} className="h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
             </div>
           </div>
         ))}
