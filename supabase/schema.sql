@@ -82,6 +82,62 @@ create policy "Admin write store_locations" on store_locations for all using (au
 -- Name: product-images, Public: true
 -- ============================================================
 
+-- ============================================================
+-- Orders
+-- ============================================================
+
+create table if not exists orders (
+  id uuid primary key default gen_random_uuid(),
+  status text not null default 'pending_approval'
+    check (status in ('pending_approval', 'approved', 'declined', 'paid')),
+  customer_name text not null,
+  customer_email text not null,
+  customer_phone text,
+  address text not null,
+  city text not null,
+  postal_code text not null,
+  notes text,
+  total numeric(10,2) not null,
+  stripe_multibanco_intent_id text,
+  stripe_multibanco_entity text,
+  stripe_multibanco_reference text,
+  stripe_multibanco_expires_at timestamptz,
+  stripe_card_session_id text,
+  stripe_card_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references orders(id) on delete cascade,
+  product_id uuid references products(id) on delete set null,
+  variant_id uuid references product_variants(id) on delete set null,
+  product_name text not null,
+  variant_label text,
+  variant_value text,
+  price numeric(10,2) not null,
+  quantity int not null default 1,
+  image text
+);
+
+alter table orders enable row level security;
+alter table order_items enable row level security;
+create policy "Public insert orders" on orders for insert with check (true);
+create policy "Public insert order_items" on order_items for insert with check (true);
+create policy "Admin full access orders" on orders for all using (auth.role() = 'authenticated');
+create policy "Admin full access order_items" on order_items for all using (auth.role() = 'authenticated');
+
+-- Email templates on site_settings
+alter table site_settings
+  add column if not exists email_pending_subject text default 'Your order is waiting for approval',
+  add column if not exists email_pending_body text default 'Thank you for your order! We will review it and contact you within 24 hours.',
+  add column if not exists email_approved_subject text default 'Your order is approved — here''s how to pay',
+  add column if not exists email_approved_body text default 'Great news! Your order has been approved. Please use the payment details below.',
+  add column if not exists email_declined_subject text default 'Update on your order',
+  add column if not exists email_declined_body text default 'We''re sorry, but we are unable to fulfil your order at this time due to limited stock.';
+
+-- ============================================================
 -- Seed some example tags
 insert into tags (name, slug) values
   ('Bags', 'bags'),

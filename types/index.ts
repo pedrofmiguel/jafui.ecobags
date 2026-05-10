@@ -61,3 +61,40 @@ export interface WishlistItem {
   image: string
   slug: string
 }
+
+export type OrderStatus = 'pending_approval' | 'approved' | 'declined' | 'paid'
+
+export interface OrderItem {
+  id: string
+  order_id: string
+  product_id: string | null
+  variant_id: string | null
+  product_name: string
+  variant_label: string | null
+  variant_value: string | null
+  price: number
+  quantity: number
+  image: string | null
+}
+
+export interface Order {
+  id: string
+  status: OrderStatus
+  customer_name: string
+  customer_email: string
+  customer_phone: string | null
+  address: string
+  city: string
+  postal_code: string
+  notes: string | null
+  total: number
+  stripe_multibanco_intent_id: string | null
+  stripe_multibanco_entity: string | null
+  stripe_multibanco_reference: string | null
+  stripe_multibanco_expires_at: string | null
+  stripe_card_session_id: string | null
+  stripe_card_url: string | null
+  created_at: string
+  updated_at: string
+  items?: OrderItem[]
+}

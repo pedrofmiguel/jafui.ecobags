@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav className="flex-1 p-3 space-y-1">
           {[
             { href: '/admin', label: 'Dashboard' },
+            { href: '/admin/orders', label: 'Orders' },
             { href: '/admin/products', label: 'Products' },
             { href: '/admin/stores', label: 'Store Locations' },
             { href: '/admin/tags', label: 'Tags' },

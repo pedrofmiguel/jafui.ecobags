@@ -14,16 +14,54 @@ import { toast } from 'sonner'
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
   const [submitted, setSubmitted] = useState(false)
+  const [orderId, setOrderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 800))
-    setLoading(false)
-    setSubmitted(true)
-    clearCart()
-    toast.success('Order placed! We will be in touch.')
+
+    const form = e.currentTarget
+    const data = new FormData(form)
+
+    const customer = {
+      name: `${data.get('firstName')} ${data.get('lastName')}`.trim(),
+      email: data.get('email') as string,
+      phone: (data.get('phone') as string) || undefined,
+      address: data.get('address') as string,
+      city: data.get('city') as string,
+      postal_code: data.get('postal_code') as string,
+      notes: (data.get('notes') as string) || undefined,
+    }
+
+    const orderItems = items.map((item) => ({
+      product_id: item.product_id,
+      variant_id: item.variant?.id,
+      quantity: item.quantity,
+    }))
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer, items: orderItems }),
+      })
+
+      const json = await res.json()
+
+      if (!res.ok) {
+        toast.error(json.error ?? 'Something went wrong. Please try again.')
+        setLoading(false)
+        return
+      }
+
+      clearCart()
+      setOrderId(json.orderId)
+      setSubmitted(true)
+    } catch {
+      toast.error('Network error. Please try again.')
+      setLoading(false)
+    }
   }
 
   if (items.length === 0 && !submitted) {
@@ -45,10 +83,15 @@ export default function CheckoutPage() {
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Thank you</p>
         <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-4">
-          Order Placed
+          Order Received
         </h1>
+        {orderId && (
+          <p className="text-[11px] tracking-widest uppercase text-[#A89880] mb-4">
+            Order #{orderId.slice(0, 8).toUpperCase()}
+          </p>
+        )}
         <p className="text-sm text-[#8C7D67] mb-8">
-          We received your order and will get back to you shortly to arrange payment and delivery.
+          We received your order and will review it shortly. You will receive an email confirmation with next steps.
         </p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
@@ -71,42 +114,42 @@ export default function CheckoutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">First Name</Label>
-              <Input required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
+              <Input name="firstName" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Last Name</Label>
-              <Input required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
+              <Input name="lastName" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Email</Label>
-            <Input required type="email" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
+            <Input name="email" required type="email" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="space-y-1.5">
             <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Phone (optional)</Label>
-            <Input type="tel" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
+            <Input name="phone" type="tel" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="space-y-1.5">
             <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Address</Label>
-            <Input required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
+            <Input name="address" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">City</Label>
-              <Input required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
+              <Input name="city" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Postal Code</Label>
-              <Input required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
+              <Input name="postal_code" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Notes (optional)</Label>
-            <Textarea className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm resize-none" rows={3} />
+            <Textarea name="notes" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm resize-none" rows={3} />
           </div>
 
           <p className="text-[10px] text-[#A89880] leading-relaxed">
-            Payment will be arranged after we confirm your order. We will contact you via email.
+            Payment is arranged after we review and approve your order. You will receive an email with payment details.
           </p>
 
           <Button

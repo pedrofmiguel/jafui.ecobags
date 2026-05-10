@@ -13,6 +13,12 @@ interface Settings {
   is_paused: boolean
   pause_title: string
   pause_message: string
+  email_pending_subject?: string
+  email_pending_body?: string
+  email_approved_subject?: string
+  email_approved_body?: string
+  email_declined_subject?: string
+  email_declined_body?: string
 }
 
 const PRESETS = [
@@ -42,6 +48,14 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [message, setMessage] = useState(settings?.pause_message ?? '')
   const [loading, setLoading] = useState(false)
 
+  // Email templates
+  const [pendingSubject, setPendingSubject] = useState(settings?.email_pending_subject ?? 'Your order is waiting for approval')
+  const [pendingBody, setPendingBody] = useState(settings?.email_pending_body ?? 'Thank you for your order! We will review it and contact you within 24 hours.')
+  const [approvedSubject, setApprovedSubject] = useState(settings?.email_approved_subject ?? "Your order is approved — here's how to pay")
+  const [approvedBody, setApprovedBody] = useState(settings?.email_approved_body ?? 'Great news! Your order has been approved. Please use the payment details below.')
+  const [declinedSubject, setDeclinedSubject] = useState(settings?.email_declined_subject ?? 'Update on your order')
+  const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? "We're sorry, but we are unable to fulfil your order at this time due to limited stock.")
+
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
     setMessage(preset.message)
@@ -52,13 +66,24 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
     const supabase = createClient()
     const { error } = await supabase
       .from('site_settings')
-      .update({ is_paused: isPaused, pause_title: title, pause_message: message, updated_at: new Date().toISOString() })
+      .update({
+        is_paused: isPaused,
+        pause_title: title,
+        pause_message: message,
+        email_pending_subject: pendingSubject,
+        email_pending_body: pendingBody,
+        email_approved_subject: approvedSubject,
+        email_approved_body: approvedBody,
+        email_declined_subject: declinedSubject,
+        email_declined_body: declinedBody,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', 1)
 
     if (error) {
       toast.error('Failed to save settings')
     } else {
-      toast.success(isPaused ? 'Site is now paused' : 'Site is now live')
+      toast.success('Settings saved')
     }
     setLoading(false)
   }
@@ -78,7 +103,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
                 : 'The shop is open and visible to everyone.'}
             </p>
           </div>
-          {/* Toggle switch */}
           <button
             type="button"
             onClick={() => setIsPaused((v) => !v)}
@@ -93,16 +117,13 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
       <Separator className="bg-[#A89880]/30" />
 
-      {/* Message config */}
+      {/* Pause message */}
       <div className="space-y-5">
         <div>
           <p className="text-xs tracking-widest uppercase text-ink mb-1">Pause message</p>
-          <p className="text-xs text-[#8C7D67]">
-            This is what visitors see when the site is paused.
-          </p>
+          <p className="text-xs text-[#8C7D67]">This is what visitors see when the site is paused.</p>
         </div>
 
-        {/* Presets */}
         <div className="space-y-1.5">
           <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Quick presets</Label>
           <div className="flex flex-wrap gap-2">
@@ -140,7 +161,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
           />
         </div>
 
-        {/* Preview */}
         {(title || message) && (
           <div className="p-4 bg-[#C4B49C] border border-[#A89880]/40 space-y-1.5">
             <p className="text-[9px] tracking-widest uppercase text-[#A89880]">Preview</p>
@@ -148,6 +168,55 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
             {message && <p className="text-xs text-[#8C7D67] leading-relaxed">{message}</p>}
           </div>
         )}
+      </div>
+
+      <Separator className="bg-[#A89880]/30" />
+
+      {/* Email templates */}
+      <div className="space-y-6">
+        <div>
+          <p className="text-xs tracking-widest uppercase text-ink mb-1">Email Templates</p>
+          <p className="text-xs text-[#8C7D67]">Customise the messages sent to customers at each order stage.</p>
+        </div>
+
+        {/* Pending email */}
+        <div className="space-y-3 p-4 bg-[#D5C5B0]">
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">1 — Order Received (pending approval)</p>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Subject</Label>
+            <Input value={pendingSubject} onChange={(e) => setPendingSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Body</Label>
+            <Textarea value={pendingBody} onChange={(e) => setPendingBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
+          </div>
+        </div>
+
+        {/* Approved email */}
+        <div className="space-y-3 p-4 bg-[#D5C5B0]">
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">2 — Order Approved (payment details)</p>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Subject</Label>
+            <Input value={approvedSubject} onChange={(e) => setApprovedSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Body</Label>
+            <Textarea value={approvedBody} onChange={(e) => setApprovedBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
+          </div>
+        </div>
+
+        {/* Declined email */}
+        <div className="space-y-3 p-4 bg-[#D5C5B0]">
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">3 — Order Declined</p>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Subject</Label>
+            <Input value={declinedSubject} onChange={(e) => setDeclinedSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Body</Label>
+            <Textarea value={declinedBody} onChange={(e) => setDeclinedBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
+          </div>
+        </div>
       </div>
 
       <Button
