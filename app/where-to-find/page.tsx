@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { StoreMapWrapper } from '@/components/map/StoreMapWrapper'
+import { StoreLocations } from '@/components/map/StoreLocations'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
 
@@ -31,33 +31,7 @@ export default async function WhereToFindPage() {
           No store locations yet — check back soon.
         </p>
       ) : (
-        <>
-          <StoreMapWrapper stores={stores} />
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            {stores.map((store) => (
-              <div
-                key={store.id}
-                className="p-5 bg-[#EDE5D8] border border-[#A89880]/40"
-              >
-                <p className="text-xs tracking-widest uppercase font-medium text-ink">
-                  {store.name}
-                </p>
-                <p className="text-sm text-[#8C7D67] mt-1">{store.address}</p>
-                {store.website && (
-                  <a
-                    href={store.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-ink/60 hover:text-ink mt-2 inline-block transition-colors"
-                  >
-                    Visit website →
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
+          <StoreLocations stores={stores} />
       )}
     </div>
   )

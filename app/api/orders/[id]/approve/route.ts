@@ -38,11 +38,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
 
     const confirmedIntent = await stripe.paymentIntents.confirm(paymentIntent.id, {
-      payment_method: {
+      payment_method_data: {
         type: 'multibanco',
-        multibanco: { email: order.customer_email },
+        billing_details: { email: order.customer_email },
       },
-    } as Parameters<typeof stripe.paymentIntents.confirm>[1])
+    })
 
     const mbDetails = (confirmedIntent.next_action as {
       multibanco_display_details?: {
