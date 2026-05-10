@@ -70,15 +70,6 @@ const PRODUCTS: {
   images: string[]
   is_surprise: boolean
   tags: string[]
-  variants: Variant[]
-}[] = [
-const PRODUCTS: {
-  name: string
-  description: string
-  price: number
-  images: string[]
-  is_surprise: boolean
-  tags: string[]
   variants: (Variant & { image?: string })[]
 }[] = [
   {
