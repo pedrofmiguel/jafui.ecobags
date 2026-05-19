@@ -63,7 +63,7 @@ export default async function AdminOrdersPage({
       </div>
 
       {/* Status tabs */}
-      <div className="flex gap-1 mb-6 border-b border-[#A89880]/30">
+      <div className="flex gap-1 mb-6 border-b border-[#A89880]/30 overflow-x-auto">
         {tabs.map((tab) => (
           <Link
             key={tab.value}
@@ -85,8 +85,8 @@ export default async function AdminOrdersPage({
       {!orders || orders.length === 0 ? (
         <p className="text-sm text-[#8C7D67]">No orders found.</p>
       ) : (
-        <div className="bg-[#D5C5B0] overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="bg-[#D5C5B0] overflow-hidden overflow-x-auto">
+          <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="border-b border-[#A89880]/40">
                 <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Order</th>

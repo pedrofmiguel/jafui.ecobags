@@ -302,7 +302,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
           {/* Image */}
           <div
-            className="relative w-full max-w-3xl h-[80vh] mx-20"
+            className="relative w-full max-w-3xl h-[80vh] mx-4 sm:mx-20"
             onClick={(e) => e.stopPropagation()}
           >
             <Image

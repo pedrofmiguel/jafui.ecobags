@@ -41,7 +41,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         <Link href="/admin/orders" className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors">
           ← Orders
         </Link>
-        <div className="flex items-center justify-between mt-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 mt-4">
           <div>
             <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">
               Order #{order.id.slice(0, 8).toUpperCase()}
@@ -66,7 +66,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {status === 'approved' && order.stripe_multibanco_entity && (
         <div className="bg-[#EDE5D8] border border-[#D5C5B0] p-5 space-y-4">
           <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Payment Details Sent</p>
-          <div className="flex gap-10">
+          <div className="flex flex-col sm:flex-row gap-6 sm:gap-10">
             <div>
               <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] mb-1">Multibanco Entity</p>
               <p className="text-2xl tracking-widest font-mono text-ink">{order.stripe_multibanco_entity}</p>
@@ -95,7 +95,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {/* Customer info */}
       <div className="bg-[#D5C5B0] p-5">
         <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-3">Customer</p>
-        <div className="grid grid-cols-2 gap-y-2 text-sm">
+        <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <span className="text-[#8C7D67]">Name</span>
           <span className="text-ink">{order.customer_name}</span>
           <span className="text-[#8C7D67]">Email</span>

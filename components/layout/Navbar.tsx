@@ -18,10 +18,11 @@ export function Navbar() {
 
   useEffect(() => { setMounted(true) }, [])
 
-  // Don't render on the paused page
+  // Close menu on route change
+  useEffect(() => { setMenuOpen(false) }, [pathname])
+
   if (pathname === '/paused') return null
 
-  // Only show counts after hydration to avoid SSR mismatch
   const cartCount = mounted ? totalItems() : 0
   const wishCount = mounted ? wishlistTotal() : 0
 
@@ -78,26 +79,31 @@ export function Navbar() {
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Toggle menu"
             >
-              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              {/* Icon swaps with a spin */}
+              <span className={`block transition-transform duration-200 ${menuOpen ? 'rotate-90' : 'rotate-0'}`}>
+                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Mobile menu */}
-        {menuOpen && (
-          <div className="md:hidden border-t border-[#A89880]/40 bg-[#C4B49C]">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setMenuOpen(false)}
-                className="block px-4 py-3 text-xs tracking-widest uppercase text-ink/70 hover:text-ink hover:bg-[#D5C5B0] transition-colors"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        )}
+        {/* Mobile menu — always rendered, slides down via max-height */}
+        <div
+          className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out border-[#A89880]/40 bg-[#C4B49C] ${
+            menuOpen ? 'max-h-48 border-t opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setMenuOpen(false)}
+              className="block px-4 py-3 text-xs tracking-widest uppercase text-ink/70 hover:text-ink hover:bg-[#D5C5B0] transition-colors"
+            >
+              {l.label}
+            </Link>
+          ))}
+        </div>
       </header>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />

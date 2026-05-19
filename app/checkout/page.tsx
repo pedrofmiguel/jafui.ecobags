@@ -133,7 +133,7 @@ export default function CheckoutPage() {
             <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Address</Label>
             <Input name="address" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">City</Label>
               <Input name="city" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />

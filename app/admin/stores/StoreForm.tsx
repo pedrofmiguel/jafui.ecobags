@@ -58,7 +58,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
         <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Address *</Label>
         <Input required value={address} onChange={(e) => setAddress(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Latitude *</Label>
           <Input required type="number" step="any" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="41.1579" className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />

@@ -301,7 +301,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
 
             {/* Fields */}
             <div className="flex-1 space-y-2">
-              <div className="grid grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
+              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
                 <div className="space-y-1">
                   <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Type</p>
                   <select
@@ -329,7 +329,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
                   <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">+€</p>
                   <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
                 </div>
-                <button type="button" onClick={() => removeVariant(v.id)} className="h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
+                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
                   <X size={14} />
                 </button>
               </div>
