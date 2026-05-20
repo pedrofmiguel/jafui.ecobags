@@ -1,9 +1,26 @@
-import { Resend } from 'resend'
+import nodemailer from 'nodemailer'
 
 export async function sendEmail(to: string, subject: string, html: string) {
-  if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured')
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const from = process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev'
-  const { error } = await resend.emails.send({ from, to, subject, html })
-  if (error) throw new Error(`Email send failed: ${error.message}`)
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    throw new Error('GMAIL_USER or GMAIL_APP_PASSWORD is not configured')
+  }
+
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_APP_PASSWORD,
+    },
+  })
+
+  const { rejected } = await transporter.sendMail({
+    from: `Jafui Ecobags <${process.env.GMAIL_USER}>`,
+    to,
+    subject,
+    html,
+  })
+
+  if (rejected.length > 0) {
+    throw new Error(`Email rejected for: ${rejected.join(', ')}`)
+  }
 }

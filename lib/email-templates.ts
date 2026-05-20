@@ -15,10 +15,7 @@ interface BaseEmailProps {
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
-  multibancoEntity: string
-  multibancoReference: string
-  multibancoExpires: string
-  cardUrl: string
+  paymentUrl: string
 }
 
 const palette = {
@@ -91,8 +88,7 @@ export function pendingEmail({ customerName, orderId, items, total, bodyText }: 
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, bodyText,
-  multibancoEntity, multibancoReference, multibancoExpires, cardUrl,
+  customerName, orderId, items, total, bodyText, paymentUrl,
 }: ApprovedEmailProps) {
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Order Approved</h1>
@@ -101,35 +97,12 @@ export function approvedEmail({
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
     ${itemsTable(items, total)}
 
-    <!-- Multibanco -->
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;background:${palette.bg};border:1px solid ${palette.border};">
-      <tr><td style="padding:20px 24px;border-bottom:1px solid ${palette.border};">
-        <p style="margin:0;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};">Pay via Multibanco</p>
-      </td></tr>
-      <tr><td style="padding:24px;">
-        <table cellpadding="0" cellspacing="0">
-          <tr>
-            <td style="padding-right:40px;">
-              <p style="margin:0 0 4px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Entity</p>
-              <p style="margin:0;font-size:28px;letter-spacing:4px;color:${palette.ink};">${multibancoEntity}</p>
-            </td>
-            <td>
-              <p style="margin:0 0 4px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Reference</p>
-              <p style="margin:0;font-size:28px;letter-spacing:4px;color:${palette.ink};">${multibancoReference}</p>
-            </td>
-          </tr>
-        </table>
-        <p style="margin:16px 0 0;font-size:12px;color:${palette.muted};">Amount: <strong style="color:${palette.ink};">€${total.toFixed(2)}</strong> &nbsp;·&nbsp; Pay before: <strong style="color:${palette.ink};">${multibancoExpires}</strong></p>
-      </td></tr>
-    </table>
-
-    <!-- Card -->
-    <p style="font-size:14px;color:${palette.muted};text-align:center;margin:0 0 12px;">Prefer to pay by card?</p>
-    <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-      <a href="${cardUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:14px 32px;">Pay by Card</a>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">Complete Payment</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;margin-top:24px;">Please complete payment within the indicated deadline.</p>
+    <p style="font-size:12px;color:${palette.muted};text-align:center;">You can pay by card, Apple Pay, Google Pay, or any method available at checkout.</p>
+    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">If the button doesn't work, copy this link: <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
   return base(`Your order is approved — Jafui Ecobags`, body)
 }

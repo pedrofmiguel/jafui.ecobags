@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { declinedEmail } from '@/lib/email-templates'
 
@@ -18,11 +19,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .single()
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-  if (order.status === 'declined' || order.status === 'paid') {
-    return NextResponse.json({ error: `Cannot decline an order with status: ${order.status}` }, { status: 400 })
+  if (order.status === 'declined') {
+    return NextResponse.json({ error: 'Order is already declined' }, { status: 400 })
   }
 
-  // Restore stock
+  // If the order was already paid, issue a full refund via SumUp before declining
+  if (order.status === 'paid' && order.sumup_transaction_id) {
+    try {
+      await getSumUp().transactions.refund(order.sumup_transaction_id)
+    } catch (refundErr) {
+      console.error('SumUp refund failed:', refundErr)
+      return NextResponse.json({ error: `Refund failed: ${String(refundErr)}` }, { status: 500 })
+    }
+  }
+
+  // Restore stock for variant items
   for (const item of (order.items as Array<{ variant_id: string | null; quantity: number }>) ?? []) {
     if (!item.variant_id) continue
     const { data: v } = await supabase
@@ -43,7 +54,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .update({ status: 'declined', updated_at: new Date().toISOString() })
     .eq('id', id)
 
-  // Send decline email
   const { data: settings } = await supabase
     .from('site_settings')
     .select('email_declined_subject, email_declined_body')
@@ -51,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .single()
 
   const subject = settings?.email_declined_subject ?? 'Update on your order'
-  const bodyText = settings?.email_declined_body ?? 'We\'re sorry, but we are unable to fulfil your order at this time.'
+  const bodyText = settings?.email_declined_body ?? "We're sorry, but we are unable to fulfil your order at this time."
 
   try {
     await sendEmail(

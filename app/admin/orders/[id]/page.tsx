@@ -62,32 +62,28 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         <OrderActions orderId={order.id} status={status} />
       </div>
 
-      {/* Payment details (if approved) */}
-      {status === 'approved' && order.stripe_multibanco_entity && (
-        <div className="bg-[#EDE5D8] border border-[#D5C5B0] p-5 space-y-4">
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Payment Details Sent</p>
-          <div className="flex flex-col sm:flex-row gap-6 sm:gap-10">
-            <div>
-              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] mb-1">Multibanco Entity</p>
-              <p className="text-2xl tracking-widest font-mono text-ink">{order.stripe_multibanco_entity}</p>
+      {/* Payment details (if approved or paid) */}
+      {(status === 'approved' || status === 'paid') && order.sumup_checkout_url && (
+        <div className="bg-[#EDE5D8] border border-[#D5C5B0] p-5 space-y-3">
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">
+            {status === 'paid' ? 'Payment Completed' : 'Payment Link Sent'}
+          </p>
+          {status === 'paid' ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-green-700 bg-green-100 px-2 py-1">Paid via SumUp</span>
+              {order.sumup_transaction_id && (
+                <span className="text-[11px] text-[#8C7D67] font-mono">{order.sumup_transaction_id}</span>
+              )}
             </div>
-            <div>
-              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] mb-1">Reference</p>
-              <p className="text-2xl tracking-widest font-mono text-ink">{order.stripe_multibanco_reference}</p>
-            </div>
-          </div>
-          {order.stripe_multibanco_expires_at && (
-            <p className="text-xs text-[#8C7D67]">
-              Expires: {new Date(order.stripe_multibanco_expires_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' })}
-            </p>
-          )}
-          {order.stripe_card_url && (
-            <p className="text-xs text-[#8C7D67]">
-              Card link:{' '}
-              <a href={order.stripe_card_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink transition-colors">
-                View Stripe Checkout
-              </a>
-            </p>
+          ) : (
+            <a
+              href={order.sumup_checkout_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs underline text-ink hover:text-[#8C7D67] transition-colors break-all"
+            >
+              {order.sumup_checkout_url}
+            </a>
           )}
         </div>
       )}

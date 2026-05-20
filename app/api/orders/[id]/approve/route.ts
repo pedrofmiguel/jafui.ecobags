@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-// import { getStripe } from '@/lib/stripe'
-// import { sendEmail } from '@/lib/resend'
-// import { approvedEmail } from '@/lib/email-templates'
+import { getSumUp } from '@/lib/sumup'
+import { sendEmail } from '@/lib/resend'
+import { approvedEmail } from '@/lib/email-templates'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -23,18 +23,65 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Order is not pending approval' }, { status: 400 })
   }
 
-  // TODO: Stripe integration (Multibanco + card session) is disabled until configured
-  // const stripe = getStripe()
-  // const amountCents = Math.round(Number(order.total) * 100)
-  // const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-  // ... paymentIntent, checkout session creation ...
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  const merchantCode = process.env.SUMUP_MERCHANT_CODE
+  if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
 
-  await supabase
-    .from('orders')
-    .update({ status: 'approved', updated_at: new Date().toISOString() })
-    .eq('id', id)
+  try {
+    const checkout = await getSumUp().checkouts.create({
+      checkout_reference: id,
+      amount: Number(order.total),
+      currency: 'EUR',
+      merchant_code: merchantCode,
+      description: `Order #${id.slice(0, 8).toUpperCase()} — Jafui Ecobags`,
+      redirect_url: `${siteUrl}/order-confirmed?order=${id}`,
+      return_url: `${siteUrl}/api/webhooks/sumup`,
+      hosted_checkout: { enabled: true },
+    })
 
-  // TODO: send approval email once Stripe is configured
+    if (!checkout.id || !checkout.hosted_checkout_url) {
+      throw new Error('SumUp did not return a hosted checkout URL')
+    }
 
-  return NextResponse.json({ ok: true })
+    await supabase
+      .from('orders')
+      .update({
+        status: 'approved',
+        sumup_checkout_id: checkout.id,
+        sumup_checkout_url: checkout.hosted_checkout_url,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+
+    const { data: settings } = await supabase
+      .from('site_settings')
+      .select('email_approved_subject, email_approved_body')
+      .eq('id', 1)
+      .single()
+
+    const subject = settings?.email_approved_subject ?? "Your order is approved — here's how to pay"
+    const bodyText = settings?.email_approved_body ?? 'Great news! Your order has been approved. Use the button below to complete your payment.'
+
+    try {
+      await sendEmail(
+        order.customer_email,
+        subject,
+        approvedEmail({
+          customerName: order.customer_name,
+          orderId: order.id,
+          items: order.items,
+          total: Number(order.total),
+          bodyText,
+          paymentUrl: checkout.hosted_checkout_url,
+        })
+      )
+    } catch (emailErr) {
+      console.error('Approval email failed:', emailErr)
+    }
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('Approve error:', err)
+    return NextResponse.json({ error: String(err) }, { status: 500 })
+  }
 }

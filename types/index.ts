@@ -88,12 +88,9 @@ export interface Order {
   postal_code: string
   notes: string | null
   total: number
-  stripe_multibanco_intent_id: string | null
-  stripe_multibanco_entity: string | null
-  stripe_multibanco_reference: string | null
-  stripe_multibanco_expires_at: string | null
-  stripe_card_session_id: string | null
-  stripe_card_url: string | null
+  sumup_checkout_id: string | null
+  sumup_checkout_url: string | null
+  sumup_transaction_id: string | null
   created_at: string
   updated_at: string
   items?: OrderItem[]
