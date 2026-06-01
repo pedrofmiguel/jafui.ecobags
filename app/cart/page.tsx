@@ -13,12 +13,12 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Empty</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">Your Bag</h1>
-        <p className="text-sm text-[#8C7D67] mb-8">Nothing in here yet.</p>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Vazio</p>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">O Teu Saco</h1>
+        <p className="text-sm text-[#8C7D67] mb-8">Ainda não tens nada aqui.</p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-            Continue Shopping
+            Continuar a Comprar
           </Button>
         </Link>
       </div>
@@ -28,8 +28,8 @@ export default function CartPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-16">
       <div className="mb-10">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Review</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">Your Bag</h1>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Resumo</p>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">O Teu Saco</h1>
       </div>
 
       <div className="space-y-6">
@@ -84,6 +84,28 @@ export default function CartPage() {
         })}
       </div>
 
+      {/* How it works — compact */}
+      <div className="mt-10 bg-[#EDE5D8] p-5 space-y-3">
+        <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Como funciona</p>
+        <ol className="space-y-1.5">
+          {[
+            'Submetes o pedido — sem pagamento imediato.',
+            'Verificamos o stock manualmente no atelier.',
+            'Enviamos-te um email com os detalhes de pagamento.',
+          ].map((text, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-xs text-[#8C7D67] leading-relaxed">
+              <span className="flex-shrink-0 w-4 h-4 bg-ink text-[#F7F3EE] text-[9px] flex items-center justify-center mt-px">
+                {i + 1}
+              </span>
+              {text}
+            </li>
+          ))}
+        </ol>
+        <Link href="/como-funciona" className="text-[10px] tracking-widest uppercase text-ink/60 hover:text-ink transition-colors">
+          Saber mais →
+        </Link>
+      </div>
+
       <div className="mt-8 flex flex-col items-end gap-4">
         <div className="flex justify-between w-full sm:w-72 text-sm font-medium text-ink">
           <span className="tracking-wide">Total</span>
@@ -91,7 +113,7 @@ export default function CartPage() {
         </div>
         <Link href="/checkout">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12 px-10">
-            Proceed to Checkout
+            Ir para o Checkout
           </Button>
         </Link>
       </div>

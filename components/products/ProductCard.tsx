@@ -42,19 +42,19 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-[#A89880] text-xs tracking-widest uppercase">No image</span>
+            <span className="text-[#A89880] text-xs tracking-widest uppercase">Sem imagem</span>
           </div>
         )}
 
         {product.is_surprise && (
           <span className="absolute top-2 left-2 bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
-            Surprise
+            Surpresa
           </span>
         )}
 
         <button
           onClick={toggleWishlist}
-          aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
+          aria-label={wished ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
           className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full bg-[#C4B49C]/80 backdrop-blur-sm text-ink hover:bg-[#C4B49C] transition-colors"
         >
           <Heart

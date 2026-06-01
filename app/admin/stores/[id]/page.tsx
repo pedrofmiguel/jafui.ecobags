@@ -20,7 +20,7 @@ export default async function EditStorePage({ params }: PageProps) {
   return (
     <div>
       <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-8">
-        Edit: {store.name}
+        Editar: {store.name}
       </h1>
       <StoreForm store={store} mode="edit" />
     </div>

@@ -41,7 +41,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
     if (error) {
       toast.error(error.message)
     } else {
-      toast.success(mode === 'create' ? 'Location added!' : 'Location updated!')
+      toast.success(mode === 'create' ? 'Localização adicionada!' : 'Localização atualizada!')
       router.push('/admin/stores')
       router.refresh()
     }
@@ -51,11 +51,11 @@ export function StoreForm({ store, mode }: StoreFormProps) {
   return (
     <form onSubmit={handleSubmit} className="max-w-md space-y-4">
       <div className="space-y-1.5">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Store Name *</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Nome da Loja *</Label>
         <Input required value={name} onChange={(e) => setName(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Address *</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Morada *</Label>
         <Input required value={address} onChange={(e) => setAddress(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -69,19 +69,19 @@ export function StoreForm({ store, mode }: StoreFormProps) {
         </div>
       </div>
       <p className="text-[10px] text-[#A89880]">
-        Tip: right-click any location on Google Maps → copy coordinates
+        Dica: clica com o botão direito num local no Google Maps → copiar coordenadas
       </p>
       <div className="space-y-1.5">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Website (optional)</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Website (opcional)</Label>
         <Input type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
       </div>
 
       <div className="flex gap-3 pt-2">
         <Button type="submit" disabled={loading} className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-          {loading ? 'Saving...' : mode === 'create' ? 'Add Location' : 'Save Changes'}
+          {loading ? 'A guardar...' : mode === 'create' ? 'Adicionar Localização' : 'Guardar Alterações'}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.back()} className="border-[#A89880] text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-11 px-6">
-          Cancel
+          Cancelar
         </Button>
       </div>
     </form>

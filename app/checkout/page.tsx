@@ -68,10 +68,10 @@ export default function CheckoutPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
         <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">Checkout</h1>
-        <p className="text-sm text-[#8C7D67] mb-8">Your bag is empty.</p>
+        <p className="text-sm text-[#8C7D67] mb-8">O teu saco está vazio.</p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-            Shop Now
+            Comprar Agora
           </Button>
         </Link>
       </div>
@@ -81,9 +81,9 @@ export default function CheckoutPage() {
   if (submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Thank you</p>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Obrigado</p>
         <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-4">
-          Order Received
+          Pedido Recebido
         </h1>
         {orderId && (
           <p className="text-[11px] tracking-widest uppercase text-[#A89880] mb-4">
@@ -91,11 +91,11 @@ export default function CheckoutPage() {
           </p>
         )}
         <p className="text-sm text-[#8C7D67] mb-8">
-          We received your order and will review it shortly. You will receive an email confirmation with next steps.
+          Recebemos o teu pedido e iremos analisá-lo em breve. Receberás um email de confirmação com os próximos passos.
         </p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-            Continue Shopping
+            Continuar a Comprar
           </Button>
         </Link>
       </div>
@@ -105,7 +105,7 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-16">
       <div className="mb-10">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Almost there</p>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Quase lá</p>
         <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">Checkout</h1>
       </div>
 
@@ -113,11 +113,11 @@ export default function CheckoutPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">First Name</Label>
+              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Nome</Label>
               <Input name="firstName" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Last Name</Label>
+              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Apelido</Label>
               <Input name="lastName" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink placeholder:text-[#A89880] text-sm h-10" />
             </div>
           </div>
@@ -126,30 +126,30 @@ export default function CheckoutPage() {
             <Input name="email" required type="email" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Phone (optional)</Label>
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Telefone (opcional)</Label>
             <Input name="phone" type="tel" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Address</Label>
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Morada</Label>
             <Input name="address" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">City</Label>
+              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Cidade</Label>
               <Input name="city" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Postal Code</Label>
+              <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Código Postal</Label>
               <Input name="postal_code" required className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10" />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Notes (optional)</Label>
+            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Notas (opcional)</Label>
             <Textarea name="notes" className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm resize-none" rows={3} />
           </div>
 
           <p className="text-[10px] text-[#A89880] leading-relaxed">
-            Payment is arranged after we review and approve your order. You will receive an email with payment details.
+            O pagamento é tratado após analisarmos e aprovarmos o teu pedido. Receberás um email com os detalhes de pagamento.
           </p>
 
           <Button
@@ -157,13 +157,13 @@ export default function CheckoutPage() {
             disabled={loading}
             className="w-full bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
           >
-            {loading ? 'Placing Order...' : 'Place Order'}
+            {loading ? 'A enviar pedido...' : 'Fazer Pedido'}
           </Button>
         </form>
 
         {/* Order summary */}
         <div className="bg-[#EDE5D8] p-6 h-fit">
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">Order Summary</p>
+          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">Resumo do Pedido</p>
           <div className="space-y-4">
             {items.map((item) => {
               const key = item.variant?.id ?? item.product_id

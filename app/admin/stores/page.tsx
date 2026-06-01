@@ -12,17 +12,17 @@ export default async function AdminStoresPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Store Locations</h1>
+        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Localizações</h1>
         <Link
           href="/admin/stores/new"
           className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-5 py-3 hover:bg-[#8C7D67] transition-colors"
         >
-          + New Location
+          + Nova Localização
         </Link>
       </div>
 
       {!stores || stores.length === 0 ? (
-        <p className="text-sm text-[#8C7D67]">No store locations yet.</p>
+        <p className="text-sm text-[#8C7D67]">Ainda sem localizações.</p>
       ) : (
         <div className="space-y-3">
           {stores.map((s) => (
@@ -39,7 +39,7 @@ export default async function AdminStoresPage() {
                   href={`/admin/stores/${s.id}`}
                   className="text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors"
                 >
-                  Edit
+                  Editar
                 </Link>
                 <DeleteStoreButton id={s.id} name={s.name} />
               </div>

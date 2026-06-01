@@ -7,7 +7,7 @@ export default async function NewProductPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-8">New Product</h1>
+      <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-8">Novo Produto</h1>
       <ProductForm tags={tags ?? []} mode="create" />
     </div>
   )

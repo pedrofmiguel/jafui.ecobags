@@ -19,7 +19,7 @@ export default async function HomePage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const products: Product[] = (rawProducts ?? []).map((p: any) => ({
     ...p,
-    tags: p.product_tags?.map((pt: any) => pt.tags).filter(Boolean) ?? [],
+    tags: p.product_tags?.map((pt: { tags: unknown }) => pt.tags).filter(Boolean) ?? [],
     variants: p.product_variants ?? [],
   }))
 
@@ -28,14 +28,14 @@ export default async function HomePage() {
       {/* Hero */}
       <div className="mb-12 text-center">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">
-          Upcycled. Unique. Yours.
+          Reutilizado. Único. Teu.
         </p>
         <h1 className="text-4xl md:text-6xl font-light tracking-[0.15em] uppercase text-ink">
           Ecobags
         </h1>
         <p className="mt-4 text-sm text-[#8C7D67] max-w-md mx-auto leading-relaxed">
-          Each bag is handcrafted from reclaimed fabrics — sofas, curtains, tapestries.
-          No two are alike.
+          Cada artigo é artesanal, feito de tecidos recuperados — sofás, cortinas, tapeçarias.
+          Não existem dois iguais.
         </p>
       </div>
 

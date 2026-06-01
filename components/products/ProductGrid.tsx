@@ -40,7 +40,7 @@ export function ProductGrid({ products, tags }: ProductGridProps) {
 
       {filtered.length === 0 ? (
         <div className="py-20 text-center">
-          <p className="text-[#8C7D67] text-sm tracking-wide">No products found</p>
+          <p className="text-[#8C7D67] text-sm tracking-wide">Nenhum produto encontrado</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">

@@ -47,7 +47,7 @@ export function StoreLocations({ stores }: { stores: StoreLocation[] }) {
                   onClick={(e) => e.stopPropagation()}
                   className={`text-xs mt-2 inline-block transition-colors ${isActive ? 'text-[#C4B49C] hover:text-[#F7F3EE]' : 'text-ink/60 hover:text-ink'}`}
                 >
-                  Visit website →
+                  Visitar website →
                 </a>
               )}
             </button>

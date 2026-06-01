@@ -82,6 +82,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Approve error:', err)
-    return NextResponse.json({ error: String(err) }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível aprovar a encomenda. Tenta novamente.' }, { status: 500 })
   }
 }

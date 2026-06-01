@@ -67,7 +67,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
       const { error } = await supabase.storage.from('product-images').upload(path, file)
       if (error) {
-        toast.error(`Upload failed: ${error.message}`)
+        toast.error(`Erro no upload: ${error.message}`)
       } else {
         const { data } = supabase.storage.from('product-images').getPublicUrl(path)
         urls.push(data.publicUrl)
@@ -95,7 +95,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
     const path = `variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
     const { error } = await supabase.storage.from('product-images').upload(path, file)
     if (error) {
-      toast.error(`Image upload failed: ${error.message}`)
+      toast.error(`Erro no upload da imagem: ${error.message}`)
       return
     }
     const { data } = supabase.storage.from('product-images').getPublicUrl(path)
@@ -169,7 +169,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       )
     }
 
-    toast.success(mode === 'create' ? 'Product created!' : 'Product updated!')
+    toast.success(mode === 'create' ? 'Produto criado!' : 'Produto atualizado!')
     router.push('/admin/products')
     router.refresh()
     setLoading(false)
@@ -180,7 +180,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       {/* Basic info */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Name *</Label>
+          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Nome *</Label>
           <Input required value={name} onChange={(e) => handleNameChange(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
         </div>
         <div className="space-y-1.5">
@@ -190,12 +190,12 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Description</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Descrição</Label>
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
       </div>
 
       <div className="space-y-1.5 w-40">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Price (€) *</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Preço (€) *</Label>
         <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
       </div>
 
@@ -203,17 +203,17 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       <div className="flex gap-6">
         <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-ink" />
-          Active (visible in shop)
+          Ativo (visível na loja)
         </label>
         <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
           <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-ink" />
-          Surprise item
+          Item surpresa
         </label>
       </div>
 
       {/* Images */}
       <div className="space-y-2">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Images</Label>
+        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Imagens</Label>
         <div className="flex flex-wrap gap-2">
           {images.map((url) => (
             <div key={url} className="relative w-20 h-20 bg-[#C4B49C] overflow-hidden">
@@ -259,9 +259,9 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       {/* Variants */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Variants</Label>
+          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Variantes</Label>
           <button type="button" onClick={addVariant} className="flex items-center gap-1 text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors">
-            <Plus size={12} /> Add
+            <Plus size={12} /> Adicionar
           </button>
         </div>
         {variants.map((v) => (
@@ -303,23 +303,23 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
             <div className="flex-1 space-y-2">
               <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Type</p>
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Tipo</p>
                   <select
                     value={v.type}
                     onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
                     className="w-full h-9 px-2 text-xs bg-[#C4B49C] border border-[#A89880] text-ink"
                   >
-                    <option value="color">Variation</option>
-                    <option value="surprise">Surprise</option>
+                    <option value="color">Variação</option>
+                    <option value="surprise">Surpresa</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Label</p>
-                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="e.g. Fabric" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Etiqueta</p>
+                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Value</p>
-                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="e.g. Olive Velvet" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Valor</p>
+                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
                 </div>
                 <div className="space-y-1">
                   <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Stock</p>
@@ -340,10 +340,10 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
 
       <div className="flex gap-3 pt-4">
         <Button type="submit" disabled={loading} className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-          {loading ? 'Saving...' : mode === 'create' ? 'Create Product' : 'Save Changes'}
+          {loading ? 'A guardar...' : mode === 'create' ? 'Criar Produto' : 'Guardar Alterações'}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.back()} className="border-[#A89880] text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-11 px-6">
-          Cancel
+          Cancelar
         </Button>
       </div>
     </form>

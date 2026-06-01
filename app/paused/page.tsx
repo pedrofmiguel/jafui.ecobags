@@ -14,7 +14,7 @@ export default async function PausedPage() {
   // Site is live again — send visitors home
   if (!settings?.is_paused) redirect('/')
 
-  const title = settings.pause_title ?? "We'll be back soon"
+  const title = settings.pause_title ?? 'Voltamos em breve'
   const message = settings.pause_message ?? ''
 
   return (

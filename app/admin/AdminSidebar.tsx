@@ -5,12 +5,12 @@ import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Dashboard' },
-  { href: '/admin/orders', label: 'Orders' },
-  { href: '/admin/products', label: 'Products' },
-  { href: '/admin/stores', label: 'Store Locations' },
+  { href: '/admin', label: 'Painel' },
+  { href: '/admin/orders', label: 'Encomendas' },
+  { href: '/admin/products', label: 'Produtos' },
+  { href: '/admin/stores', label: 'Localizações' },
   { href: '/admin/tags', label: 'Tags' },
-  { href: '/admin/settings', label: 'Site Settings' },
+  { href: '/admin/settings', label: 'Definições' },
 ]
 
 function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
@@ -34,7 +34,7 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
             type="submit"
             className="w-full text-left px-3 py-2 text-xs tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors"
           >
-            Sign Out
+            Sair
           </button>
         </form>
       </div>
@@ -89,7 +89,7 @@ export function AdminSidebar() {
         <button
           onClick={openDrawer}
           className="text-ink/70 hover:text-ink transition-colors"
-          aria-label="Open menu"
+          aria-label="Abrir menu"
         >
           <Menu size={20} />
         </button>
@@ -112,7 +112,7 @@ export function AdminSidebar() {
               <button
                 onClick={closeDrawer}
                 className="text-ink/70 hover:text-ink transition-colors"
-                aria-label="Close menu"
+                aria-label="Fechar menu"
               >
                 <X size={18} />
               </button>

@@ -3,10 +3,10 @@ import Link from 'next/link'
 import type { OrderStatus } from '@/types'
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending_approval: 'Pending',
-  approved: 'Approved',
-  declined: 'Declined',
-  paid: 'Paid',
+  pending_approval: 'Pendente',
+  approved: 'Aprovada',
+  declined: 'Recusada',
+  paid: 'Paga',
 }
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
@@ -47,11 +47,11 @@ export default async function AdminOrdersPage({
   const totalCount = counts?.length ?? 0
 
   const tabs: Array<{ label: string; value: string; count: number }> = [
-    { label: 'All', value: 'all', count: totalCount },
-    { label: 'Pending', value: 'pending_approval', count: statusCounts['pending_approval'] ?? 0 },
-    { label: 'Approved', value: 'approved', count: statusCounts['approved'] ?? 0 },
-    { label: 'Paid', value: 'paid', count: statusCounts['paid'] ?? 0 },
-    { label: 'Declined', value: 'declined', count: statusCounts['declined'] ?? 0 },
+    { label: 'Todas', value: 'all', count: totalCount },
+    { label: 'Pendentes', value: 'pending_approval', count: statusCounts['pending_approval'] ?? 0 },
+    { label: 'Aprovadas', value: 'approved', count: statusCounts['approved'] ?? 0 },
+    { label: 'Pagas', value: 'paid', count: statusCounts['paid'] ?? 0 },
+    { label: 'Recusadas', value: 'declined', count: statusCounts['declined'] ?? 0 },
   ]
 
   const activeTab = filterStatus ?? 'all'
@@ -59,7 +59,7 @@ export default async function AdminOrdersPage({
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Orders</h1>
+        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Encomendas</h1>
       </div>
 
       {/* Status tabs */}
@@ -83,18 +83,18 @@ export default async function AdminOrdersPage({
       </div>
 
       {!orders || orders.length === 0 ? (
-        <p className="text-sm text-[#8C7D67]">No orders found.</p>
+        <p className="text-sm text-[#8C7D67]">Nenhuma encomenda encontrada.</p>
       ) : (
         <div className="bg-[#D5C5B0] overflow-hidden overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="border-b border-[#A89880]/40">
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Order</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Customer</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Date</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Items</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Encomenda</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Cliente</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Data</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Artigos</th>
                 <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Total</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Status</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Estado</th>
               </tr>
             </thead>
             <tbody>

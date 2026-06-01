@@ -13,9 +13,9 @@ export function DeleteStoreButton({ id, name }: { id: string; name: string }) {
     const supabase = createClient()
     const { error } = await supabase.from('store_locations').delete().eq('id', id)
     if (error) {
-      toast.error('Failed to delete')
+      toast.error('Erro ao eliminar')
     } else {
-      toast.success(`Deleted "${name}"`)
+      toast.success(`"${name}" eliminada`)
       router.refresh()
     }
     setConfirming(false)
@@ -24,15 +24,15 @@ export function DeleteStoreButton({ id, name }: { id: string; name: string }) {
   if (confirming) {
     return (
       <div className="flex items-center gap-2">
-        <button onClick={handleDelete} className="text-[10px] tracking-widest uppercase text-red-700 hover:text-red-900 transition-colors">Confirm</button>
-        <button onClick={() => setConfirming(false)} className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors">Cancel</button>
+        <button onClick={handleDelete} className="text-[10px] tracking-widest uppercase text-red-700 hover:text-red-900 transition-colors">Confirmar</button>
+        <button onClick={() => setConfirming(false)} className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors">Cancelar</button>
       </div>
     )
   }
 
   return (
     <button onClick={() => setConfirming(true)} className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-red-700 transition-colors">
-      Delete
+      Eliminar
     </button>
   )
 }

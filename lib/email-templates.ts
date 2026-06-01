@@ -28,7 +28,7 @@ const palette = {
 
 function base(title: string, body: string) {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="pt">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
 <body style="margin:0;padding:0;background:${palette.bg};font-family:Georgia,serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:40px 0;">
@@ -42,7 +42,7 @@ function base(title: string, body: string) {
         <tr><td style="padding:40px;">${body}</td></tr>
         <!-- Footer -->
         <tr><td style="padding:24px 40px;border-top:1px solid ${palette.border};">
-          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">Each piece is unique — made from upcycled fabrics.</p>
+          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">Cada peça é única — feita de tecidos reutilizados.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -63,9 +63,9 @@ function itemsTable(items: OrderItem[], total: number) {
 
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
-      <th style="text-align:left;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Item</th>
-      <th style="text-align:center;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Qty</th>
-      <th style="text-align:right;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Price</th>
+      <th style="text-align:left;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Artigo</th>
+      <th style="text-align:center;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Qtd</th>
+      <th style="text-align:right;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Preço</th>
     </tr>
     ${rows}
     <tr>
@@ -77,44 +77,44 @@ function itemsTable(items: OrderItem[], total: number) {
 
 export function pendingEmail({ customerName, orderId, items, total, bodyText }: BaseEmailProps) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Order Received</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Order #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Hi ${customerName},</p>
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Recebido</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
     ${itemsTable(items, total)}
-    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">We'll be in touch soon.</p>
+    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Entraremos em contacto em breve.</p>
   `
-  return base(`Order received — Jafui Ecobags`, body)
+  return base(`Pedido recebido — Jafui Ecobags`, body)
 }
 
 export function approvedEmail({
   customerName, orderId, items, total, bodyText, paymentUrl,
 }: ApprovedEmailProps) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Order Approved</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Order #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Hi ${customerName},</p>
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Aprovado</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
     ${itemsTable(items, total)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
-      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">Complete Payment</a>
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">Concluir Pagamento</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;">You can pay by card, Apple Pay, Google Pay, or any method available at checkout.</p>
-    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">If the button doesn't work, copy this link: <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
+    <p style="font-size:12px;color:${palette.muted};text-align:center;">Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.</p>
+    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">Se o botão não funcionar, copia este link: <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
-  return base(`Your order is approved — Jafui Ecobags`, body)
+  return base(`O teu pedido foi aprovado — Jafui Ecobags`, body)
 }
 
 export function declinedEmail({ customerName, orderId, items, total, bodyText }: BaseEmailProps) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Order Update</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Order #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Hi ${customerName},</p>
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Atualização do Pedido</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
     ${itemsTable(items, total)}
-    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">We're sorry for the inconvenience. Feel free to browse our other pieces.</p>
+    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.</p>
   `
-  return base(`Order update — Jafui Ecobags`, body)
+  return base(`Atualização do pedido — Jafui Ecobags`, body)
 }

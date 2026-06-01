@@ -38,7 +38,7 @@ export default async function ProductPage({ params }: PageProps) {
         className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors mb-8"
       >
         <ChevronLeft size={12} />
-        Back to shop
+        Voltar à loja
       </Link>
 
       <ProductInteractive product={product} />

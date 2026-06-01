@@ -21,7 +21,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
       <SheetContent className="flex flex-col w-full sm:max-w-md bg-[#EDE5D8] border-l border-[#A89880]">
         <SheetHeader>
           <SheetTitle className="text-ink font-light tracking-widest uppercase text-sm">
-            Your Bag ({items.length})
+            O Teu Saco ({items.length})
           </SheetTitle>
         </SheetHeader>
 
@@ -29,7 +29,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 
         {items.length === 0 ? (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-[#8C7D67] text-sm tracking-wide">Your bag is empty</p>
+            <p className="text-[#8C7D67] text-sm tracking-wide">O teu saco está vazio</p>
           </div>
         ) : (
           <>
@@ -87,12 +87,12 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
               </div>
               <Link href="/checkout" onClick={onClose}>
                 <Button className="w-full bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11">
-                  Checkout
+                  Finalizar Compra
                 </Button>
               </Link>
               <Link href="/cart" onClick={onClose}>
                 <Button variant="outline" className="w-full border-ink text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-11 mt-1">
-                  View Bag
+                  Ver Saco
                 </Button>
               </Link>
             </div>

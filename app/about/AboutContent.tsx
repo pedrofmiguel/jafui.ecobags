@@ -1,0 +1,367 @@
+'use client'
+
+import { useEffect, useRef, useState, useCallback } from 'react'
+import Link from 'next/link'
+
+interface SectionDef {
+  id: string
+  bg: string
+  dark?: boolean
+  label?: string
+  title: string
+  body: string
+  cta?: boolean
+  hero?: boolean
+}
+
+const SECTIONS: SectionDef[] = [
+  {
+    id: 'hero',
+    bg: '#F7F3EE',
+    hero: true,
+    title: 'Jafui\nEcobags',
+    body: 'A história por trás da mala que carregas.',
+  },
+  {
+    id: 'missao',
+    bg: '#F7F3EE',
+    label: 'A nossa missão',
+    title: 'Damos nova vida\na tecidos que\no mundo esqueceu',
+    body: 'Veludo de um sofá amado, padrões ousados de cortinas, tapeçarias que vestiram casas — encontramos beleza onde os outros vêem desperdício.',
+  },
+  {
+    id: 'historia',
+    bg: '#EDE5D8',
+    label: 'Como começou',
+    title: 'Uma ideia simples\nque mudou tudo',
+    body: 'E se o tecido de um velho sofá querido pudesse viver como uma mala que carregas todos os dias? Essa pergunta foi o início de tudo.',
+  },
+  {
+    id: 'tecidos',
+    bg: '#F7F3EE',
+    label: 'Os materiais',
+    title: 'Sofás. Cortinas.\nColchas com história.',
+    body: 'Cada tecido chega até nós com uma vida já vivida — encontrado em mercados, doado por famílias, resgatado antes de ser descartado.',
+  },
+  {
+    id: 'maos',
+    bg: '#EDE5D8',
+    label: 'Artesanato',
+    title: 'Cortado e cosido\nà mão, no Porto',
+    body: 'Sem máquinas industriais, sem produção em massa. Apenas mãos, agulha e dedicação — e o Porto como cenário.',
+  },
+  {
+    id: 'unico',
+    bg: '#F7F3EE',
+    label: 'Cada peça',
+    title: 'Nunca haverá\nduas iguais',
+    body: 'Quando o tecido acaba, aquele design desaparece para sempre. As imperfeições fazem parte da história — manchas desbotadas, padrões únicos, texturas que contam o passado.',
+  },
+  {
+    id: 'criamos',
+    bg: '#EDE5D8',
+    label: 'O que criamos',
+    title: 'Malas. Mochilas.\nAcessórios.',
+    body: 'Peças funcionais, ousadas e cheias de personalidade. Feitas para serem usadas todos os dias.',
+  },
+  {
+    id: 'nome',
+    bg: '#2C2416',
+    dark: true,
+    label: 'Porquê Já Fui',
+    title: '"Já fui um sofá.\nJá fui uma cortina.\nAgora sou tua."',
+    body: 'O nome nasceu da história de cada tecido. Cada peça já foi outra coisa — e essa memória é o que a torna especial.',
+  },
+  {
+    id: 'sustentavel',
+    bg: '#F7F3EE',
+    label: 'Impacto',
+    title: 'Moda ousada\ne sustentável',
+    body: 'A moda sustentável não tem de ser aborrecida. Pode ser pessoal e cheia de personalidade — tal como as casas de onde vieram estes tecidos.',
+  },
+  {
+    id: 'cta',
+    bg: '#EDE5D8',
+    cta: true,
+    label: 'Porto, Portugal',
+    title: 'Encontra a\ntua peça única',
+    body: 'Cada visita à loja é uma surpresa — nunca sabes o que vai estar disponível.',
+  },
+]
+
+// ─── Vine SVG paths ───────────────────────────────────────────
+
+const STEM_LENGTH = 1700
+
+const LEFT_STEM =
+  'M 45 0 C 25 82 60 158 34 238 C 12 312 54 388 28 468 C 8 542 50 618 22 698 C 2 772 44 848 18 928 C 8 968 26 992 36 1000'
+
+const LEFT_LEAVES = [
+  { d: 'M 34 238 C 6 224 -5 207 4 192 C 12 179 30 185 34 210 Z', at: 0.15 },
+  { d: 'M 34 238 C 62 224 73 207 64 192 C 56 179 38 185 34 210 Z', at: 0.19 },
+  { d: 'M 28 468 C 0 454 -11 437 -2 422 C 6 409 24 415 28 440 Z', at: 0.35 },
+  { d: 'M 22 698 C -6 684 -17 667 -8 652 C 0 639 18 645 22 670 Z', at: 0.52 },
+  { d: 'M 22 698 C 50 684 61 667 52 652 C 44 639 26 645 22 670 Z', at: 0.56 },
+  { d: 'M 18 928 C -10 914 -21 897 -12 882 C -4 869 14 875 18 900 Z', at: 0.82 },
+  { d: 'M 18 928 C 46 914 57 897 48 882 C 40 869 22 875 18 900 Z', at: 0.86 },
+]
+
+const RIGHT_STEM =
+  'M 25 0 C 45 82 10 158 36 238 C 58 312 16 388 42 468 C 62 542 20 618 48 698 C 68 772 26 848 52 928 C 62 968 44 992 34 1000'
+
+const RIGHT_LEAVES = [
+  { d: 'M 36 238 C 64 224 75 207 66 192 C 58 179 40 185 36 210 Z', at: 0.15 },
+  { d: 'M 36 238 C 8 224 -3 207 6 192 C 14 179 32 185 36 210 Z', at: 0.19 },
+  { d: 'M 42 468 C 70 454 81 437 72 422 C 64 409 46 415 42 440 Z', at: 0.35 },
+  { d: 'M 48 698 C 76 684 87 667 78 652 C 70 639 52 645 48 670 Z', at: 0.52 },
+  { d: 'M 48 698 C 20 684 9 667 18 652 C 26 639 44 645 48 670 Z', at: 0.56 },
+  { d: 'M 52 928 C 80 914 91 897 82 882 C 74 869 56 875 52 900 Z', at: 0.82 },
+  { d: 'M 52 928 C 24 914 13 897 22 882 C 30 869 48 875 52 900 Z', at: 0.86 },
+]
+
+// ─── Vine components ─────────────────────────────────────────
+
+function VineLeft({ progress }: { progress: number }) {
+  const offset = STEM_LENGTH * (1 - progress)
+  return (
+    <div className="fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
+      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
+        <path
+          d={LEFT_STEM}
+          fill="none"
+          stroke="#A89880"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={STEM_LENGTH}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
+        />
+        {LEFT_LEAVES.map((leaf, i) => (
+          <path
+            key={i}
+            d={leaf.d}
+            fill="#A89880"
+            fillOpacity={0.18}
+            stroke="#A89880"
+            strokeWidth="0.8"
+            strokeLinecap="round"
+            opacity={progress >= leaf.at ? 1 : 0}
+            style={{ transition: 'opacity 0.7s ease-in-out' }}
+          />
+        ))}
+      </svg>
+    </div>
+  )
+}
+
+function VineRight({ progress }: { progress: number }) {
+  const offset = STEM_LENGTH * (1 - progress)
+  return (
+    <div className="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
+      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
+        <path
+          d={RIGHT_STEM}
+          fill="none"
+          stroke="#A89880"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={STEM_LENGTH}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
+        />
+        {RIGHT_LEAVES.map((leaf, i) => (
+          <path
+            key={i}
+            d={leaf.d}
+            fill="#A89880"
+            fillOpacity={0.18}
+            stroke="#A89880"
+            strokeWidth="0.8"
+            strokeLinecap="round"
+            opacity={progress >= leaf.at ? 1 : 0}
+            style={{ transition: 'opacity 0.7s ease-in-out' }}
+          />
+        ))}
+      </svg>
+    </div>
+  )
+}
+
+// ─── Main component ───────────────────────────────────────────
+
+const FADE_OUT_MS = 320
+const FADE_IN_MS = 420
+
+export function AboutContent() {
+  const [current, setCurrent] = useState(0)
+  const [visible, setVisible] = useState(true)
+  const busy = useRef(false)
+  const touchStartY = useRef<number | null>(null)
+
+  const goTo = useCallback((idx: number) => {
+    if (busy.current) return
+    const next = Math.max(0, Math.min(SECTIONS.length - 1, idx))
+    if (next === current) return
+
+    busy.current = true
+    setVisible(false)
+
+    setTimeout(() => {
+      setCurrent(next)
+      setVisible(true)
+      setTimeout(() => {
+        busy.current = false
+      }, FADE_IN_MS)
+    }, FADE_OUT_MS)
+  }, [current])
+
+  const advance = useCallback((dir: 1 | -1) => goTo(current + dir), [current, goTo])
+
+  // Wheel — one section per gesture, debounced
+  useEffect(() => {
+    let last = 0
+    function onWheel(e: WheelEvent) {
+      e.preventDefault()
+      const now = Date.now()
+      if (now - last < FADE_OUT_MS + FADE_IN_MS + 100) return
+      last = now
+      advance(e.deltaY > 0 ? 1 : -1)
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    return () => window.removeEventListener('wheel', onWheel)
+  }, [advance])
+
+  // Touch swipe
+  useEffect(() => {
+    function onTouchStart(e: TouchEvent) {
+      touchStartY.current = e.touches[0].clientY
+    }
+    function onTouchEnd(e: TouchEvent) {
+      if (touchStartY.current === null) return
+      const delta = touchStartY.current - e.changedTouches[0].clientY
+      if (Math.abs(delta) < 50) return
+      advance(delta > 0 ? 1 : -1)
+      touchStartY.current = null
+    }
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [advance])
+
+  // Keyboard
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') advance(1)
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') advance(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [advance])
+
+  const s = SECTIONS[current]
+  const progress = SECTIONS.length > 1 ? current / (SECTIONS.length - 1) : 0
+
+  return (
+    <>
+      <VineLeft progress={progress} />
+      <VineRight progress={progress} />
+
+      <div
+        className="h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-8 md:px-36 relative select-none"
+        style={{
+          backgroundColor: s.bg,
+          transition: `background-color ${FADE_OUT_MS}ms ease`,
+        }}
+      >
+        {/* Fading content wrapper */}
+        <div
+          className="flex flex-col items-center"
+          style={{
+            opacity: visible ? 1 : 0,
+            transform: visible ? 'translateY(0)' : 'translateY(10px)',
+            transition: visible
+              ? `opacity ${FADE_IN_MS}ms ease, transform ${FADE_IN_MS}ms ease`
+              : `opacity ${FADE_OUT_MS}ms ease, transform ${FADE_OUT_MS}ms ease`,
+          }}
+        >
+          {s.label && (
+            <p className="text-[10px] tracking-[0.4em] uppercase mb-4 text-[#8C7D67]">
+              {s.label}
+            </p>
+          )}
+
+          <h2
+            className={[
+              'whitespace-pre-line text-center leading-tight mb-6',
+              s.hero
+                ? 'text-5xl md:text-7xl font-light tracking-[0.25em] uppercase'
+                : s.dark
+                ? 'text-2xl md:text-3xl font-light tracking-wide italic'
+                : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
+            ].join(' ')}
+            style={{ color: s.dark ? '#F7F3EE' : '#2C2416' }}
+          >
+            {s.title}
+          </h2>
+
+          <p
+            className="text-sm leading-relaxed text-center max-w-sm"
+            style={{ color: s.dark ? '#A89880' : '#8C7D67' }}
+          >
+            {s.body}
+          </p>
+
+          {s.cta && (
+            <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
+              <Link
+                href="/"
+                className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors"
+              >
+                Ver Loja
+              </Link>
+              <Link
+                href="/contactos"
+                className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors"
+              >
+                Falar Connosco
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Scroll hint on first section */}
+        {current === 0 && (
+          <div
+            className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+            style={{
+              opacity: visible ? 1 : 0,
+              transition: `opacity ${FADE_IN_MS}ms ease`,
+            }}
+          >
+            <p className="text-[9px] tracking-[0.35em] uppercase text-[#A89880]/60">Scroll</p>
+            <div className="w-px h-8 bg-gradient-to-b from-[#A89880]/60 to-transparent" />
+          </div>
+        )}
+
+        {/* Prev / next tap zones (mobile) */}
+        <button
+          onClick={() => advance(-1)}
+          disabled={current === 0}
+          className="absolute left-0 top-0 h-full w-1/3 opacity-0 cursor-pointer disabled:cursor-default"
+          aria-label="Anterior"
+        />
+        <button
+          onClick={() => advance(1)}
+          disabled={current === SECTIONS.length - 1}
+          className="absolute right-0 top-0 h-full w-1/3 opacity-0 cursor-pointer disabled:cursor-default"
+          aria-label="Próximo"
+        />
+      </div>
+    </>
+  )
+}

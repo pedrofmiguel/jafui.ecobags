@@ -26,7 +26,7 @@ export function ProductRow({ product: p, striped }: Props) {
       <td className="px-4 py-3 text-[#8C7D67]">€{Number(p.price).toFixed(2)}</td>
       <td className="px-4 py-3">
         <span className={`text-[9px] tracking-widest uppercase px-2 py-0.5 ${p.is_active ? 'bg-ink text-[#F7F3EE]' : 'bg-[#A89880]/40 text-[#8C7D67]'}`}>
-          {p.is_active ? 'Active' : 'Draft'}
+          {p.is_active ? 'Ativo' : 'Rascunho'}
         </span>
       </td>
       <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
@@ -35,7 +35,7 @@ export function ProductRow({ product: p, striped }: Props) {
             href={`/admin/products/${p.id}`}
             className="text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors"
           >
-            Edit
+            Editar
           </Link>
           <DeleteProductButton id={p.id} name={p.name} />
         </div>

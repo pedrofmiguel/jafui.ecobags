@@ -80,13 +80,13 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           }
         : undefined,
     })
-    toast.success('Added to bag')
+    toast.success('Adicionado ao saco')
   }
 
   function toggleWishlist() {
     if (wished) {
       removeWish(product.id)
-      toast('Removed from wishlist')
+      toast('Removido dos favoritos')
     } else {
       addToWish({
         product_id: product.id,
@@ -95,7 +95,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
         image: fallback ?? '',
         slug: product.slug,
       })
-      toast.success('Saved to wishlist')
+      toast.success('Guardado nos favoritos')
     }
   }
 
@@ -126,7 +126,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <span className="text-[#A89880] text-xs tracking-widest uppercase">No image</span>
+                <span className="text-[#A89880] text-xs tracking-widest uppercase">Sem imagem</span>
               </div>
             )}
           </div>
@@ -160,7 +160,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
         <div className="space-y-6">
           {product.is_surprise && (
             <span className="inline-block bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
-              Surprise Item
+              Surpresa
             </span>
           )}
 
@@ -236,11 +236,11 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
             >
               <ShoppingBag size={14} className="mr-2" />
-              Add to Bag
+              Adicionar ao Saco
             </Button>
             <button
               onClick={toggleWishlist}
-              aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}
+              aria-label={wished ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
               className="w-12 h-12 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
             >
               <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
@@ -248,8 +248,8 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           </div>
 
           <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed">
-            Each piece is unique — made from upcycled fabrics. Minor variations in colour and texture
-            are part of the charm.
+            Cada peça é única — feita de tecidos reutilizados. Pequenas variações na cor e textura
+            fazem parte do encanto.
           </p>
         </div>
       </div>
@@ -258,7 +258,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
       {product.images.length > 0 && (
         <div>
           <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">
-            More product images
+            Mais fotos do produto
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {product.images.map((img, i) => (
@@ -290,7 +290,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           <button
             onClick={() => setLightboxIndex(null)}
             className="absolute top-5 right-5 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors"
-            aria-label="Close"
+            aria-label="Fechar"
           >
             <X size={22} />
           </button>
@@ -321,7 +321,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                 setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
               }}
               className="absolute left-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
-              aria-label="Previous image"
+              aria-label="Imagem anterior"
             >
               <ChevronLeft size={32} />
             </button>
@@ -335,7 +335,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                 setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
               }}
               className="absolute right-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
-              aria-label="Next image"
+              aria-label="Próxima imagem"
             >
               <ChevronRight size={32} />
             </button>
