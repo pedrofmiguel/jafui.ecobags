@@ -27,6 +27,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const merchantCode = process.env.SUMUP_MERCHANT_CODE
   if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
 
+  // 5-day payment window — matches what we tell customers in /como-funciona
+  const validUntil = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+
   try {
     const checkout = await getSumUp().checkouts.create({
       checkout_reference: id,
@@ -36,6 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       description: `Order #${id.slice(0, 8).toUpperCase()} — Jafui Ecobags`,
       redirect_url: `${siteUrl}/order-confirmed?order=${id}`,
       return_url: `${siteUrl}/api/webhooks/sumup`,
+      valid_until: validUntil,
       hosted_checkout: { enabled: true },
     })
 

@@ -49,7 +49,33 @@
   --color-sand-300: #C4B49C;
   --color-sand-400: #A89880;
   --color-sand-500: #8C7D67;
-  --color-ink: #1A1A1A;
+  --color-ink: #0D0D0D;
+  --color-cream: #F0E8D8;
+  --color-sand: #D4C4A8;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes page-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.page-enter {
+  animation: page-fade 0.15s ease-out both;
 }
 
 :root {

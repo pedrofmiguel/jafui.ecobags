@@ -3,6 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail } from '@/lib/email-templates'
 
+function esc(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
 interface CheckoutItem {
   product_id: string
   variant_id?: string
@@ -155,7 +159,9 @@ export async function POST(req: NextRequest) {
     const subject = settings?.email_pending_subject ?? 'Your order is waiting for approval'
     const bodyText = settings?.email_pending_body ?? 'Thank you for your order! We will review it and contact you within 24 hours.'
 
-    // Send pending email (best-effort — don't fail the order if email fails)
+    const orderTotal = Math.round(total * 100) / 100
+
+    // Send pending email to customer (best-effort)
     try {
       await sendEmail(
         customer.email,
@@ -164,12 +170,48 @@ export async function POST(req: NextRequest) {
           customerName: customer.name,
           orderId: order.id,
           items: validatedItems,
-          total: Math.round(total * 100) / 100,
+          total: orderTotal,
           bodyText,
         })
       )
     } catch (emailErr) {
       console.error('Pending email failed:', emailErr)
+    }
+
+    // Notify admin of new order (best-effort)
+    const adminEmail = process.env.ADMIN_NOTIFY_EMAIL
+    if (adminEmail) {
+      try {
+        const itemLines = validatedItems
+          .map((i) => `${i.product_name}${i.variant_value ? ` — ${i.variant_value}` : ''} ×${i.quantity}`)
+          .join('<br>')
+
+        await sendEmail(
+          adminEmail,
+          `Nova encomenda #${order.id.slice(0, 8).toUpperCase()} — ${customer.name}`,
+          `<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;background:#F7F3EE;padding:40px;">
+            <p style="font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#8C7D67;margin-bottom:24px;">Nova Encomenda — Jafui Ecobags</p>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>
+              ${customer.phone ? `<tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Telefone</td><td style="font-size:14px;color:#2C2416;">${esc(customer.phone)}</td></tr>` : ''}
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">€${orderTotal.toFixed(2)}</td></tr>
+            </table>
+            <div style="padding:20px;background:#EDE5D8;border:1px solid #D5C5B0;margin-bottom:24px;">
+              <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8C7D67;margin-bottom:12px;">Artigos</p>
+              <p style="font-size:14px;color:#2C2416;line-height:1.8;">${itemLines}</p>
+            </div>
+            ${customer.notes ? `<p style="font-size:13px;color:#8C7D67;"><strong>Notas:</strong> ${esc(customer.notes)}</p>` : ''}
+            <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? ''}/admin/orders/${order.id}"
+               style="display:inline-block;margin-top:24px;background:#2C2416;color:#F7F3EE;padding:12px 28px;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;">
+              Ver Encomenda
+            </a>
+          </div>`
+        )
+      } catch (adminEmailErr) {
+        console.error('Admin notification failed:', adminEmailErr)
+      }
     }
 
     return NextResponse.json({ orderId: order.id })

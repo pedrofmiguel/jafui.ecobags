@@ -16,23 +16,25 @@ export default async function WhereToFindPage() {
   const stores: StoreLocation[] = data ?? []
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-16">
-      <div className="mb-10 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">
-          Encontra-nos pessoalmente
-        </p>
-        <h1 className="text-4xl font-light tracking-[0.15em] uppercase text-ink">
-          Onde Encontrar
-        </h1>
-      </div>
+    <div className="bg-[#F0E8D8] min-h-screen">
+      <div className="max-w-4xl mx-auto px-4 py-16">
+        <div className="mb-10 text-center">
+          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">
+            Encontra-nos pessoalmente
+          </p>
+          <h1 className="text-4xl font-black tracking-[0.12em] uppercase text-[#0D0D0D]">
+            Onde Encontrar
+          </h1>
+        </div>
 
-      {stores.length === 0 ? (
-        <p className="text-center text-sm text-[#8C7D67] py-12">
-          Ainda sem localizações — volta em breve.
-        </p>
-      ) : (
+        {stores.length === 0 ? (
+          <p className="text-center text-sm text-[#8C7D67] py-12">
+            Ainda sem localizações — volta em breve.
+          </p>
+        ) : (
           <StoreLocations stores={stores} />
-      )}
+        )}
+      </div>
     </div>
   )
 }

@@ -32,16 +32,18 @@ export default async function ProductPage({ params }: PageProps) {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors mb-8"
-      >
-        <ChevronLeft size={12} />
-        Voltar à loja
-      </Link>
+    <div className="bg-[#F0E8D8] min-h-screen">
+      <div className="max-w-6xl mx-auto px-4 py-10">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-[#0D0D0D] transition-colors mb-8"
+        >
+          <ChevronLeft size={12} />
+          Voltar à loja
+        </Link>
 
-      <ProductInteractive product={product} />
+        <ProductInteractive product={product} />
+      </div>
     </div>
   )
 }

@@ -27,24 +27,27 @@ export default function WishlistPage() {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <Heart size={32} className="mx-auto text-[#A89880] mb-4" />
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-4">Favoritos</h1>
-        <p className="text-sm text-[#8C7D67] mb-8">Ainda não guardaste nada.</p>
-        <Link href="/">
-          <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-            Explorar Sacos
-          </Button>
-        </Link>
+      <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
+        <div className="max-w-2xl mx-auto px-4 py-24 text-center">
+          <Heart size={32} className="mx-auto text-[#A89880] mb-4" />
+          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">Favoritos</h1>
+          <p className="text-sm text-[#8C7D67] mb-8">Ainda não guardaste nada.</p>
+          <Link href="/">
+            <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
+              Explorar Sacos
+            </Button>
+          </Link>
+        </div>
       </div>
     )
   }
 
   return (
+    <div className="bg-[#F0E8D8] min-h-screen">
     <div className="max-w-5xl mx-auto px-4 py-16">
       <div className="mb-10">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Itens guardados</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">Favoritos</h1>
+        <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D]">Favoritos</h1>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
@@ -92,6 +95,7 @@ export default function WishlistPage() {
           </div>
         ))}
       </div>
+    </div>
     </div>
   )
 }

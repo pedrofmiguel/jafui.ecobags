@@ -89,6 +89,7 @@ export default function ContactosPage() {
   }
 
   return (
+    <div className="bg-[#F0E8D8] min-h-screen">
     <div className="max-w-4xl mx-auto px-4 py-16">
       <div className="mb-12 text-center">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Fala Connosco</p>
@@ -197,6 +198,7 @@ export default function ContactosPage() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }

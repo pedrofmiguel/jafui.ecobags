@@ -11,17 +11,9 @@ interface SectionDef {
   title: string
   body: string
   cta?: boolean
-  hero?: boolean
 }
 
 const SECTIONS: SectionDef[] = [
-  {
-    id: 'hero',
-    bg: '#F7F3EE',
-    hero: true,
-    title: 'Jafui\nEcobags',
-    body: 'A história por trás da mala que carregas.',
-  },
   {
     id: 'missao',
     bg: '#F7F3EE',
@@ -88,6 +80,28 @@ const SECTIONS: SectionDef[] = [
     body: 'Cada visita à loja é uma surpresa — nunca sabes o que vai estar disponível.',
   },
 ]
+
+// ─── Bag icon ────────────────────────────────────────────────
+
+function BagIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Handle */}
+      <path d="M5 8 C5 2 15 2 15 8" />
+      {/* Body */}
+      <path d="M2 8 L1 20 L19 20 L18 8 Z" />
+    </svg>
+  )
+}
 
 // ─── Vine SVG paths ───────────────────────────────────────────
 
@@ -298,9 +312,7 @@ export function AboutContent() {
           <h2
             className={[
               'whitespace-pre-line text-center leading-tight mb-6',
-              s.hero
-                ? 'text-5xl md:text-7xl font-light tracking-[0.25em] uppercase'
-                : s.dark
+              s.dark
                 ? 'text-2xl md:text-3xl font-light tracking-wide italic'
                 : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
             ].join(' ')}
@@ -334,8 +346,8 @@ export function AboutContent() {
           )}
         </div>
 
-        {/* Scroll hint on first section */}
-        {current === 0 && (
+        {/* Scroll indicator — bag icon, all slides except last */}
+        {current < SECTIONS.length - 1 && (
           <div
             className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
             style={{
@@ -343,10 +355,29 @@ export function AboutContent() {
               transition: `opacity ${FADE_IN_MS}ms ease`,
             }}
           >
-            <p className="text-[9px] tracking-[0.35em] uppercase text-[#A89880]/60">Scroll</p>
-            <div className="w-px h-8 bg-gradient-to-b from-[#A89880]/60 to-transparent" />
+            <p className={`text-[9px] tracking-[0.4em] uppercase ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}>
+              Faz scroll
+            </p>
+            <svg
+              viewBox="0 0 10 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`w-2.5 h-3.5 animate-bounce ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}
+              aria-hidden="true"
+            >
+              <line x1="5" y1="0" x2="5" y2="10" />
+              <polyline points="1,6 5,10 9,6" />
+            </svg>
           </div>
         )}
+
+        {/* Slide counter */}
+        <div className={`absolute bottom-8 right-8 text-[9px] tracking-[0.25em] tabular-nums ${s.dark ? 'text-[#A89880]/50' : 'text-[#A89880]/40'}`}>
+          {String(current + 1).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
+        </div>
 
         {/* Prev / next tap zones (mobile) */}
         <button

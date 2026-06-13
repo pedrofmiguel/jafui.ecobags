@@ -21,7 +21,7 @@ const steps = [
   {
     number: '04',
     title: 'Confirmação e Pagamento',
-    body: 'Assim que confirmarmos o stock, enviamos-te um e-mail com os detalhes de pagamento e de envio. Terás [XX horas] para concluir o processo.',
+    body: 'Assim que confirmarmos o stock, enviamos-te um e-mail com os detalhes de pagamento e de envio. Terás 5 dias para concluir o processo.',
   },
 ]
 

@@ -17,8 +17,6 @@ export function Navbar() {
   const wishlistTotal = useWishlistStore((s) => s.totalItems)
 
   useEffect(() => { setMounted(true) }, [])
-
-  // Close menu on route change
   useEffect(() => { setMenuOpen(false) }, [pathname])
 
   if (pathname === '/paused') return null
@@ -35,10 +33,17 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#A89880]/60 bg-[#C4B49C] backdrop-blur-sm">
+      <header className="sticky top-0 z-40 bg-[#0D0D0D] border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link href="/" className="font-light tracking-[0.3em] uppercase text-ink text-sm hover:opacity-60 transition-opacity">
-            Jafui
+
+          {/* Logo — dashed border echoing the brand mark */}
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center border border-dashed border-[#D4C4A8]/60 hover:border-[#D4C4A8] px-3 py-1 transition-colors group"
+          >
+            <span className="font-black tracking-[0.25em] uppercase text-[#F0E8D8] text-sm group-hover:text-white transition-colors">
+              JAFUI
+            </span>
           </Link>
 
           {/* Desktop nav */}
@@ -47,8 +52,10 @@ export function Navbar() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`text-xs tracking-widest uppercase transition-colors ${
-                  pathname === l.href ? 'text-ink' : 'text-ink/60 hover:text-ink'
+                className={`text-[11px] tracking-widest uppercase transition-colors ${
+                  pathname === l.href
+                    ? 'text-[#F0E8D8]'
+                    : 'text-[#D4C4A8]/60 hover:text-[#D4C4A8]'
                 }`}
               >
                 {l.label}
@@ -57,41 +64,39 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link href="/wishlist" className="relative text-ink/60 hover:text-ink transition-colors">
+            <Link href="/wishlist" className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors">
               <Heart size={18} />
               {wishCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-ink text-[#F7F3EE] rounded-full text-[9px] flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#D4C4A8] text-[#0D0D0D] rounded-full text-[9px] flex items-center justify-center font-bold">
                   {wishCount}
                 </span>
               )}
             </Link>
             <button
               onClick={() => setCartOpen(true)}
-              className="relative text-ink/60 hover:text-ink transition-colors"
+              className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors"
               aria-label="Abrir saco"
             >
               <ShoppingBag size={18} />
               {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-ink text-[#F7F3EE] rounded-full text-[9px] flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#D4C4A8] text-[#0D0D0D] rounded-full text-[9px] flex items-center justify-center font-bold">
                   {cartCount}
                 </span>
               )}
             </button>
             <button
-              className="md:hidden text-ink/60 hover:text-ink transition-colors"
+              className="md:hidden text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Abrir menu"
             >
-              <span className={`block transition-transform duration-200 ${menuOpen ? 'rotate-90' : 'rotate-0'}`}>
-                {menuOpen ? <X size={18} /> : <Menu size={18} />}
-              </span>
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
 
         {/* Mobile menu */}
         <div
-          className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out bg-[#B8A48A] border-[#A89880]/60 ${
+          className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out bg-[#111] border-white/10 ${
             menuOpen ? 'max-h-48 border-t opacity-100' : 'max-h-0 opacity-0'
           }`}
         >
@@ -100,8 +105,8 @@ export function Navbar() {
               key={l.href}
               href={l.href}
               onClick={() => setMenuOpen(false)}
-              className={`block px-4 py-3 text-xs tracking-widest uppercase transition-colors hover:bg-[#A89880]/30 ${
-                pathname === l.href ? 'text-ink' : 'text-ink/70 hover:text-ink'
+              className={`block px-4 py-3 text-[11px] tracking-widest uppercase transition-colors hover:bg-white/5 ${
+                pathname === l.href ? 'text-[#F0E8D8]' : 'text-[#D4C4A8]/60 hover:text-[#D4C4A8]'
               }`}
             >
               {l.label}
