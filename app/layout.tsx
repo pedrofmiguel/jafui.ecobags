@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
-import { Navbar } from '@/components/layout/Navbar'
-import { Footer } from '@/components/layout/Footer'
+import { ConditionalShell } from '@/components/layout/ConditionalShell'
 import { PauseWatcher } from '@/components/layout/PauseWatcher'
 import { Toaster } from '@/components/ui/sonner'
 import { CookieBanner } from '@/components/ui/CookieBanner'
@@ -29,9 +28,7 @@ export default function RootLayout({
   return (
     <html lang="pt" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body className="min-h-screen flex flex-col bg-[#0D0D0D] text-[#F0E8D8]">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <ConditionalShell>{children}</ConditionalShell>
         <Toaster />
         <CookieBanner />
         <PauseWatcher />

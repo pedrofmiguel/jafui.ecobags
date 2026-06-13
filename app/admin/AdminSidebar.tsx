@@ -42,8 +42,13 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
         <form action="/api/admin/logout" method="POST">
           <button
             type="submit"
-            className="w-full text-left px-3 py-2.5 text-[11px] tracking-widest uppercase text-white/30 hover:text-white/60 transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2.5 text-[11px] tracking-widest uppercase text-white/50 hover:text-white hover:bg-white/5 rounded-sm transition-colors"
           >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
             Sair
           </button>
         </form>
@@ -78,7 +83,7 @@ export function AdminSidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-52 flex-shrink-0 bg-[#0D0D0D] flex-col">
+      <aside className="hidden md:flex w-52 flex-shrink-0 bg-[#0D0D0D] flex-col h-screen sticky top-0">
         <div className="px-5 py-5 border-b border-white/10">
           <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
           <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>

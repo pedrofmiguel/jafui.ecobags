@@ -31,6 +31,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
+    // Guard against absurd payloads
+    if (items.length > 50) {
+      return NextResponse.json({ error: 'Too many items' }, { status: 400 })
+    }
+    for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+        return NextResponse.json({ error: 'Invalid quantity' }, { status: 400 })
+      }
+    }
+
     const supabase = createServiceClient()
 
     // Validate prices server-side to prevent tampering
