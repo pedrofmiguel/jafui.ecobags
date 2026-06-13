@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
 import type { Product, Tag, ProductVariant } from '@/types'
@@ -27,6 +26,9 @@ interface VariantDraft {
   price_modifier: number
   image: string
 }
+
+const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
+const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
 export function ProductForm({ product, tags, mode }: ProductFormProps) {
   const router = useRouter()
@@ -105,15 +107,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      {
-        id: `new-${Date.now()}`,
-        type: 'color',
-        label: '',
-        value: '',
-        stock: 0,
-        price_modifier: 0,
-        image: '',
-      },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, image: '' },
     ])
   }
 
@@ -131,16 +125,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
     setLoading(true)
     const supabase = createClient()
 
-    const productData = {
-      name,
-      slug,
-      description,
-      price: parseFloat(price),
-      is_active: isActive,
-      is_surprise: isSurprise,
-      images,
-    }
-
+    const productData = { name, slug, description, price: parseFloat(price), is_active: isActive, is_surprise: isSurprise, images }
     let productId = product?.id
 
     if (mode === 'create') {
@@ -152,15 +137,11 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       if (error) { toast.error(error.message); setLoading(false); return }
     }
 
-    // Sync tags
     await supabase.from('product_tags').delete().eq('product_id', productId!)
     if (selectedTags.length > 0) {
-      await supabase.from('product_tags').insert(
-        selectedTags.map((tag_id) => ({ product_id: productId!, tag_id }))
-      )
+      await supabase.from('product_tags').insert(selectedTags.map((tag_id) => ({ product_id: productId!, tag_id })))
     }
 
-    // Sync variants
     await supabase.from('product_variants').delete().eq('product_id', productId!)
     const newVariants = variants.filter((v) => v.label && v.value)
     if (newVariants.length > 0) {
@@ -180,56 +161,56 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       {/* Basic info */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Nome *</Label>
-          <Input required value={name} onChange={(e) => handleNameChange(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
+          <Label className={labelClass}>Nome *</Label>
+          <Input required value={name} onChange={(e) => handleNameChange(e.target.value)} className={`${inputClass} h-10`} />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Slug *</Label>
-          <Input required value={slug} onChange={(e) => setSlug(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm font-mono" />
+          <Label className={labelClass}>Slug *</Label>
+          <Input required value={slug} onChange={(e) => setSlug(e.target.value)} className={`${inputClass} h-10 font-mono`} />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Descrição</Label>
-        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
+        <Label className={labelClass}>Descrição</Label>
+        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${inputClass} resize-none`} />
       </div>
 
       <div className="space-y-1.5 w-40">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Preço (€) *</Label>
-        <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm" />
+        <Label className={labelClass}>Preço (€) *</Label>
+        <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} h-10`} />
       </div>
 
       {/* Flags */}
       <div className="flex gap-6">
-        <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-ink" />
+        <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-[#0D0D0D]" />
           Ativo (visível na loja)
         </label>
-        <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
-          <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-ink" />
+        <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+          <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-[#0D0D0D]" />
           Item surpresa
         </label>
       </div>
 
       {/* Images */}
       <div className="space-y-2">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Imagens</Label>
+        <Label className={labelClass}>Imagens</Label>
         <div className="flex flex-wrap gap-2">
           {images.map((url) => (
-            <div key={url} className="relative w-20 h-20 bg-[#C4B49C] overflow-hidden">
+            <div key={url} className="relative w-20 h-20 bg-gray-100 overflow-hidden rounded-sm">
               <img src={url} alt="" className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => removeImage(url)}
-                className="absolute top-0.5 right-0.5 w-5 h-5 bg-ink/70 text-white flex items-center justify-center"
+                className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white flex items-center justify-center rounded-sm"
               >
                 <X size={10} />
               </button>
             </div>
           ))}
-          <label className="w-20 h-20 bg-[#C4B49C] border border-dashed border-[#A89880] flex flex-col items-center justify-center cursor-pointer hover:border-ink transition-colors">
-            <Upload size={14} className="text-[#8C7D67]" />
-            <span className="text-[9px] text-[#8C7D67] mt-1">{uploading ? '...' : 'Upload'}</span>
+          <label className="w-20 h-20 bg-gray-50 border border-dashed border-gray-300 rounded-sm flex flex-col items-center justify-center cursor-pointer hover:border-[#0D0D0D] transition-colors">
+            <Upload size={14} className="text-gray-400" />
+            <span className="text-[9px] text-gray-400 mt-1">{uploading ? '...' : 'Upload'}</span>
             <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
           </label>
         </div>
@@ -237,17 +218,17 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
 
       {/* Tags */}
       <div className="space-y-2">
-        <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Tags</Label>
+        <Label className={labelClass}>Tags</Label>
         <div className="flex flex-wrap gap-2">
           {tags.map((tag) => (
             <button
               key={tag.id}
               type="button"
               onClick={() => toggleTag(tag.id)}
-              className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-colors ${
+              className={`px-3 py-1 text-[10px] tracking-widest uppercase border rounded-sm transition-colors ${
                 selectedTags.includes(tag.id)
-                  ? 'bg-ink text-[#F7F3EE] border-ink'
-                  : 'border-[#A89880] text-ink hover:border-ink'
+                  ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
+                  : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
               }`}
             >
               {tag.name}
@@ -259,31 +240,30 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       {/* Variants */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Variantes</Label>
-          <button type="button" onClick={addVariant} className="flex items-center gap-1 text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors">
+          <Label className={labelClass}>Variantes</Label>
+          <button type="button" onClick={addVariant} className="flex items-center gap-1 text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors">
             <Plus size={12} /> Adicionar
           </button>
         </div>
         {variants.map((v) => (
-          <div key={v.id} className="flex gap-3 pb-4 border-b border-[#A89880]/20 last:border-0 items-start">
-
-            {/* Image thumbnail — always visible, click to upload */}
+          <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
+            {/* Image thumbnail */}
             <label className="flex-shrink-0 cursor-pointer group relative">
-              <p className="text-[9px] tracking-widest uppercase text-[#8C7D67] mb-1">Image</p>
-              <div className={`w-14 h-16 overflow-hidden flex items-center justify-center transition-colors relative ${
-                v.image ? 'bg-[#D5C5B0]' : 'bg-[#C4B49C] border border-dashed border-[#A89880] group-hover:border-ink'
+              <p className="text-[9px] tracking-widest uppercase text-gray-400 mb-1">Imagem</p>
+              <div className={`w-14 h-16 overflow-hidden rounded-sm flex items-center justify-center transition-colors relative ${
+                v.image ? 'bg-gray-100' : 'bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D]'
               }`}>
                 {v.image ? (
                   <>
                     <img src={v.image} alt="" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/20 transition-colors flex items-center justify-center">
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                       <Upload size={12} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   </>
                 ) : (
                   <div className="flex flex-col items-center gap-1">
-                    <Upload size={12} className="text-[#A89880] group-hover:text-ink transition-colors" />
-                    <span className="text-[8px] text-[#A89880] group-hover:text-ink transition-colors tracking-wide">Add</span>
+                    <Upload size={12} className="text-gray-300 group-hover:text-[#0D0D0D] transition-colors" />
+                    <span className="text-[8px] text-gray-300 group-hover:text-[#0D0D0D] transition-colors">Add</span>
                   </div>
                 )}
               </div>
@@ -291,7 +271,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); updateVariant(v.id, 'image', '') }}
-                  className="absolute top-6 right-0 w-4 h-4 bg-ink text-white flex items-center justify-center"
+                  className="absolute top-6 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-sm"
                 >
                   <X size={8} />
                 </button>
@@ -303,33 +283,33 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
             <div className="flex-1 space-y-2">
               <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Tipo</p>
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Tipo</p>
                   <select
                     value={v.type}
                     onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
-                    className="w-full h-9 px-2 text-xs bg-[#C4B49C] border border-[#A89880] text-ink"
+                    className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
                   >
                     <option value="color">Variação</option>
                     <option value="surprise">Surpresa</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Etiqueta</p>
-                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Etiqueta</p>
+                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Valor</p>
-                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Valor</p>
+                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">Stock</p>
-                  <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Stock</p>
+                  <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-[#8C7D67]">+€</p>
-                  <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-xs" />
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">+€</p>
+                  <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
                 </div>
-                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-[#8C7D67] hover:text-ink transition-colors">
+                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-gray-300 hover:text-red-500 transition-colors">
                   <X size={14} />
                 </button>
               </div>
@@ -339,10 +319,10 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
       </div>
 
       <div className="flex gap-3 pt-4">
-        <Button type="submit" disabled={loading} className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
+        <Button type="submit" disabled={loading} className="bg-[#0D0D0D] text-white hover:bg-gray-800 tracking-widest uppercase text-xs font-medium rounded-sm h-11 px-8">
           {loading ? 'A guardar...' : mode === 'create' ? 'Criar Produto' : 'Guardar Alterações'}
         </Button>
-        <Button type="button" variant="outline" onClick={() => router.back()} className="border-[#A89880] text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-11 px-6">
+        <Button type="button" variant="outline" onClick={() => router.back()} className="border-gray-300 text-[#0D0D0D] hover:bg-gray-50 tracking-widest uppercase text-xs font-medium rounded-sm h-11 px-6">
           Cancelar
         </Button>
       </div>

@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Painel' },
+  { href: '/admin', label: 'Painel', exact: true },
   { href: '/admin/orders', label: 'Encomendas' },
   { href: '/admin/products', label: 'Produtos' },
   { href: '/admin/stores', label: 'Localizações' },
@@ -14,25 +15,34 @@ const NAV_ITEMS = [
 ]
 
 function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
+  const pathname = usePathname()
+
   return (
     <>
-      <nav className="flex-1 p-3 space-y-1">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavClick}
-            className="block px-3 py-2 text-xs tracking-widest uppercase text-ink/70 hover:text-ink hover:bg-[#C4B49C] transition-colors rounded-sm"
-          >
-            {item.label}
-          </Link>
-        ))}
+      <nav className="flex-1 p-3 space-y-0.5">
+        {NAV_ITEMS.map((item) => {
+          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavClick}
+              className={`flex items-center px-3 py-2.5 text-[11px] tracking-widest uppercase rounded-sm transition-colors ${
+                active
+                  ? 'bg-white/10 text-white'
+                  : 'text-white/50 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {item.label}
+            </Link>
+          )
+        })}
       </nav>
-      <div className="p-3 border-t border-[#A89880]/40">
+      <div className="p-3 border-t border-white/10">
         <form action="/api/admin/logout" method="POST">
           <button
             type="submit"
-            className="w-full text-left px-3 py-2 text-xs tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors"
+            className="w-full text-left px-3 py-2.5 text-[11px] tracking-widest uppercase text-white/30 hover:text-white/60 transition-colors"
           >
             Sair
           </button>
@@ -43,23 +53,19 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
 }
 
 export function AdminSidebar() {
-  // mounted = overlay is in the DOM; visible = transitions have run (true = open, false = closing)
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
 
   function openDrawer() {
     setMounted(true)
-    // Two rAF ticks so the browser paints the initial (hidden) state before transitioning in
     requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)))
   }
 
   function closeDrawer() {
     setVisible(false)
-    // Keep in DOM until slide-out finishes, then unmount
     setTimeout(() => setMounted(false), 300)
   }
 
-  // Lock body scroll while open
   useEffect(() => {
     if (mounted) {
       document.body.style.overflow = 'hidden'
@@ -72,46 +78,44 @@ export function AdminSidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-52 flex-shrink-0 border-r border-[#A89880]/40 bg-[#D5C5B0] flex-col">
-        <div className="px-5 py-5 border-b border-[#A89880]/40">
-          <p className="text-[10px] tracking-[0.3em] uppercase text-[#8C7D67]">Admin</p>
-          <p className="text-sm tracking-widest uppercase text-ink font-light mt-0.5">Jafui</p>
+      <aside className="hidden md:flex w-52 flex-shrink-0 bg-[#0D0D0D] flex-col">
+        <div className="px-5 py-5 border-b border-white/10">
+          <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
+          <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
         </div>
         <SidebarInner />
       </aside>
 
       {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-50 h-12 bg-[#D5C5B0] border-b border-[#A89880]/40 flex items-center justify-between px-4">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-50 h-12 bg-[#0D0D0D] border-b border-white/10 flex items-center justify-between px-4">
         <div className="leading-tight">
-          <p className="text-[9px] tracking-[0.3em] uppercase text-[#8C7D67]">Admin</p>
-          <p className="text-xs tracking-widest uppercase text-ink font-light">Jafui</p>
+          <p className="text-[9px] tracking-[0.3em] uppercase text-white/40">Admin</p>
+          <p className="text-xs tracking-widest uppercase text-white font-light">Jafui</p>
         </div>
         <button
           onClick={openDrawer}
-          className="text-ink/70 hover:text-ink transition-colors"
+          className="text-white/60 hover:text-white transition-colors"
           aria-label="Abrir menu"
         >
           <Menu size={20} />
         </button>
       </div>
 
-      {/* Mobile drawer — stays in DOM during close animation */}
       {mounted && (
         <div className="md:hidden fixed inset-0 z-50 flex">
-          {/* Slide-in panel */}
           <div
-            className={`w-64 bg-[#D5C5B0] flex flex-col h-full shadow-xl transition-transform duration-300 ease-in-out ${
+            className={`w-64 bg-[#0D0D0D] flex flex-col h-full shadow-xl transition-transform duration-300 ease-in-out ${
               visible ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
-            <div className="px-5 py-4 border-b border-[#A89880]/40 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[10px] tracking-[0.3em] uppercase text-[#8C7D67]">Admin</p>
-                <p className="text-sm tracking-widest uppercase text-ink font-light mt-0.5">Jafui</p>
+                <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
+                <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
               </div>
               <button
                 onClick={closeDrawer}
-                className="text-ink/70 hover:text-ink transition-colors"
+                className="text-white/60 hover:text-white transition-colors"
                 aria-label="Fechar menu"
               >
                 <X size={18} />
@@ -119,10 +123,8 @@ export function AdminSidebar() {
             </div>
             <SidebarInner onNavClick={closeDrawer} />
           </div>
-
-          {/* Fading backdrop */}
           <div
-            className={`flex-1 bg-ink/40 transition-opacity duration-300 ease-in-out ${
+            className={`flex-1 bg-black/50 transition-opacity duration-300 ease-in-out ${
               visible ? 'opacity-100' : 'opacity-0'
             }`}
             onClick={closeDrawer}

@@ -30,41 +30,41 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#C4B49C] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0D0D0D] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Backoffice</p>
-          <h1 className="text-2xl font-light tracking-[0.2em] uppercase text-ink">Jafui Admin</h1>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-white/40 mb-1">Backoffice</p>
+          <h1 className="text-2xl font-light tracking-[0.2em] uppercase text-white">Jafui Admin</h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 bg-[#EDE5D8] p-8">
+        <form onSubmit={handleSubmit} className="space-y-4 bg-white p-8 rounded-sm">
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Email</Label>
+            <Label className="text-[10px] tracking-widest uppercase text-gray-400">Email</Label>
             <Input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink h-10 text-sm"
+              className="rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] h-10 text-sm"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Password</Label>
+            <Label className="text-[10px] tracking-widest uppercase text-gray-400">Password</Label>
             <Input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink h-10 text-sm"
+              className="rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] h-10 text-sm"
             />
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <Button
             type="submit"
             disabled={loading}
-            className="w-full bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11"
+            className="w-full bg-[#0D0D0D] text-white hover:bg-gray-800 tracking-widest uppercase text-xs font-medium rounded-sm h-11"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'A entrar...' : 'Entrar'}
           </Button>
         </form>
       </div>

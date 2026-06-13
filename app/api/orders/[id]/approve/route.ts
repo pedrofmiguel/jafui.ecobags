@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { approvedEmail } from '@/lib/email-templates'
@@ -7,10 +8,13 @@ import { approvedEmail } from '@/lib/email-templates'
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
+  // Auth check via anon client (reads session cookie)
+  const authClient = await createClient()
+  const { data: { user } } = await authClient.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // All DB operations via service client (bypasses RLS)
+  const supabase = createServiceClient()
 
   const { data: order } = await supabase
     .from('orders')
@@ -63,8 +67,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .eq('id', 1)
       .single()
 
-    const subject = settings?.email_approved_subject ?? "Your order is approved — here's how to pay"
-    const bodyText = settings?.email_approved_body ?? 'Great news! Your order has been approved. Use the button below to complete your payment.'
+    const subject = settings?.email_approved_subject ?? 'O teu pedido foi aprovado — Jafui Ecobags'
+    const bodyText = settings?.email_approved_body ?? 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.'
 
     try {
       await sendEmail(

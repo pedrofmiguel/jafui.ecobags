@@ -12,32 +12,32 @@ export default async function AdminStoresPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Localizações</h1>
+        <h1 className="text-xl font-semibold text-[#0D0D0D]">Localizações</h1>
         <Link
           href="/admin/stores/new"
-          className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-5 py-3 hover:bg-[#8C7D67] transition-colors"
+          className="bg-[#0D0D0D] text-white text-xs tracking-widest uppercase px-5 py-3 hover:bg-gray-800 transition-colors"
         >
           + Nova Localização
         </Link>
       </div>
 
       {!stores || stores.length === 0 ? (
-        <p className="text-sm text-[#8C7D67]">Ainda sem localizações.</p>
+        <p className="text-sm text-gray-400 py-8">Ainda sem localizações.</p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {stores.map((s) => (
-            <div key={s.id} className="bg-[#D5C5B0] p-4 flex items-center justify-between">
+            <div key={s.id} className="bg-white border border-gray-200 rounded-sm p-4 flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-ink">{s.name}</p>
-                <p className="text-xs text-[#8C7D67] mt-0.5">{s.address}</p>
-                <p className="text-[10px] text-[#A89880] mt-0.5">
+                <p className="text-sm font-medium text-[#0D0D0D]">{s.name}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{s.address}</p>
+                <p className="text-[10px] text-gray-400 font-mono mt-0.5">
                   {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-5">
                 <Link
                   href={`/admin/stores/${s.id}`}
-                  className="text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors"
+                  className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors"
                 >
                   Editar
                 </Link>

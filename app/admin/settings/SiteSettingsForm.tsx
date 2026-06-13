@@ -25,22 +25,22 @@ const PRESETS = [
   {
     label: 'No mercado',
     title: 'Estamos no mercado hoje!',
-    message:
-      'Estamos a vender pessoalmente neste momento e a loja online está temporariamente pausada. Segue-nos no Instagram para actualizações em directo — voltamos brevemente.',
+    message: 'Estamos a vender pessoalmente neste momento e a loja online está temporariamente pausada. Segue-nos no Instagram para actualizações em directo — voltamos brevemente.',
   },
   {
     label: 'Manutenção',
     title: 'Em manutenção',
-    message:
-      'Estamos a fazer algumas melhorias na loja. Tudo voltará em breve — obrigado pela paciência!',
+    message: 'Estamos a fazer algumas melhorias na loja. Tudo voltará em breve — obrigado pela paciência!',
   },
   {
     label: 'De férias',
     title: 'Estamos em pausa',
-    message:
-      'A loja está de férias por uns dias. Voltamos em breve com peças novas e muita energia. Até já!',
+    message: 'A loja está de férias por uns dias. Voltamos em breve com peças novas e muita energia. Até já!',
   },
 ]
+
+const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
+const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
 export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [isPaused, setIsPaused] = useState(settings?.is_paused ?? false)
@@ -48,13 +48,12 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [message, setMessage] = useState(settings?.pause_message ?? '')
   const [loading, setLoading] = useState(false)
 
-  // Email templates
-  const [pendingSubject, setPendingSubject] = useState(settings?.email_pending_subject ?? 'O teu pedido está a aguardar aprovação')
-  const [pendingBody, setPendingBody] = useState(settings?.email_pending_body ?? 'Obrigado pelo teu pedido! Iremos analisá-lo e entrar em contacto nas próximas 24 horas.')
-  const [approvedSubject, setApprovedSubject] = useState(settings?.email_approved_subject ?? 'O teu pedido foi aprovado — como pagar')
-  const [approvedBody, setApprovedBody] = useState(settings?.email_approved_body ?? 'Boa notícia! O teu pedido foi aprovado. Usa os detalhes de pagamento abaixo.')
-  const [declinedSubject, setDeclinedSubject] = useState(settings?.email_declined_subject ?? 'Atualização sobre o teu pedido')
-  const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos é possível satisfazer o teu pedido neste momento devido a stock limitado.')
+  const [pendingSubject, setPendingSubject] = useState(settings?.email_pending_subject ?? 'Recebemos o teu pedido — Jafui Ecobags')
+  const [pendingBody, setPendingBody] = useState(settings?.email_pending_body ?? 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.')
+  const [approvedSubject, setApprovedSubject] = useState(settings?.email_approved_subject ?? 'O teu pedido foi aprovado — Jafui Ecobags')
+  const [approvedBody, setApprovedBody] = useState(settings?.email_approved_body ?? 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.')
+  const [declinedSubject, setDeclinedSubject] = useState(settings?.email_declined_subject ?? 'Atualização sobre o teu pedido — Jafui Ecobags')
+  const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.')
 
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
@@ -91,13 +90,13 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   return (
     <div className="max-w-lg space-y-8">
       {/* Main toggle */}
-      <div className={`p-5 border-2 transition-colors ${isPaused ? 'border-ink bg-ink/5' : 'border-[#A89880]/40 bg-[#D5C5B0]'}`}>
+      <div className={`p-5 border rounded-sm transition-colors ${isPaused ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'}`}>
         <label className="flex items-center justify-between cursor-pointer gap-4">
           <div>
-            <p className="text-sm font-medium text-ink">
+            <p className={`text-sm font-semibold ${isPaused ? 'text-amber-700' : 'text-[#0D0D0D]'}`}>
               {isPaused ? 'Site pausado' : 'Site ativo'}
             </p>
-            <p className="text-xs text-[#8C7D67] mt-0.5">
+            <p className="text-xs text-gray-400 mt-0.5">
               {isPaused
                 ? 'Todas as páginas públicas estão ocultas. Apenas /admin está acessível.'
                 : 'A loja está aberta e visível para todos.'}
@@ -106,33 +105,33 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
           <button
             type="button"
             onClick={() => setIsPaused((v) => !v)}
-            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${isPaused ? 'bg-ink' : 'bg-[#A89880]'}`}
+            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-gray-300'}`}
           >
             <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[#F7F3EE] shadow transition-transform ${isPaused ? 'translate-x-5' : 'translate-x-0'}`}
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${isPaused ? 'translate-x-5' : 'translate-x-0'}`}
             />
           </button>
         </label>
       </div>
 
-      <Separator className="bg-[#A89880]/30" />
+      <Separator className="bg-gray-100" />
 
       {/* Pause message */}
       <div className="space-y-5">
         <div>
-          <p className="text-xs tracking-widest uppercase text-ink mb-1">Mensagem de pausa</p>
-          <p className="text-xs text-[#8C7D67]">É o que os visitantes veem quando o site está pausado.</p>
+          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Mensagem de pausa</p>
+          <p className="text-xs text-gray-400">É o que os visitantes veem quando o site está pausado.</p>
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Predefinições rápidas</Label>
+          <Label className={labelClass}>Predefinições rápidas</Label>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
               <button
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-[#A89880] text-ink hover:border-ink hover:bg-[#C4B49C] transition-colors"
+                className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-gray-200 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors rounded-sm"
               >
                 {p.label}
               </button>
@@ -141,88 +140,81 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Título</Label>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm"
-          />
+          <Label className={labelClass}>Título</Label>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} h-10`} />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">
-            Mensagem <span className="normal-case text-[#A89880]">(opcional)</span>
+          <Label className={labelClass}>
+            Mensagem <span className="normal-case text-gray-400">(opcional)</span>
           </Label>
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
-            className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none"
+            className={`${inputClass} resize-none`}
           />
         </div>
 
         {(title || message) && (
-          <div className="p-4 bg-[#C4B49C] border border-[#A89880]/40 space-y-1.5">
-            <p className="text-[9px] tracking-widest uppercase text-[#A89880]">Pré-visualização</p>
-            <p className="text-sm font-light tracking-wide text-ink uppercase">{title}</p>
-            {message && <p className="text-xs text-[#8C7D67] leading-relaxed">{message}</p>}
+          <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-1.5">
+            <p className="text-[9px] tracking-widest uppercase text-gray-400">Pré-visualização</p>
+            <p className="text-sm font-semibold text-[#0D0D0D] uppercase tracking-wide">{title}</p>
+            {message && <p className="text-xs text-gray-500 leading-relaxed">{message}</p>}
           </div>
         )}
       </div>
 
-      <Separator className="bg-[#A89880]/30" />
+      <Separator className="bg-gray-100" />
 
       {/* Email templates */}
       <div className="space-y-6">
         <div>
-          <p className="text-xs tracking-widest uppercase text-ink mb-1">Templates de Email</p>
-          <p className="text-xs text-[#8C7D67]">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
+          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Templates de Email</p>
+          <p className="text-xs text-gray-400">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
         </div>
 
-        {/* Pending email */}
-        <div className="space-y-3 p-4 bg-[#D5C5B0]">
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">1 — Pedido Recebido (pendente aprovação)</p>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Assunto</Label>
-            <Input value={pendingSubject} onChange={(e) => setPendingSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
+        {[
+          {
+            label: '1 — Pedido Recebido (pendente aprovação)',
+            subject: pendingSubject,
+            onSubject: setPendingSubject,
+            body: pendingBody,
+            onBody: setPendingBody,
+          },
+          {
+            label: '2 — Pedido Aprovado (detalhes de pagamento)',
+            subject: approvedSubject,
+            onSubject: setApprovedSubject,
+            body: approvedBody,
+            onBody: setApprovedBody,
+          },
+          {
+            label: '3 — Pedido Recusado',
+            subject: declinedSubject,
+            onSubject: setDeclinedSubject,
+            body: declinedBody,
+            onBody: setDeclinedBody,
+          },
+        ].map((t) => (
+          <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
+            <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">{t.label}</p>
+            <div className="space-y-1.5">
+              <Label className={labelClass}>Assunto</Label>
+              <Input value={t.subject} onChange={(e) => t.onSubject(e.target.value)} className={`${inputClass} h-9`} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelClass}>Mensagem</Label>
+              <Textarea value={t.body} onChange={(e) => t.onBody(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Mensagem</Label>
-            <Textarea value={pendingBody} onChange={(e) => setPendingBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
-          </div>
-        </div>
-
-        {/* Approved email */}
-        <div className="space-y-3 p-4 bg-[#D5C5B0]">
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">2 — Pedido Aprovado (detalhes de pagamento)</p>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Assunto</Label>
-            <Input value={approvedSubject} onChange={(e) => setApprovedSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Mensagem</Label>
-            <Textarea value={approvedBody} onChange={(e) => setApprovedBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
-          </div>
-        </div>
-
-        {/* Declined email */}
-        <div className="space-y-3 p-4 bg-[#D5C5B0]">
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">3 — Pedido Recusado</p>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Assunto</Label>
-            <Input value={declinedSubject} onChange={(e) => setDeclinedSubject(e.target.value)} className="rounded-none bg-[#C4B49C] border-[#A89880] h-9 text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Mensagem</Label>
-            <Textarea value={declinedBody} onChange={(e) => setDeclinedBody(e.target.value)} rows={3} className="rounded-none bg-[#C4B49C] border-[#A89880] text-sm resize-none" />
-          </div>
-        </div>
+        ))}
       </div>
 
       <Button
         onClick={handleSave}
         disabled={loading}
-        className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8"
+        className="bg-[#0D0D0D] text-white hover:bg-gray-800 tracking-widest uppercase text-xs font-medium rounded-sm h-11 px-8"
       >
         {loading ? 'A guardar...' : 'Guardar Definições'}
       </Button>

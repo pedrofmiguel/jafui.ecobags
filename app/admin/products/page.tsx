@@ -12,31 +12,31 @@ export default async function AdminProductsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink">Produtos</h1>
+        <h1 className="text-xl font-semibold text-[#0D0D0D]">Produtos</h1>
         <Link
           href="/admin/products/new"
-          className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-5 py-3 hover:bg-[#8C7D67] transition-colors"
+          className="bg-[#0D0D0D] text-white text-xs tracking-widest uppercase px-5 py-3 hover:bg-gray-800 transition-colors"
         >
           + Novo Produto
         </Link>
       </div>
 
       {!products || products.length === 0 ? (
-        <p className="text-sm text-[#8C7D67]">Ainda sem produtos.</p>
+        <p className="text-sm text-gray-400 py-8">Ainda sem produtos.</p>
       ) : (
-        <div className="bg-[#D5C5B0] overflow-hidden overflow-x-auto">
+        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden overflow-x-auto">
           <table className="w-full text-sm min-w-[480px]">
             <thead>
-              <tr className="border-b border-[#A89880]/40">
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Nome</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Preço</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Estado</th>
-                <th className="text-right px-4 py-3 text-[10px] tracking-widest uppercase text-[#8C7D67] font-normal">Ações</th>
+              <tr className="border-b border-gray-100 bg-gray-50">
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Nome</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Preço</th>
+                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Estado</th>
+                <th className="text-right px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Ações</th>
               </tr>
             </thead>
-            <tbody>
-              {products.map((p, i) => (
-                <ProductRow key={p.id} product={p} striped={i % 2 !== 0} />
+            <tbody className="divide-y divide-gray-50">
+              {products.map((p) => (
+                <ProductRow key={p.id} product={p} />
               ))}
             </tbody>
           </table>

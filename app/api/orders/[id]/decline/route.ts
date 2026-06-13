@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { declinedEmail } from '@/lib/email-templates'
@@ -7,10 +8,13 @@ import { declinedEmail } from '@/lib/email-templates'
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
+  // Auth check via anon client (reads session cookie)
+  const authClient = await createClient()
+  const { data: { user } } = await authClient.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // All DB operations via service client (bypasses RLS)
+  const supabase = createServiceClient()
 
   const { data: order } = await supabase
     .from('orders')
@@ -57,8 +61,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .eq('id', 1)
     .single()
 
-  const subject = settings?.email_declined_subject ?? 'Update on your order'
-  const bodyText = settings?.email_declined_body ?? "We're sorry, but we are unable to fulfil your order at this time."
+  const subject = settings?.email_declined_subject ?? 'Atualização sobre o teu pedido — Jafui Ecobags'
+  const bodyText = settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.'
 
   try {
     await sendEmail(

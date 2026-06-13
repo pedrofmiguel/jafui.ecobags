@@ -11,10 +11,8 @@ export default async function AdminSettingsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-2">
-        Definições
-      </h1>
-      <p className="text-xs text-[#8C7D67] mb-8">
+      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-2">Definições</h1>
+      <p className="text-sm text-gray-400 mb-8">
         Pausa a loja quando estiveres ausente ou em manutenção.
       </p>
       <SiteSettingsForm settings={settings} />

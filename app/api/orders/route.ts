@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail } from '@/lib/email-templates'
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const supabase = await createClient()
+    const supabase = createServiceClient()
 
     // Validate prices server-side to prevent tampering
     const productIds = [...new Set(items.map((i) => i.product_id))]
@@ -156,8 +156,8 @@ export async function POST(req: NextRequest) {
       .eq('id', 1)
       .single()
 
-    const subject = settings?.email_pending_subject ?? 'Your order is waiting for approval'
-    const bodyText = settings?.email_pending_body ?? 'Thank you for your order! We will review it and contact you within 24 hours.'
+    const subject = settings?.email_pending_subject ?? 'Recebemos o teu pedido — Jafui Ecobags'
+    const bodyText = settings?.email_pending_body ?? 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.'
 
     const orderTotal = Math.round(total * 100) / 100
 

@@ -19,7 +19,7 @@ export default async function EditStorePage({ params }: PageProps) {
 
   return (
     <div>
-      <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-8">
+      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">
         Editar: {store.name}
       </h1>
       <StoreForm store={store} mode="edit" />

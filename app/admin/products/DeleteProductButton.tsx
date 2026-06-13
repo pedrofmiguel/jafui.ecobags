@@ -26,13 +26,13 @@ export function DeleteProductButton({ id, name }: { id: string; name: string }) 
       <div className="flex items-center gap-2">
         <button
           onClick={handleDelete}
-          className="text-[10px] tracking-widest uppercase text-red-700 hover:text-red-900 transition-colors"
+          className="text-[10px] tracking-widest uppercase text-red-600 hover:text-red-800 transition-colors"
         >
           Confirmar
         </button>
         <button
           onClick={() => setConfirming(false)}
-          className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-ink transition-colors"
+          className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors"
         >
           Cancelar
         </button>
@@ -43,7 +43,7 @@ export function DeleteProductButton({ id, name }: { id: string; name: string }) 
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-red-700 transition-colors"
+      className="text-[10px] tracking-widest uppercase text-gray-300 hover:text-red-500 transition-colors"
     >
       Eliminar
     </button>

@@ -13,10 +13,9 @@ interface Props {
     price: number
     is_active: boolean
   }
-  striped: boolean
 }
 
-export function ProductRow({ product: p, striped }: Props) {
+export function ProductRow({ product: p }: Props) {
   const router = useRouter()
   const [toggling, setToggling] = useState(false)
 
@@ -32,28 +31,28 @@ export function ProductRow({ product: p, striped }: Props) {
   return (
     <tr
       onClick={() => router.push(`/admin/products/${p.id}`)}
-      className={`border-b border-[#A89880]/20 cursor-pointer hover:bg-[#C4B49C]/50 transition-colors ${striped ? 'bg-[#C4B49C]/30' : ''}`}
+      className="cursor-pointer hover:bg-gray-50/60 transition-colors"
     >
-      <td className="px-4 py-3 text-ink font-medium">{p.name}</td>
-      <td className="px-4 py-3 text-[#8C7D67]">€{Number(p.price).toFixed(2)}</td>
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3.5 text-[#0D0D0D] font-medium text-sm">{p.name}</td>
+      <td className="px-4 py-3.5 text-gray-500 text-sm">€{Number(p.price).toFixed(2)}</td>
+      <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={toggleActive}
           disabled={toggling}
-          className={`text-[9px] tracking-widest uppercase px-2 py-0.5 transition-colors ${
+          className={`text-[10px] tracking-widest uppercase px-2.5 py-1 rounded-sm transition-colors disabled:opacity-50 ${
             p.is_active
-              ? 'bg-ink text-[#F7F3EE] hover:bg-[#8C7D67]'
-              : 'bg-[#A89880]/40 text-[#8C7D67] hover:bg-ink hover:text-[#F7F3EE]'
-          } disabled:opacity-50`}
+              ? 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
+              : 'bg-gray-100 text-gray-400 border border-gray-200 hover:bg-gray-200'
+          }`}
         >
           {toggling ? '...' : p.is_active ? 'Ativo' : 'Inativo'}
         </button>
       </td>
-      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end gap-3">
+      <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-4">
           <Link
             href={`/admin/products/${p.id}`}
-            className="text-[10px] tracking-widest uppercase text-ink hover:text-[#8C7D67] transition-colors"
+            className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors"
           >
             Editar
           </Link>

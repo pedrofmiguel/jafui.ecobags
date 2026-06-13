@@ -32,7 +32,7 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
     } else {
       setTags((prev) => [...prev, data])
       setName('')
-      toast.success('Tag added')
+      toast.success('Tag adicionada')
     }
     setLoading(false)
   }
@@ -41,10 +41,10 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
     const supabase = createClient()
     const { error } = await supabase.from('tags').delete().eq('id', id)
     if (error) {
-      toast.error('Failed to delete')
+      toast.error('Erro ao eliminar')
     } else {
       setTags((prev) => prev.filter((t) => t.id !== id))
-      toast.success(`Deleted "${tagName}"`)
+      toast.success(`"${tagName}" eliminada`)
     }
   }
 
@@ -54,28 +54,28 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="New tag name..."
-          className="rounded-none bg-[#C4B49C] border-[#A89880] h-10 text-sm flex-1"
+          placeholder="Nome da tag..."
+          className="rounded-sm bg-white border-gray-300 h-10 text-sm flex-1 text-[#0D0D0D]"
         />
         <Button
           type="submit"
           disabled={loading}
-          className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-10 px-5"
+          className="bg-[#0D0D0D] text-white hover:bg-gray-800 tracking-widest uppercase text-xs font-medium rounded-sm h-10 px-5"
         >
-          Add
+          Adicionar
         </Button>
       </form>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {tags.map((tag) => (
-          <div key={tag.id} className="flex items-center justify-between bg-[#D5C5B0] px-4 py-2.5">
+          <div key={tag.id} className="flex items-center justify-between bg-white border border-gray-200 rounded-sm px-4 py-2.5">
             <div>
-              <p className="text-sm text-ink">{tag.name}</p>
-              <p className="text-[10px] text-[#8C7D67] font-mono">{tag.slug}</p>
+              <p className="text-sm text-[#0D0D0D] font-medium">{tag.name}</p>
+              <p className="text-[10px] text-gray-400 font-mono">{tag.slug}</p>
             </div>
             <button
               onClick={() => handleDelete(tag.id, tag.name)}
-              className="text-[#8C7D67] hover:text-ink transition-colors"
+              className="text-gray-300 hover:text-red-500 transition-colors"
             >
               <X size={14} />
             </button>

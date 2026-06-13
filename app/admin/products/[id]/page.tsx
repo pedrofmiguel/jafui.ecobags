@@ -31,7 +31,7 @@ export default async function EditProductPage({ params }: PageProps) {
 
   return (
     <div>
-      <h1 className="text-2xl font-light tracking-[0.1em] uppercase text-ink mb-8">
+      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">
         Editar: {product.name}
       </h1>
       <ProductForm product={product} tags={tags ?? []} mode="edit" />

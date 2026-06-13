@@ -130,12 +130,12 @@ create policy "Admin full access order_items" on order_items for all using (auth
 
 -- Email templates on site_settings
 alter table site_settings
-  add column if not exists email_pending_subject text default 'Your order is waiting for approval',
-  add column if not exists email_pending_body text default 'Thank you for your order! We will review it and contact you within 24 hours.',
-  add column if not exists email_approved_subject text default 'Your order is approved — here''s how to pay',
-  add column if not exists email_approved_body text default 'Great news! Your order has been approved. Please use the payment details below.',
-  add column if not exists email_declined_subject text default 'Update on your order',
-  add column if not exists email_declined_body text default 'We''re sorry, but we are unable to fulfil your order at this time due to limited stock.';
+  add column if not exists email_pending_subject text default 'Recebemos o teu pedido — Jafui Ecobags',
+  add column if not exists email_pending_body text default 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
+  add column if not exists email_approved_subject text default 'O teu pedido foi aprovado — Jafui Ecobags',
+  add column if not exists email_approved_body text default 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
+  add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido — Jafui Ecobags',
+  add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.';
 
 -- ============================================================
 -- Seed some example tags
