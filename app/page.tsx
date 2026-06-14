@@ -1,6 +1,6 @@
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { ProductGrid } from '@/components/products/ProductGrid'
-import { SpinningText } from '@/components/ui/SpinningText'
 import type { Product, Tag } from '@/types'
 
 export const revalidate = 60
@@ -32,7 +32,7 @@ export default async function HomePage() {
   return (
     <>
       {/* ── Hero ────────────────────────────────────────── */}
-      <section className="relative bg-[#0D0D0D] overflow-hidden flex flex-col items-center justify-center px-6 py-24 min-h-[88vh]">
+      <section className="relative bg-[#000000] overflow-hidden flex flex-col items-center justify-center px-6 py-24 min-h-[88vh]">
 
         {/* Small metadata row */}
         <p
@@ -42,35 +42,18 @@ export default async function HomePage() {
           Porto · Artesanal · Upcycling
         </p>
 
-        {/* Brand mark — dashed border box, echoing logo */}
+        {/* Brand mark — logo */}
         <div
-          className="relative border-2 border-dashed border-[#D4C4A8]/35 px-10 py-8 md:px-20 md:py-12 text-center select-none"
           style={{ animation: 'fade-up 0.85s cubic-bezier(0.22,1,0.36,1) 0.15s both' }}
         >
-          <h1
-            className="font-black uppercase text-[#F0E8D8] leading-[0.88] tracking-tight"
-            style={{ fontSize: 'clamp(5rem, 23vw, 20rem)' }}
-          >
-            JÁ<br />FUI
-          </h1>
-
-          {/* Corner ticks on the dashed box */}
-          <span className="absolute -top-[3px] -left-[3px] w-3 h-3 border-t-2 border-l-2 border-[#D4C4A8]/70" />
-          <span className="absolute -top-[3px] -right-[3px] w-3 h-3 border-t-2 border-r-2 border-[#D4C4A8]/70" />
-          <span className="absolute -bottom-[3px] -left-[3px] w-3 h-3 border-b-2 border-l-2 border-[#D4C4A8]/70" />
-          <span className="absolute -bottom-[3px] -right-[3px] w-3 h-3 border-b-2 border-r-2 border-[#D4C4A8]/70" />
-        </div>
-
-        {/* Spinning text — top right */}
-        <div
-          className="absolute top-10 right-8 md:top-14 md:right-14 text-[#F0E8D8]/75"
-          style={{ animation: 'fade-up 0.9s cubic-bezier(0.22,1,0.36,1) 0.35s both' }}
-        >
-          <SpinningText
-            text="· NOVO · ARTESANAL · PORTO · UPCYCLING · "
-            size={124}
-            fontSize={8.5}
-            duration={16}
+          <h1 className="sr-only">Já Fui</h1>
+          <Image
+            src="/web-app-manifest-512x512.png"
+            alt="Já Fui"
+            width={512}
+            height={512}
+            className="w-[clamp(280px,70vw,520px)] h-auto"
+            priority
           />
         </div>
 

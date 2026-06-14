@@ -189,6 +189,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Notify admin of new order (best-effort)
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
     const adminEmail = process.env.ADMIN_NOTIFY_EMAIL
     if (adminEmail) {
       try {
@@ -213,7 +214,7 @@ export async function POST(req: NextRequest) {
               <p style="font-size:14px;color:#2C2416;line-height:1.8;">${itemLines}</p>
             </div>
             ${customer.notes ? `<p style="font-size:13px;color:#8C7D67;"><strong>Notas:</strong> ${esc(customer.notes)}</p>` : ''}
-            <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? ''}/admin/orders/${order.id}"
+            <a href="${siteUrl}/admin/orders/${order.id}"
                style="display:inline-block;margin-top:24px;background:#2C2416;color:#F7F3EE;padding:12px 28px;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;">
               Ver Encomenda
             </a>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
@@ -36,14 +37,17 @@ export function Navbar() {
       <header className="sticky top-0 z-40 bg-[#0D0D0D] border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
 
-          {/* Logo — dashed border echoing the brand mark */}
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center border border-dashed border-[#D4C4A8]/60 hover:border-[#D4C4A8] px-3 py-1 transition-colors group"
-          >
-            <span className="font-black tracking-[0.25em] uppercase text-[#F0E8D8] text-sm group-hover:text-white transition-colors">
-              JAFUI
-            </span>
+          {/* Logo */}
+          <Link href="/" aria-label="Já Fui — página inicial">
+            <Image
+              src="/web-app-manifest-512x512.png"
+              alt="Já Fui"
+              width={44}
+              height={44}
+              className="h-10 w-auto"
+              style={{ mixBlendMode: 'screen' }}
+              priority
+            />
           </Link>
 
           {/* Desktop nav */}
