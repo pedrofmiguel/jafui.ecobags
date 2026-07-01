@@ -1,102 +1,91 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
-export const metadata: Metadata = { title: 'Como Funciona — Jafui Ecobags' }
+export const metadata: Metadata = { title: 'Como Funciona — Já Fui Ecobags' }
 
 const steps = [
   {
     number: '01',
     title: 'Escolhe a tua peça',
-    body: 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido. Cada peça é única e feita de materiais de upcycling.',
+    body: 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
   },
   {
     number: '02',
     title: 'Estado Pendente',
-    body: 'Após submeteres o pedido, o estado ficará como "Pendente". Não é feito qualquer pagamento neste momento.',
+    body: 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.',
   },
   {
     number: '03',
     title: 'Validação Manual',
-    body: 'Recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier — como também vendemos em mercados, eventos e outros pontos de venda, o stock é sempre confirmado manualmente.',
+    body: 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.',
   },
   {
     number: '04',
-    title: 'Confirmação e Pagamento',
-    body: 'Assim que confirmarmos o stock, enviamos-te um e-mail com os detalhes de pagamento e de envio. Terás 5 dias para concluir o processo.',
+    title: 'Confirmação',
+    body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para concluir o processo.',
   },
 ]
 
 export default function ComoFuncionaPage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-16">
-      <div className="mb-12 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">
+    <div className="max-w-2xl mx-auto px-4 py-20">
+
+      {/* Header */}
+      <div className="mb-16">
+        <p className="text-[10px] tracking-[0.45em] uppercase text-[#D4C4A8]/50 mb-3">
           Atelier Já Fui
         </p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-4">
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-[#F0E8D8] mb-6">
           Como Funciona
         </h1>
-        <p className="text-sm text-[#8C7D67] leading-relaxed max-w-md mx-auto">
+        <p className="text-sm text-[#D4C4A8]/70 leading-relaxed">
           No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de
           upcycling e stocks muito limitados, o nosso processo de venda é personalizado.
         </p>
       </div>
 
-      <div className="space-y-0">
+      {/* Steps */}
+      <div className="space-y-0 mb-14">
         {steps.map((step, i) => (
           <div key={step.number} className="flex gap-6">
             {/* Timeline */}
             <div className="flex flex-col items-center">
-              <div className="w-8 h-8 flex items-center justify-center bg-ink text-[#F7F3EE] text-[10px] tracking-widest flex-shrink-0">
+              <div className="w-8 h-8 flex items-center justify-center border border-[#D4C4A8]/30 text-[#D4C4A8]/60 text-[10px] tracking-widest flex-shrink-0">
                 {step.number}
               </div>
               {i < steps.length - 1 && (
-                <div className="w-px flex-1 bg-[#A89880]/40 my-2" />
+                <div className="w-px flex-1 bg-[#D4C4A8]/15 my-2" />
               )}
             </div>
 
             {/* Content */}
-            <div className={`pb-10 ${i === steps.length - 1 ? '' : ''}`}>
-              <p className="text-xs tracking-widest uppercase font-medium text-ink mb-1.5">
+            <div className="pb-10">
+              <p className="text-xs tracking-widest uppercase font-medium text-[#F0E8D8] mb-1.5">
                 {step.title}
               </p>
-              <p className="text-sm text-[#8C7D67] leading-relaxed">{step.body}</p>
+              <p className="text-sm text-[#D4C4A8]/70 leading-relaxed">{step.body}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 p-5 bg-[#EDE5D8] border border-[#D5C5B0]">
-        <p className="text-xs text-ink leading-relaxed">
-          <span className="tracking-widest uppercase font-medium">Porquê este processo?</span>
-          <br />
-          Desta forma garantimos que cada peça chega às mãos certas sem margem para erro. A tua
-          paciência é muito apreciada — e vale a pena!
+      {/* Closing note */}
+      <div className="border border-[#D4C4A8]/20 p-6 mb-10">
+        <p className="text-sm text-[#D4C4A8]/70 leading-relaxed">
+          <span className="text-[#F0E8D8] tracking-widest uppercase text-xs font-medium block mb-2">
+            Porquê este processo?
+          </span>
+          Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!
         </p>
       </div>
 
-      <div className="mt-6">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-4">Opções de entrega</p>
-        <div className="space-y-3">
-          <div className="flex gap-4 items-start p-4 bg-[#F7F3EE] border border-[#D5C5B0]">
-            <span className="text-[10px] tracking-widest uppercase text-ink mt-0.5 flex-shrink-0">01</span>
-            <div>
-              <p className="text-xs tracking-widest uppercase font-medium text-ink mb-1">Entrega em mãos</p>
-              <p className="text-sm text-[#8C7D67] leading-relaxed">
-                Num mercado ou feira que iremos realizar na zona do Porto. Combinamos o ponto de entrega após confirmação do pedido.
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-4 items-start p-4 bg-[#F7F3EE] border border-[#D5C5B0]">
-            <span className="text-[10px] tracking-widest uppercase text-ink mt-0.5 flex-shrink-0">02</span>
-            <div>
-              <p className="text-xs tracking-widest uppercase font-medium text-ink mb-1">Envio por correio</p>
-              <p className="text-sm text-[#8C7D67] leading-relaxed">
-                Enviamos para qualquer ponto de Portugal. Os portes de envio são calculados e informados no e-mail de confirmação.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* CTA */}
+      <Link
+        href="/"
+        className="inline-block border border-[#D4C4A8]/40 text-[#D4C4A8]/70 hover:text-[#F0E8D8] hover:border-[#D4C4A8]/70 text-[11px] tracking-widest uppercase px-8 py-3 transition-colors"
+      >
+        Ver Loja
+      </Link>
     </div>
   )
 }

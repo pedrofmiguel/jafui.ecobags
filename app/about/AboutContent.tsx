@@ -3,102 +3,198 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 
+// ─── Types ───────────────────────────────────────────────────
+
+type IconName = 'sofa' | 'house' | 'leaf' | 'scissors' | 'layers'
+
+interface CardDef {
+  icon: IconName
+  title: string
+  body: string
+}
+
 interface SectionDef {
   id: string
   bg: string
   dark?: boolean
   label?: string
   title: string
-  body: string
+  body?: string
   cta?: boolean
+  layout?: 'default' | 'cards3' | 'cards2' | 'stat' | 'list' | 'quote'
+  cards?: CardDef[]
+  items?: string[]
+  stat?: string
 }
+
+// ─── Data ────────────────────────────────────────────────────
 
 const SECTIONS: SectionDef[] = [
   {
-    id: 'missao',
+    id: 'intro',
     bg: '#F7F3EE',
-    label: 'A nossa missão',
-    title: 'Damos nova vida\na tecidos que\no mundo esqueceu',
-    body: 'Não acreditamos em lixo, acreditamos em potencial. Trabalhamos em parceria com a indústria têxtil para resgatar sobras de tecidos de sofás, cortinas, tapetes e até toalhas que já não servem o seu propósito original.',
+    label: 'Atelier Já Fui',
+    title: 'Damos uma nova vida\naos tecidos',
   },
   {
-    id: 'historia',
+    id: 'essencia',
     bg: '#EDE5D8',
-    label: 'Como começou',
-    title: 'Uma ideia simples\nque mudou tudo',
-    body: 'Os retalhos das peças maiores transformam-se em acessórios mais pequenos, garantindo que nada se perde e tudo se reinventa. Aqui, a economia circular não é apenas um conceito, é o que guia as nossas mãos todos os dias.',
+    label: 'A Nossa Essência',
+    title: 'A Nossa Essência',
+    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.',
+  },
+  {
+    id: 'paixao',
+    bg: '#F7F3EE',
+    label: 'Paixão pela Transformação',
+    title: 'Paixão pela\nTransformação',
+    body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
   },
   {
     id: 'tecidos',
-    bg: '#F7F3EE',
-    label: 'Os materiais',
-    title: 'Sofás. Cortinas.\nColchas com história.',
-    body: 'Aquela mochila pode ter sido uma cortina elegante. O forro da tua mala pode ter sido um lençol de alta qualidade. A tua bolsa é o resultado de uma combinação única de cores e texturas que nunca se irá repetir.',
-  },
-  {
-    id: 'maos',
     bg: '#EDE5D8',
-    label: 'Artesanato',
-    title: 'Cortado e cosido\nà mão, no Porto',
-    body: 'Sem máquinas industriais, sem produção em massa. Apenas mãos, agulha e dedicação, e o Porto como cenário.',
+    layout: 'cards3',
+    label: 'Os Materiais',
+    title: 'De onde vêm\nos tecidos?',
+    cards: [
+      {
+        icon: 'sofa',
+        title: 'Indústria Têxtil',
+        body: 'Maioritariamente trabalhamos com tecidos de sofás e lençóis, provenientes de retalhos e sobras da indústria têxtil.',
+      },
+      {
+        icon: 'house',
+        title: 'Têxteis de Lar',
+        body: 'Aproveitamos também cortinas, tapetes, toalhas de mesa e outros têxteis que já não cumprem a sua função original.',
+      },
+      {
+        icon: 'leaf',
+        title: 'Outras Fontes',
+        body: 'Roupas antigas e outros tecidos esquecidos também ganham uma nova vida nas nossas mãos.',
+      },
+    ],
   },
   {
     id: 'unico',
     bg: '#F7F3EE',
-    label: 'Cada peça',
-    title: 'Nunca haverá\nduas iguais',
-    body: 'Porque trabalhamos com o que a indústria nos entrega, a exclusividade é a nossa regra de ouro. No Atelier Já Fui, não existem duas peças iguais.',
+    layout: 'stat',
+    label: 'Cada Peça',
+    title: 'Único e Artesanal',
+    stat: '100%',
+    body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
   },
   {
     id: 'criamos',
     bg: '#EDE5D8',
-    label: 'O que criamos',
-    title: 'Malas. Mochilas.\nAcessórios.',
-    body: 'Peças funcionais, ousadas e cheias de personalidade. Feitas para serem usadas todos os dias.',
+    layout: 'list',
+    label: 'O Que Criamos',
+    title: 'O Que Criamos',
+    items: [
+      'Bolsas de cintura',
+      'Bolsas tiracolo',
+      'Mochilas',
+      'Totebags',
+      'Necessaires',
+      'Sacos de Praia',
+      'Almofadas de Praia',
+      'Acessórios',
+      'Capas de livro',
+      'Pedidos personalizados',
+    ],
+  },
+  {
+    id: 'filosofia',
+    bg: '#F7F3EE',
+    layout: 'cards2',
+    label: 'Filosofia',
+    title: 'Desperdício Zero',
+    cards: [
+      {
+        icon: 'scissors',
+        title: 'Circuito Fechado',
+        body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
+      },
+      {
+        icon: 'layers',
+        title: 'Otimização Total',
+        body: 'Depois de fazermos as peças maiores, usamos os retalhos que sobram para criar as peças mais pequenas.',
+      },
+    ],
   },
   {
     id: 'nome',
     bg: '#2C2416',
     dark: true,
+    layout: 'quote',
     label: 'Porquê Já Fui',
-    title: '"Já fui um sofá.\nJá fui uma cortina.\nAgora sou tua."',
-    body: 'O nome é a nossa promessa. Queremos dar uma nova vida a tecidos que já foram outras coisas, carregando a memória do passado para um design contemporâneo e consciente.',
+    title: 'Porquê "Já Fui"?',
+    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
   },
   {
-    id: 'sustentavel',
+    id: 'impacto',
     bg: '#F7F3EE',
     label: 'Impacto',
-    title: 'Moda ousada\ne sustentável',
-    body: 'Ao escolheres uma peça nossa, não estás apenas a comprar um acessório. Estás a contribuir para um consumo mais sustentável e a reduzir o desperdício têxtil.',
+    title: 'Impacto na\nEconomia Circular',
+    body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
   },
   {
     id: 'cta',
     bg: '#EDE5D8',
     cta: true,
     label: 'Porto, Portugal',
-    title: 'Encontra a\ntua peça única',
-    body: 'Cada visita à loja é uma surpresa. Nunca sabes o que vai estar disponível.',
+    title: 'Vamos dar uma\nnova vida?',
+    body: 'Visita-nos e dá uma nova história a estas peças!',
   },
 ]
 
-// ─── Bag icon ────────────────────────────────────────────────
+// ─── Icons ───────────────────────────────────────────────────
 
-function BagIcon({ className }: { className?: string }) {
+function Icon({ name, className }: { name: IconName; className?: string }) {
+  const base = {
+    viewBox: '0 0 24 24' as const,
+    fill: 'none' as const,
+    stroke: 'currentColor' as const,
+    strokeWidth: 1.4,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className: className ?? 'w-6 h-6',
+    'aria-hidden': true as const,
+  }
+  if (name === 'sofa') return (
+    <svg {...base}>
+      <path d="M3 10V8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2" />
+      <rect x="1" y="10" width="22" height="6" rx="2" />
+      <path d="M5 16v2" />
+      <path d="M19 16v2" />
+    </svg>
+  )
+  if (name === 'house') return (
+    <svg {...base}>
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  )
+  if (name === 'leaf') return (
+    <svg {...base}>
+      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+    </svg>
+  )
+  if (name === 'scissors') return (
+    <svg {...base}>
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <line x1="20" y1="4" x2="8.12" y2="15.88" />
+      <line x1="14.47" y1="14.48" x2="20" y2="20" />
+      <line x1="8.12" y1="8.12" x2="12" y2="12" />
+    </svg>
+  )
+  // layers
   return (
-    <svg
-      viewBox="0 0 20 22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      {/* Handle */}
-      <path d="M5 8 C5 2 15 2 15 8" />
-      {/* Body */}
-      <path d="M2 8 L1 20 L19 20 L18 8 Z" />
+    <svg {...base}>
+      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+      <polyline points="2 17 12 22 22 17" />
+      <polyline points="2 12 12 17 22 12" />
     </svg>
   )
 }
@@ -133,36 +229,14 @@ const RIGHT_LEAVES = [
   { d: 'M 52 928 C 24 914 13 897 22 882 C 30 869 48 875 52 900 Z', at: 0.86 },
 ]
 
-// ─── Vine components ─────────────────────────────────────────
-
 function VineLeft({ progress }: { progress: number }) {
   const offset = STEM_LENGTH * (1 - progress)
   return (
     <div className="fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
       <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path
-          d={LEFT_STEM}
-          fill="none"
-          stroke="#A89880"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={STEM_LENGTH}
-          strokeDashoffset={offset}
-          style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
-        />
+        <path d={LEFT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
         {LEFT_LEAVES.map((leaf, i) => (
-          <path
-            key={i}
-            d={leaf.d}
-            fill="#A89880"
-            fillOpacity={0.18}
-            stroke="#A89880"
-            strokeWidth="0.8"
-            strokeLinecap="round"
-            opacity={progress >= leaf.at ? 1 : 0}
-            style={{ transition: 'opacity 0.7s ease-in-out' }}
-          />
+          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
         ))}
       </svg>
     </div>
@@ -174,31 +248,146 @@ function VineRight({ progress }: { progress: number }) {
   return (
     <div className="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
       <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path
-          d={RIGHT_STEM}
-          fill="none"
-          stroke="#A89880"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={STEM_LENGTH}
-          strokeDashoffset={offset}
-          style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }}
-        />
+        <path d={RIGHT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
         {RIGHT_LEAVES.map((leaf, i) => (
-          <path
-            key={i}
-            d={leaf.d}
-            fill="#A89880"
-            fillOpacity={0.18}
-            stroke="#A89880"
-            strokeWidth="0.8"
-            strokeLinecap="round"
-            opacity={progress >= leaf.at ? 1 : 0}
-            style={{ transition: 'opacity 0.7s ease-in-out' }}
-          />
+          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
         ))}
       </svg>
+    </div>
+  )
+}
+
+// ─── Slide content ────────────────────────────────────────────
+
+function SlideContent({ s }: { s: SectionDef }) {
+  const muted = s.dark ? '#A89880' : '#8C7D67'
+  const ink = s.dark ? '#F7F3EE' : '#2C2416'
+  const labelColor = s.dark ? '#A89880' : '#8C7D67'
+
+  // ── Cards 3 ──
+  if (s.layout === 'cards3' && s.cards) {
+    return (
+      <div className="flex flex-col items-center w-full max-w-2xl">
+        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
+        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+          {s.cards.map((card) => (
+            <div key={card.title} className="border p-5" style={{ borderColor: s.dark ? 'rgba(168,152,128,0.2)' : 'rgba(168,152,128,0.3)', background: s.dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.5)' }}>
+              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
+              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
+              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Cards 2 ──
+  if (s.layout === 'cards2' && s.cards) {
+    return (
+      <div className="flex flex-col items-center w-full max-w-lg">
+        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
+        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+          {s.cards.map((card) => (
+            <div key={card.title} className="border p-6" style={{ borderColor: 'rgba(168,152,128,0.3)', background: 'rgba(255,255,255,0.5)' }}>
+              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
+              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
+              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Stat ──
+  if (s.layout === 'stat' && s.stat) {
+    return (
+      <div className="flex flex-col md:flex-row items-center gap-6 md:gap-14">
+        <span className="font-black leading-none tracking-tight" style={{ fontSize: 'clamp(4.5rem, 16vw, 9rem)', color: ink }}>
+          {s.stat}
+        </span>
+        <div className="text-center md:text-left max-w-xs">
+          {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: labelColor }}>{s.label}</p>}
+          <h2 className="text-2xl md:text-3xl font-light tracking-[0.08em] mb-4" style={{ color: ink }}>{s.title}</h2>
+          {s.body && <p className="text-sm leading-relaxed" style={{ color: muted }}>{s.body}</p>}
+        </div>
+      </div>
+    )
+  }
+
+  // ── List ──
+  if (s.layout === 'list' && s.items) {
+    return (
+      <div className="flex flex-col items-center">
+        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
+        <h2 className="text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
+        <div className="grid grid-cols-2 gap-x-10 gap-y-2.5">
+          {s.items.map((item) => (
+            <p key={item} className="text-xs tracking-wider flex items-center gap-2" style={{ color: muted }}>
+              <span className="w-1 h-1 rounded-full flex-shrink-0" style={{ background: muted }} />
+              {item}
+            </p>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Quote (dark slide) ──
+  if (s.layout === 'quote') {
+    return (
+      <div className="flex flex-col items-center text-center max-w-md">
+        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-6" style={{ color: '#A89880' }}>{s.label}</p>}
+        <h2 className="text-xl md:text-2xl font-light tracking-widest mb-8" style={{ color: '#F7F3EE' }}>{s.title}</h2>
+        <p className="text-base md:text-lg font-light italic leading-relaxed" style={{ color: '#A89880' }}>
+          &ldquo;{s.body}&rdquo;
+        </p>
+      </div>
+    )
+  }
+
+  // ── Default ──
+  const paragraphs = s.body?.split('\n\n') ?? []
+  return (
+    <div className="flex flex-col items-center">
+      {s.label && (
+        <p className="text-[10px] tracking-[0.4em] uppercase mb-4" style={{ color: labelColor }}>
+          {s.label}
+        </p>
+      )}
+      <h2
+        className={[
+          'whitespace-pre-line text-center leading-tight mb-6',
+          s.dark
+            ? 'text-2xl md:text-3xl font-light tracking-wide italic'
+            : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
+        ].join(' ')}
+        style={{ color: ink }}
+      >
+        {s.title}
+      </h2>
+      {paragraphs.length > 1 ? (
+        <div className="space-y-4 text-center max-w-sm">
+          {paragraphs.map((p, i) => (
+            <p key={i} className="text-sm leading-relaxed" style={{ color: muted }}>{p}</p>
+          ))}
+        </div>
+      ) : s.body ? (
+        <p className="text-sm leading-relaxed text-center max-w-sm" style={{ color: muted }}>{s.body}</p>
+      ) : null}
+      {s.cta && (
+        <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
+          <Link href="/" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors">
+            Ver Loja
+          </Link>
+          <Link href="/contactos" className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors">
+            Falar Connosco
+          </Link>
+        </div>
+      )}
     </div>
   )
 }
@@ -218,22 +407,17 @@ export function AboutContent() {
     if (busy.current) return
     const next = Math.max(0, Math.min(SECTIONS.length - 1, idx))
     if (next === current) return
-
     busy.current = true
     setVisible(false)
-
     setTimeout(() => {
       setCurrent(next)
       setVisible(true)
-      setTimeout(() => {
-        busy.current = false
-      }, FADE_IN_MS)
+      setTimeout(() => { busy.current = false }, FADE_IN_MS)
     }, FADE_OUT_MS)
   }, [current])
 
   const advance = useCallback((dir: 1 | -1) => goTo(current + dir), [current, goTo])
 
-  // Wheel — one section per gesture, debounced
   useEffect(() => {
     let last = 0
     function onWheel(e: WheelEvent) {
@@ -247,11 +431,8 @@ export function AboutContent() {
     return () => window.removeEventListener('wheel', onWheel)
   }, [advance])
 
-  // Touch swipe
   useEffect(() => {
-    function onTouchStart(e: TouchEvent) {
-      touchStartY.current = e.touches[0].clientY
-    }
+    function onTouchStart(e: TouchEvent) { touchStartY.current = e.touches[0].clientY }
     function onTouchEnd(e: TouchEvent) {
       if (touchStartY.current === null) return
       const delta = touchStartY.current - e.changedTouches[0].clientY
@@ -267,7 +448,6 @@ export function AboutContent() {
     }
   }, [advance])
 
-  // Keyboard
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') advance(1)
@@ -279,6 +459,7 @@ export function AboutContent() {
 
   const s = SECTIONS[current]
   const progress = SECTIONS.length > 1 ? current / (SECTIONS.length - 1) : 0
+  const isWide = s.layout === 'cards3' || s.layout === 'cards2' || s.layout === 'list' || s.layout === 'stat'
 
   return (
     <>
@@ -286,15 +467,17 @@ export function AboutContent() {
       <VineRight progress={progress} />
 
       <div
-        className="h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-8 md:px-36 relative select-none"
+        className="h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center relative select-none"
         style={{
           backgroundColor: s.bg,
           transition: `background-color ${FADE_OUT_MS}ms ease`,
+          paddingLeft: isWide ? '2rem' : '2rem',
+          paddingRight: isWide ? '2rem' : '2rem',
         }}
       >
         {/* Fading content wrapper */}
         <div
-          className="flex flex-col items-center"
+          className={isWide ? 'w-full flex justify-center' : 'flex flex-col items-center'}
           style={{
             opacity: visible ? 1 : 0,
             transform: visible ? 'translateY(0)' : 'translateY(10px)',
@@ -303,71 +486,19 @@ export function AboutContent() {
               : `opacity ${FADE_OUT_MS}ms ease, transform ${FADE_OUT_MS}ms ease`,
           }}
         >
-          {s.label && (
-            <p className="text-[10px] tracking-[0.4em] uppercase mb-4 text-[#8C7D67]">
-              {s.label}
-            </p>
-          )}
-
-          <h2
-            className={[
-              'whitespace-pre-line text-center leading-tight mb-6',
-              s.dark
-                ? 'text-2xl md:text-3xl font-light tracking-wide italic'
-                : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
-            ].join(' ')}
-            style={{ color: s.dark ? '#F7F3EE' : '#2C2416' }}
-          >
-            {s.title}
-          </h2>
-
-          <p
-            className="text-sm leading-relaxed text-center max-w-sm"
-            style={{ color: s.dark ? '#A89880' : '#8C7D67' }}
-          >
-            {s.body}
-          </p>
-
-          {s.cta && (
-            <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
-              <Link
-                href="/"
-                className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors"
-              >
-                Ver Loja
-              </Link>
-              <Link
-                href="/contactos"
-                className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors"
-              >
-                Falar Connosco
-              </Link>
-            </div>
-          )}
+          <SlideContent s={s} />
         </div>
 
-        {/* Scroll indicator — bag icon, all slides except last */}
+        {/* Scroll indicator */}
         {current < SECTIONS.length - 1 && (
           <div
             className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-            style={{
-              opacity: visible ? 1 : 0,
-              transition: `opacity ${FADE_IN_MS}ms ease`,
-            }}
+            style={{ opacity: visible ? 1 : 0, transition: `opacity ${FADE_IN_MS}ms ease` }}
           >
             <p className={`text-[9px] tracking-[0.4em] uppercase ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}>
               Faz scroll
             </p>
-            <svg
-              viewBox="0 0 10 14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={`w-2.5 h-3.5 animate-bounce ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 10 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className={`w-2.5 h-3.5 animate-bounce ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`} aria-hidden="true">
               <line x1="5" y1="0" x2="5" y2="10" />
               <polyline points="1,6 5,10 9,6" />
             </svg>
@@ -379,19 +510,9 @@ export function AboutContent() {
           {String(current + 1).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
         </div>
 
-        {/* Prev / next tap zones (mobile) */}
-        <button
-          onClick={() => advance(-1)}
-          disabled={current === 0}
-          className="absolute left-0 top-0 h-full w-1/3 opacity-0 cursor-pointer disabled:cursor-default"
-          aria-label="Anterior"
-        />
-        <button
-          onClick={() => advance(1)}
-          disabled={current === SECTIONS.length - 1}
-          className="absolute right-0 top-0 h-full w-1/3 opacity-0 cursor-pointer disabled:cursor-default"
-          aria-label="Próximo"
-        />
+        {/* Tap zones (mobile) */}
+        <button onClick={() => advance(-1)} disabled={current === 0} className="absolute left-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Anterior" />
+        <button onClick={() => advance(1)} disabled={current === SECTIONS.length - 1} className="absolute right-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Próximo" />
       </div>
     </>
   )

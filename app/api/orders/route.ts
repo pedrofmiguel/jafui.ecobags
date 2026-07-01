@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     const productIds = [...new Set(items.map((i) => i.product_id))]
     const { data: products } = await supabase
       .from('products')
-      .select('id, price, variants:product_variants(id, price_modifier, stock)')
+      .select('id, price, variants:product_variants(id, price_modifier, stock, is_active)')
       .in('id', productIds)
 
     if (!products) return NextResponse.json({ error: 'Could not validate products' }, { status: 500 })
@@ -75,9 +75,9 @@ export async function POST(req: NextRequest) {
       let variantValue: string | null = null
 
       if (item.variant_id) {
-        const variant = (product.variants as Array<{ id: string; price_modifier: number; stock: number }>)
-          .find((v) => v.id === item.variant_id)
-        if (!variant) return NextResponse.json({ error: `Variant not found` }, { status: 400 })
+        const variant = (product.variants as Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>)
+          .find((v) => v.id === item.variant_id && v.is_active !== false)
+        if (!variant) return NextResponse.json({ error: `Variant not available` }, { status: 400 })
         price += Number(variant.price_modifier)
       }
 

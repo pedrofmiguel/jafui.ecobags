@@ -37,17 +37,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
   }
 
-  // Zero out stock and deactivate products — declined means item is no longer available
-  const items = (order.items as Array<{ variant_id: string | null; product_id: string | null }>) ?? []
-
+  // Mark the specific variants as inactive so they no longer appear on the product page
+  const items = (order.items as Array<{ variant_id: string | null }>) ?? []
   const variantIds = items.filter((i) => i.variant_id).map((i) => i.variant_id!)
-  const productIds = [...new Set(items.filter((i) => i.product_id).map((i) => i.product_id!))]
 
   if (variantIds.length > 0) {
-    await supabase.from('product_variants').update({ stock: 0 }).in('id', variantIds)
-  }
-  if (productIds.length > 0) {
-    await supabase.from('products').update({ is_active: false }).in('id', productIds)
+    await supabase.from('product_variants').update({ is_active: false }).in('id', variantIds)
   }
 
   await supabase

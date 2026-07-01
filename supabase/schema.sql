@@ -31,7 +31,8 @@ create table if not exists product_variants (
   label text not null,
   value text not null,
   stock int not null default 0,
-  price_modifier numeric(10,2) not null default 0
+  price_modifier numeric(10,2) not null default 0,
+  is_active boolean not null default true
 );
 
 -- Product ↔ Tag join
@@ -65,7 +66,7 @@ alter table store_locations enable row level security;
 -- Public read for all tables
 create policy "Public read tags" on tags for select using (true);
 create policy "Public read products" on products for select using (is_active = true);
-create policy "Public read variants" on product_variants for select using (true);
+create policy "Public read variants" on product_variants for select using (is_active = true);
 create policy "Public read product_tags" on product_tags for select using (true);
 create policy "Public read store_locations" on store_locations for select using (true);
 
