@@ -138,6 +138,19 @@ alter table site_settings
   add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido — Jafui Ecobags',
   add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.';
 
+-- Como Funciona editable content
+alter table site_settings
+  add column if not exists hiw_intro text default 'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.',
+  add column if not exists hiw_step1_title text default 'Escolhe a tua peça',
+  add column if not exists hiw_step1_body text default 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
+  add column if not exists hiw_step2_title text default 'Estado Pendente',
+  add column if not exists hiw_step2_body text default 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.',
+  add column if not exists hiw_step3_title text default 'Validação Manual',
+  add column if not exists hiw_step3_body text default 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.',
+  add column if not exists hiw_step4_title text default 'Confirmação',
+  add column if not exists hiw_step4_body text default 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.',
+  add column if not exists hiw_closing text default 'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!';
+
 -- ============================================================
 -- Seed some example tags
 insert into tags (name, slug) values

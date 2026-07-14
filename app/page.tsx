@@ -5,10 +5,6 @@ import type { Product, Tag } from '@/types'
 
 export const revalidate = 60
 
-const MARQUEE_WORDS = [
-  'ARTESANAL', 'FEITO À MÃO', 'UPCYCLING', 'PORTO',
-  'ÚNICO', 'JÁ FUI', 'ECOBAGS', 'SEM DESPERDÍCIO',
-]
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -66,29 +62,6 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {/* ── Marquee ticker ──────────────────────────────── */}
-      <div
-        className="bg-[#D4C4A8] border-y border-[#0D0D0D]/15 overflow-hidden py-3"
-        style={{ animation: 'fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.55s both' }}
-      >
-        <div
-          className="flex whitespace-nowrap will-change-transform"
-          style={{ animation: 'marquee 28s linear infinite' }}
-        >
-          {[0, 1].map((i) => (
-            <span key={i} className="flex items-center">
-              {MARQUEE_WORDS.map((word) => (
-                <span key={word} className="inline-flex items-center">
-                  <span className="text-[11px] tracking-[0.35em] uppercase font-black text-[#0D0D0D] px-5">
-                    {word}
-                  </span>
-                  <span className="text-[#0D0D0D]/30 text-xs">·</span>
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
-      </div>
 
       {/* ── Product grid ────────────────────────────────── */}
       <div
