@@ -241,12 +241,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
 
       {/* Variants */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label className={labelClass}>Variantes</Label>
-          <button type="button" onClick={addVariant} className="flex items-center gap-1 text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors">
-            <Plus size={12} /> Adicionar
-          </button>
-        </div>
+        <Label className={labelClass}>Variantes</Label>
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
             {/* Image thumbnail */}
@@ -318,6 +313,13 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
             </div>
           </div>
         ))}
+        <button
+          type="button"
+          onClick={addVariant}
+          className="flex items-center gap-2 px-4 h-9 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase hover:bg-[#5C4030] transition-colors rounded-sm"
+        >
+          <Plus size={12} /> Adicionar Variante
+        </button>
       </div>
 
       <div className="flex gap-3 pt-4">
