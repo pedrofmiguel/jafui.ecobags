@@ -143,7 +143,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
     }
 
     await supabase.from('product_variants').delete().eq('product_id', productId!)
-    const newVariants = variants.filter((v) => v.label && v.value)
+    const newVariants = variants.filter((v) => v.value)
     if (newVariants.length > 0) {
       await supabase.from('product_variants').insert(
         newVariants.map(({ id: _id, ...v }) => ({ ...v, product_id: productId! }))

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, ChevronsLeft, ChevronsRight } from 'lucide-react'
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Painel', exact: true },
@@ -60,6 +60,7 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
 export function AdminSidebar() {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
 
   function openDrawer() {
     setMounted(true)
@@ -83,12 +84,23 @@ export function AdminSidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-52 flex-shrink-0 bg-[#0D0D0D] flex-col h-screen sticky top-0">
-        <div className="px-5 py-5 border-b border-white/10">
-          <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
-          <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
+      <aside className={`hidden md:flex flex-shrink-0 bg-[#0D0D0D] flex-col h-screen sticky top-0 transition-all duration-300 ease-in-out ${collapsed ? 'w-12' : 'w-52'}`}>
+        <div className={`border-b border-white/10 flex items-center justify-between ${collapsed ? 'px-2 py-5 flex-col gap-3' : 'px-5 py-5'}`}>
+          {!collapsed && (
+            <div>
+              <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
+              <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
+            </div>
+          )}
+          <button
+            onClick={() => setCollapsed((v) => !v)}
+            className="text-white/40 hover:text-white transition-colors flex-shrink-0"
+            aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          >
+            {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+          </button>
         </div>
-        <SidebarInner />
+        {!collapsed && <SidebarInner />}
       </aside>
 
       {/* Mobile top bar */}

@@ -59,7 +59,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
-    setActiveImage(v.image ?? fallback)
+    setActiveImage(v.image || fallback)
   }
 
   function handleAddToCart() {
@@ -197,7 +197,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               {Object.entries(byType).map(([type, items]) => (
                 <div key={type}>
                   <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-2">
-                    {items[0]?.label ?? 'Variações'}
+                    {items[0]?.label || ''}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {items.map((v) => {
