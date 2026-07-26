@@ -80,7 +80,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           }
         : undefined,
     })
-    toast.success('Adicionado ao saco')
+    toast.success('Adicionado ao cesto')
   }
 
   function toggleWishlist() {
@@ -197,7 +197,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               {Object.entries(byType).map(([type, items]) => (
                 <div key={type}>
                   <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-2">
-                    {items[0]?.label ?? 'Variations'}
+                    {items[0]?.label ?? 'Variações'}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {items.map((v) => {
@@ -238,7 +238,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
             >
               <ShoppingBag size={14} className="mr-2" />
-              Adicionar ao Saco
+              Adicionar ao Cesto
             </Button>
             <button
               onClick={toggleWishlist}

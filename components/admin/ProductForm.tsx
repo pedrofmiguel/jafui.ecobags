@@ -296,11 +296,11 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Etiqueta</p>
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Grupo</p>
                   <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Valor</p>
+                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Nome</p>
                   <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">

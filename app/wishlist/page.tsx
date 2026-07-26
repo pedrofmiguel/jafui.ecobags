@@ -89,7 +89,7 @@ export default function WishlistPage() {
                 className="w-full flex items-center justify-center gap-1.5 border border-[#A89880] hover:border-ink text-ink text-[10px] tracking-widest uppercase py-2 transition-colors"
               >
                 <ShoppingBag size={12} />
-                Adicionar ao Saco
+                Adicionar ao Cesto
               </button>
             </div>
           </div>
