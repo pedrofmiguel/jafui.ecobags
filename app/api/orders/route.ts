@@ -25,7 +25,7 @@ interface CustomerInfo {
 
 export async function POST(req: NextRequest) {
   try {
-    const { customer, items }: { customer: CustomerInfo; items: CheckoutItem[] } = await req.json()
+    const { customer, items, shippingMethod }: { customer: CustomerInfo; items: CheckoutItem[]; shippingMethod?: string } = await req.json()
 
     if (!customer?.email || !customer?.name || !items?.length) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -129,6 +129,8 @@ export async function POST(req: NextRequest) {
         city: customer.city,
         postal_code: customer.postal_code,
         notes: customer.notes ?? null,
+        shipping_method: shippingMethod ?? 'pickup',
+        shipping_fee: 0,
         total: Math.round(total * 100) / 100,
       })
       .select('id')

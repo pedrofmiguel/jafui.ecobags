@@ -16,6 +16,7 @@ interface BaseEmailProps {
 
 interface ApprovedEmailProps extends BaseEmailProps {
   paymentUrl: string
+  shippingFee?: number
 }
 
 const palette = {
@@ -51,7 +52,7 @@ function base(title: string, body: string) {
 </html>`
 }
 
-function itemsTable(items: OrderItem[], total: number) {
+function itemsTable(items: OrderItem[], total: number, shippingFee?: number) {
   const rows = items.map((item) => {
     const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${item.variant_value})</span>` : ''
     return `<tr>
@@ -61,6 +62,17 @@ function itemsTable(items: OrderItem[], total: number) {
     </tr>`
   }).join('')
 
+  const subtotal = total - (shippingFee ?? 0)
+  const shippingRow = shippingFee != null && shippingFee > 0 ? `
+    <tr>
+      <td colspan="2" style="padding-top:8px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Subtotal</td>
+      <td style="padding-top:8px;font-size:14px;color:${palette.ink};text-align:right;">€${subtotal.toFixed(2)}</td>
+    </tr>
+    <tr>
+      <td colspan="2" style="padding-top:4px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Envio</td>
+      <td style="padding-top:4px;font-size:14px;color:${palette.ink};text-align:right;">€${shippingFee.toFixed(2)}</td>
+    </tr>` : ''
+
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
       <th style="text-align:left;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Artigo</th>
@@ -68,9 +80,10 @@ function itemsTable(items: OrderItem[], total: number) {
       <th style="text-align:right;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Preço</th>
     </tr>
     ${rows}
+    ${shippingRow}
     <tr>
-      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Total</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;">€${total.toFixed(2)}</td>
+      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">Total</td>
+      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">€${total.toFixed(2)}</td>
     </tr>
   </table>`
 }
@@ -88,14 +101,14 @@ export function pendingEmail({ customerName, orderId, items, total, bodyText }: 
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, bodyText, paymentUrl,
+  customerName, orderId, items, total, bodyText, paymentUrl, shippingFee,
 }: ApprovedEmailProps) {
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Aprovado</h1>
     <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total)}
+    ${itemsTable(items, total, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
       <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">Concluir Pagamento</a>

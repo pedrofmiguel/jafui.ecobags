@@ -186,10 +186,12 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-[#0D0D0D]" />
           Ativo (visível na loja)
         </label>
+        {/* FEATURE ON HOLD: surpresa flag
         <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
           <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-[#0D0D0D]" />
           Item surpresa
         </label>
+        */}
       </div>
 
       {/* Images */}
@@ -290,7 +292,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
                     className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
                   >
                     <option value="color">Variação</option>
-                    <option value="surprise">Surpresa</option>
+                    {/* FEATURE ON HOLD: <option value="surprise">Surpresa</option> */}
                   </select>
                 </div>
                 <div className="space-y-1">

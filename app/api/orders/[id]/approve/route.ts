@@ -13,6 +13,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { data: { user } } = await authClient.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const body = await req.json().catch(() => ({}))
+  const shippingFee = typeof body.shippingFee === 'number' && body.shippingFee >= 0
+    ? Math.round(body.shippingFee * 100) / 100
+    : 0
+
   // All DB operations via service client (bypasses RLS)
   const supabase = createServiceClient()
 
@@ -27,6 +32,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Order is not pending approval' }, { status: 400 })
   }
 
+  const finalTotal = Math.round((Number(order.total) + shippingFee) * 100) / 100
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
   const merchantCode = process.env.SUMUP_MERCHANT_CODE
   if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
@@ -37,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const checkout = await getSumUp().checkouts.create({
       checkout_reference: id,
-      amount: Number(order.total),
+      amount: finalTotal,
       currency: 'EUR',
       merchant_code: merchantCode,
       description: `Order #${id.slice(0, 8).toUpperCase()} — Jafui Ecobags`,
@@ -55,6 +62,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .from('orders')
       .update({
         status: 'approved',
+        shipping_fee: shippingFee,
+        total: finalTotal,
         sumup_checkout_id: checkout.id,
         sumup_checkout_url: checkout.hosted_checkout_url,
         updated_at: new Date().toISOString(),
@@ -78,7 +87,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           customerName: order.customer_name,
           orderId: order.id,
           items: order.items,
-          total: Number(order.total),
+          total: finalTotal,
+          shippingFee: shippingFee > 0 ? shippingFee : undefined,
           bodyText,
           paymentUrl: checkout.hosted_checkout_url,
         })

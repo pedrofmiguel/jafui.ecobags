@@ -158,11 +158,13 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
         {/* ── Right: product info ── */}
         <div className="space-y-6">
+          {/* FEATURE ON HOLD: surpresa badge
           {product.is_surprise && (
             <span className="inline-block bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
               Surpresa
             </span>
           )}
+          */}
 
           <div>
             <h1 className="text-2xl md:text-3xl font-light tracking-[0.1em] uppercase text-ink">

@@ -5,13 +5,34 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { OrderStatus } from '@/types'
 
-export function OrderActions({ orderId, status }: { orderId: string; status: OrderStatus }) {
+export function OrderActions({
+  orderId,
+  status,
+  shippingMethod,
+}: {
+  orderId: string
+  status: OrderStatus
+  shippingMethod?: string | null
+}) {
   const router = useRouter()
   const [loading, setLoading] = useState<'approve' | 'decline' | null>(null)
+  const [shippingFee, setShippingFee] = useState('')
+
+  const isMail = shippingMethod === 'mail'
 
   async function handleApprove() {
+    const fee = isMail ? parseFloat(shippingFee) : 0
+    if (isMail && (isNaN(fee) || fee < 0)) {
+      toast.error('Introduz um valor de envio válido.')
+      return
+    }
+
     setLoading('approve')
-    const res = await fetch(`/api/orders/${orderId}/approve`, { method: 'POST' })
+    const res = await fetch(`/api/orders/${orderId}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shippingFee: fee }),
+    })
     const json = await res.json()
     setLoading(null)
     if (!res.ok) {
@@ -73,21 +94,45 @@ export function OrderActions({ orderId, status }: { orderId: string; status: Ord
   }
 
   return (
-    <div className="flex gap-3">
-      <button
-        onClick={handleApprove}
-        disabled={loading !== null}
-        className="bg-[#0D0D0D] text-white text-sm tracking-widest uppercase px-6 py-3 rounded-sm hover:bg-gray-800 transition-colors disabled:opacity-40"
-      >
-        {loading === 'approve' ? 'A aprovar...' : 'Aprovar Encomenda'}
-      </button>
-      <button
-        onClick={handleDecline}
-        disabled={loading !== null}
-        className="border border-gray-200 text-gray-600 text-sm tracking-widest uppercase px-6 py-3 rounded-sm hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-40"
-      >
-        {loading === 'decline' ? 'A recusar...' : 'Recusar Encomenda'}
-      </button>
+    <div className="space-y-4">
+      {isMail && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm space-y-2">
+          <p className="text-[10px] tracking-widest uppercase text-amber-700 font-medium">
+            Envio por Correio — Custo de Envio
+          </p>
+          <p className="text-xs text-amber-600">
+            Define o valor de envio antes de aprovar. Será incluído no total enviado ao cliente.
+          </p>
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-sm text-[#0D0D0D] font-medium">€</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0,00"
+              value={shippingFee}
+              onChange={(e) => setShippingFee(e.target.value)}
+              className="w-28 border border-amber-300 bg-white rounded-sm px-3 py-1.5 text-sm text-[#0D0D0D] focus:outline-none focus:border-amber-500"
+            />
+          </div>
+        </div>
+      )}
+      <div className="flex gap-3">
+        <button
+          onClick={handleApprove}
+          disabled={loading !== null || (isMail && shippingFee === '')}
+          className="bg-[#0D0D0D] text-white text-sm tracking-widest uppercase px-6 py-3 rounded-sm hover:bg-gray-800 transition-colors disabled:opacity-40"
+        >
+          {loading === 'approve' ? 'A aprovar...' : 'Aprovar Encomenda'}
+        </button>
+        <button
+          onClick={handleDecline}
+          disabled={loading !== null}
+          className="border border-gray-200 text-gray-600 text-sm tracking-widest uppercase px-6 py-3 rounded-sm hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-40"
+        >
+          {loading === 'decline' ? 'A recusar...' : 'Recusar Encomenda'}
+        </button>
+      </div>
     </div>
   )
 }

@@ -50,11 +50,13 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         )}
 
+        {/* FEATURE ON HOLD: surpresa badge
         {product.is_surprise && (
           <span className="absolute top-2 left-2 bg-[#F0E8D8] text-[#0D0D0D] text-[9px] tracking-widest uppercase px-2 py-0.5 font-bold">
             Surpresa
           </span>
         )}
+        */}
 
         {/* Wishlist button */}
         <button

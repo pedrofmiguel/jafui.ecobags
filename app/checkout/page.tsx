@@ -20,6 +20,9 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false)
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
 
+  const shippingFee = shippingMethod === 'pickup' ? 0 : null // mail = calculated by admin
+  const grandTotal = totalPrice() + (shippingFee ?? 0)
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -59,7 +62,7 @@ export default function CheckoutPage() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, items: orderItems }),
+        body: JSON.stringify({ customer, items: orderItems, shippingMethod }),
       })
 
       const json = await res.json()
@@ -173,13 +176,15 @@ export default function CheckoutPage() {
                     value: 'mail' as const,
                     label: 'Envio por Correio',
                     desc: 'Enviamos para a tua morada',
+                    price: 'A calcular',
                   },
                   {
                     value: 'pickup' as const,
                     label: 'Entrega em Mãos',
                     desc: 'Mercados e feiras — Zona Porto',
+                    price: 'Grátis',
                   },
-                ] as const).map(({ value, label, desc }) => (
+                ] as const).map(({ value, label, desc, price }) => (
                   <button
                     type="button"
                     key={value}
@@ -190,9 +195,14 @@ export default function CheckoutPage() {
                         : 'border-[#D4C4A8] bg-white hover:border-[#0D0D0D]/40'
                     }`}
                   >
-                    <p className={`text-xs font-black tracking-widest uppercase mb-1 ${shippingMethod === value ? 'text-[#F0E8D8]' : 'text-[#0D0D0D]'}`}>
-                      {label}
-                    </p>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <p className={`text-xs font-black tracking-widest uppercase ${shippingMethod === value ? 'text-[#F0E8D8]' : 'text-[#0D0D0D]'}`}>
+                        {label}
+                      </p>
+                      <p className={`text-xs font-bold flex-shrink-0 ${shippingMethod === value ? 'text-[#D4C4A8]' : 'text-[#0D0D0D]'}`}>
+                        {price}
+                      </p>
+                    </div>
                     <p className={`text-[11px] leading-snug ${shippingMethod === value ? 'text-[#D4C4A8]' : 'text-[#8C7D67]'}`}>
                       {desc}
                     </p>
@@ -291,9 +301,27 @@ export default function CheckoutPage() {
                 })}
               </div>
               <Separator className="my-5 bg-[#D4C4A8]" />
-              <div className="flex justify-between items-baseline">
-                <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Total</span>
-                <span className="text-xl font-black text-[#0D0D0D]">€{totalPrice().toFixed(2)}</span>
+              <div className="space-y-2">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Subtotal</span>
+                  <span className="text-sm text-[#0D0D0D]">€{totalPrice().toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Envio</span>
+                  <span className="text-sm text-[#0D0D0D]">
+                    {shippingMethod === null ? '—' : shippingFee === 0 ? 'Grátis' : 'A calcular'}
+                  </span>
+                </div>
+                <Separator className="bg-[#D4C4A8]" />
+                <div className="flex justify-between items-baseline pt-1">
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Total</span>
+                  <div className="text-right">
+                    <span className="text-xl font-black text-[#0D0D0D]">€{grandTotal.toFixed(2)}</span>
+                    {shippingMethod === 'mail' && (
+                      <p className="text-[10px] text-[#8C7D67] mt-0.5">+ envio a calcular</p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

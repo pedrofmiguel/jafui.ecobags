@@ -65,7 +65,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {/* Actions */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
         <p className="text-[10px] tracking-widest uppercase text-gray-400 mb-4">Ações</p>
-        <OrderActions orderId={order.id} status={status} />
+        <OrderActions orderId={order.id} status={status} shippingMethod={order.shipping_method} />
       </div>
 
       {/* Payment details (if approved or paid) */}

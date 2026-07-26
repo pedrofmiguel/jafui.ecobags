@@ -28,6 +28,7 @@ export function Navbar() {
   const links = [
     { href: '/', label: 'Loja' },
     { href: '/about', label: 'Sobre' },
+    { href: '/como-funciona', label: 'Como Funciona' },
     { href: '/where-to-find', label: 'Onde Encontrar' },
     { href: '/contactos', label: 'Contactos' },
   ]
