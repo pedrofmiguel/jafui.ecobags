@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { OrderActions } from './OrderActions'
-import type { OrderStatus, OrderItem } from '@/types'
+import { estimateShipping, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending_approval: 'Pendente',
@@ -33,6 +34,33 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
   const status = order.status as OrderStatus
   const items = (order.items ?? []) as OrderItem[]
+
+  // Suggest a shipping fee from the ordered products' category weights.
+  const productIds = items.map((i) => i.product_id).filter((id): id is string => !!id)
+  const [{ data: rates }, { data: weighedProducts }, { data: settings }] = await Promise.all([
+    supabase.from('shipping_rates').select('*').order('max_weight_g'),
+    productIds.length > 0
+      ? supabase.from('products').select('id, category:product_categories(weight_g)').in('id', productIds)
+      : Promise.resolve({ data: [] }),
+    supabase.from('site_settings').select('shipping_packaging_weight_g').eq('id', 1).single(),
+  ])
+
+  // Supabase may type the joined relation as an object or a single-element array.
+  const weightByProduct = new Map<string, number>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const p of (weighedProducts ?? []) as any[]) {
+    const category = Array.isArray(p.category) ? p.category[0] : p.category
+    if (category?.weight_g) weightByProduct.set(p.id, Number(category.weight_g))
+  }
+
+  const suggested = estimateShipping(
+    items.map((i) => ({
+      quantity: i.quantity,
+      weight_g: i.product_id ? weightByProduct.get(i.product_id) : undefined,
+    })),
+    (rates ?? []) as ShippingRate[],
+    settings?.shipping_packaging_weight_g ?? DEFAULT_PACKAGING_WEIGHT_G
+  )
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -65,7 +93,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {/* Actions */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
         <p className="text-[10px] tracking-widest uppercase text-gray-400 mb-4">Ações</p>
-        <OrderActions orderId={order.id} status={status} shippingMethod={order.shipping_method} />
+        <OrderActions
+          orderId={order.id}
+          status={status}
+          shippingMethod={order.shipping_method}
+          suggestedFee={suggested.price}
+          weightLabel={formatWeight(suggested.weightG)}
+        />
       </div>
 
       {/* Payment details (if approved or paid) */}

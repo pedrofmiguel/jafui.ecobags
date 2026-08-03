@@ -17,7 +17,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   const { data: raw } = await supabase
     .from('products')
-    .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*)')
+    .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*), category:product_categories(*)')
     .eq('slug', slug)
     .eq('is_active', true)
     .single()
@@ -29,6 +29,7 @@ export default async function ProductPage({ params }: PageProps) {
     ...raw,
     tags: raw.product_tags?.map((pt: any) => pt.tags).filter(Boolean) ?? [],
     variants: raw.product_variants ?? [],
+    category: (Array.isArray(raw.category) ? raw.category[0] : raw.category) ?? null,
   }
 
   return (

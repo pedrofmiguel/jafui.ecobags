@@ -9,14 +9,20 @@ export function OrderActions({
   orderId,
   status,
   shippingMethod,
+  suggestedFee,
+  weightLabel,
 }: {
   orderId: string
   status: OrderStatus
   shippingMethod?: string | null
+  suggestedFee?: number | null
+  weightLabel?: string
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState<'approve' | 'decline' | null>(null)
-  const [shippingFee, setShippingFee] = useState('')
+  const [shippingFee, setShippingFee] = useState(
+    suggestedFee != null ? suggestedFee.toFixed(2) : ''
+  )
 
   const isMail = shippingMethod === 'mail'
 
@@ -101,7 +107,9 @@ export function OrderActions({
             Envio por Correio — Custo de Envio
           </p>
           <p className="text-xs text-amber-600">
-            Define o valor de envio antes de aprovar. Será incluído no total enviado ao cliente.
+            {suggestedFee != null
+              ? `Sugestão calculada pelo peso da encomenda${weightLabel ? ` (${weightLabel})` : ''}. Ajusta se necessário.`
+              : 'Peso acima das tarifas configuradas — introduz o valor manualmente.'}
           </p>
           <div className="flex items-center gap-2 mt-2">
             <span className="text-sm text-[#0D0D0D] font-medium">€</span>
@@ -114,6 +122,15 @@ export function OrderActions({
               onChange={(e) => setShippingFee(e.target.value)}
               className="w-28 border border-amber-300 bg-white rounded-sm px-3 py-1.5 text-sm text-[#0D0D0D] focus:outline-none focus:border-amber-500"
             />
+            {suggestedFee != null && shippingFee !== suggestedFee.toFixed(2) && (
+              <button
+                type="button"
+                onClick={() => setShippingFee(suggestedFee.toFixed(2))}
+                className="text-[10px] tracking-widest uppercase text-amber-700 underline hover:text-amber-900"
+              >
+                Repor sugestão
+              </button>
+            )}
           </div>
         </div>
       )}

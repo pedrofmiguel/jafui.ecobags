@@ -15,6 +15,21 @@ export interface ProductVariant {
   image?: string
 }
 
+export interface ProductCategory {
+  id: string
+  name: string
+  weight_g: number
+  sort_order: number
+  created_at?: string
+}
+
+export interface ShippingRate {
+  id: string
+  max_weight_g: number
+  price: number
+  sort_order: number
+}
+
 export interface Product {
   id: string
   name: string
@@ -24,9 +39,11 @@ export interface Product {
   images: string[]
   is_active: boolean
   is_surprise: boolean
+  category_id?: string | null
   created_at: string
   tags?: Tag[]
   variants?: ProductVariant[]
+  category?: ProductCategory | null
 }
 
 export interface StoreLocation {
@@ -46,6 +63,8 @@ export interface CartItem {
   image: string
   slug: string
   quantity: number
+  /** Snapshot of the product category weight at add-to-cart time. */
+  weight_g?: number
   variant?: {
     id: string
     label: string

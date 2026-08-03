@@ -102,7 +102,7 @@ export function Navbar() {
         {/* Mobile menu */}
         <div
           className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out bg-[#111] border-white/10 ${
-            menuOpen ? 'max-h-48 border-t opacity-100' : 'max-h-0 opacity-0'
+            menuOpen ? 'max-h-96 border-t opacity-100' : 'max-h-0 opacity-0'
           }`}
         >
           {links.map((l) => (

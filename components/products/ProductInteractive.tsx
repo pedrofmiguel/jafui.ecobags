@@ -71,6 +71,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
       image: activeImage ?? '',
       slug: product.slug,
       quantity: 1,
+      weight_g: product.category?.weight_g,
       variant: selectedVariant
         ? {
             id: selectedVariant.id,

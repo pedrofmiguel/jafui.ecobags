@@ -1,7 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
+import { createClient } from '@/lib/supabase/client'
+import { estimateShipping, toWeighedItems, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import type { ShippingRate } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +23,51 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false)
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
 
-  const shippingFee = shippingMethod === 'pickup' ? 0 : null // mail = calculated by admin
+  const [rates, setRates] = useState<ShippingRate[]>([])
+  const [packagingWeight, setPackagingWeight] = useState(DEFAULT_PACKAGING_WEIGHT_G)
+  const [dbWeights, setDbWeights] = useState<Record<string, number>>({})
+
+  const productIdKey = [...new Set(items.map((i) => i.product_id))].sort().join(',')
+
+  useEffect(() => {
+    const supabase = createClient()
+    const productIds = productIdKey ? productIdKey.split(',') : []
+
+    Promise.all([
+      supabase.from('shipping_rates').select('*').order('max_weight_g'),
+      supabase.from('site_settings').select('shipping_packaging_weight_g').eq('id', 1).single(),
+      productIds.length > 0
+        ? supabase.from('products').select('id, category:product_categories(weight_g)').in('id', productIds)
+        : Promise.resolve({ data: [] }),
+    ]).then(([ratesRes, settingsRes, productsRes]) => {
+      if (ratesRes.data) setRates(ratesRes.data as ShippingRate[])
+
+      const pkg = settingsRes.data?.shipping_packaging_weight_g
+      if (typeof pkg === 'number') setPackagingWeight(pkg)
+
+      const weights: Record<string, number> = {}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      for (const p of (productsRes.data ?? []) as any[]) {
+        const category = Array.isArray(p.category) ? p.category[0] : p.category
+        if (category?.weight_g) weights[p.id] = Number(category.weight_g)
+      }
+      setDbWeights(weights)
+    })
+  }, [productIdKey])
+
+  // The database is the source of truth; the cart snapshot is only a fallback
+  // for items added before this lookup resolves or if the fetch fails.
+  const estimate = estimateShipping(
+    toWeighedItems(items).map((item, i) => ({
+      ...item,
+      weight_g: dbWeights[items[i].product_id] ?? item.weight_g,
+    })),
+    rates,
+    packagingWeight
+  )
+
+  // Pickup is always free; mail uses the weight estimate (admin confirms on approval).
+  const shippingFee = shippingMethod === 'pickup' ? 0 : estimate.price
   const grandTotal = totalPrice() + (shippingFee ?? 0)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -176,7 +223,7 @@ export default function CheckoutPage() {
                     value: 'mail' as const,
                     label: 'Envio por Correio',
                     desc: 'Enviamos para a tua morada',
-                    price: 'A calcular',
+                    price: estimate.price != null ? `€${estimate.price.toFixed(2)}` : 'A calcular',
                   },
                   {
                     value: 'pickup' as const,
@@ -209,6 +256,21 @@ export default function CheckoutPage() {
                   </button>
                 ))}
               </div>
+
+              {/* Mail estimate note */}
+              {shippingMethod === 'mail' && (
+                <div className="mt-3 p-4 bg-[#EDE5D8] border border-[#D4C4A8]">
+                  {estimate.overweight ? (
+                    <p className="text-xs text-[#0D0D0D] leading-relaxed">
+                      <strong>Envio a calcular:</strong> A tua encomenda excede o peso das tarifas automáticas. Iremos calcular o custo exacto e enviar-te por email antes do pagamento.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#0D0D0D] leading-relaxed">
+                      <strong>Estimativa de envio:</strong> Calculada com base no peso total ({formatWeight(estimate.weightG)}, embalagem incluída). O valor final é confirmado por nós antes do pagamento.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Pickup note */}
               {shippingMethod === 'pickup' && (
@@ -309,7 +371,13 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-baseline">
                   <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Envio</span>
                   <span className="text-sm text-[#0D0D0D]">
-                    {shippingMethod === null ? '—' : shippingFee === 0 ? 'Grátis' : 'A calcular'}
+                    {shippingMethod === null
+                      ? '—'
+                      : shippingFee === 0
+                      ? 'Grátis'
+                      : shippingFee == null
+                      ? 'A calcular'
+                      : `€${shippingFee.toFixed(2)}`}
                   </span>
                 </div>
                 <Separator className="bg-[#D4C4A8]" />
@@ -318,7 +386,9 @@ export default function CheckoutPage() {
                   <div className="text-right">
                     <span className="text-xl font-black text-[#0D0D0D]">€{grandTotal.toFixed(2)}</span>
                     {shippingMethod === 'mail' && (
-                      <p className="text-[10px] text-[#8C7D67] mt-0.5">+ envio a calcular</p>
+                      <p className="text-[10px] text-[#8C7D67] mt-0.5">
+                        {estimate.overweight ? '+ envio a calcular' : 'envio estimado'}
+                      </p>
                     )}
                   </div>
                 </div>

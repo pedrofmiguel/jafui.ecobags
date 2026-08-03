@@ -9,11 +9,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
-import type { Product, Tag, ProductVariant } from '@/types'
+import type { Product, Tag, ProductVariant, ProductCategory } from '@/types'
 
 interface ProductFormProps {
   product?: Product
   tags: Tag[]
+  categories: ProductCategory[]
   mode: 'create' | 'edit'
 }
 
@@ -30,7 +31,7 @@ interface VariantDraft {
 const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
 const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
-export function ProductForm({ product, tags, mode }: ProductFormProps) {
+export function ProductForm({ product, tags, categories, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -41,6 +42,7 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
   const [price, setPrice] = useState(product?.price?.toString() ?? '')
   const [isActive, setIsActive] = useState(product?.is_active ?? true)
   const [isSurprise, setIsSurprise] = useState(product?.is_surprise ?? false)
+  const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
@@ -125,7 +127,16 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
     setLoading(true)
     const supabase = createClient()
 
-    const productData = { name, slug, description, price: parseFloat(price), is_active: isActive, is_surprise: isSurprise, images }
+    const productData = {
+      name,
+      slug,
+      description,
+      price: parseFloat(price),
+      is_active: isActive,
+      is_surprise: isSurprise,
+      category_id: categoryId || null,
+      images,
+    }
     let productId = product?.id
 
     if (mode === 'create') {
@@ -175,9 +186,30 @@ export function ProductForm({ product, tags, mode }: ProductFormProps) {
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${inputClass} resize-none`} />
       </div>
 
-      <div className="space-y-1.5 w-40">
-        <Label className={labelClass}>Preço (€) *</Label>
-        <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} h-10`} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5 w-40">
+          <Label className={labelClass}>Preço (€) *</Label>
+          <Input required type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} h-10`} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className={labelClass}>Tipo de Produto</Label>
+          <select
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+            className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
+          >
+            <option value="">— Sem tipo —</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.weight_g}g)
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-gray-400">
+            Define o peso usado para calcular o custo de envio.
+          </p>
+        </div>
       </div>
 
       {/* Flags */}
