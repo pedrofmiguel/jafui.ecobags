@@ -1,20 +1,25 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { QuickOrderActions } from './QuickOrderActions'
+import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
 import type { OrderStatus } from '@/types'
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending_approval: 'Pendente',
-  approved: 'Aprovada',
-  declined: 'Recusada',
-  paid: 'Paga',
+interface OrderRow {
+  id: string
+  status: OrderStatus
+  customer_name: string
+  customer_email: string
+  total: number
+  shipping_method: string | null
+  created_at: string
+  items: Array<{ id: string }>
 }
 
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  pending_approval: 'bg-amber-100 text-amber-700 border border-amber-200',
-  approved: 'bg-blue-50 text-blue-700 border border-blue-200',
-  declined: 'bg-red-50 text-red-700 border border-red-200',
-  paid: 'bg-green-50 text-green-700 border border-green-200',
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-PT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 export default async function AdminOrdersPage({
@@ -27,14 +32,17 @@ export default async function AdminOrdersPage({
 
   let query = supabase
     .from('orders')
-    .select('id, status, customer_name, customer_email, total, created_at, items:order_items(id)', { count: 'exact' })
+    .select(
+      'id, status, customer_name, customer_email, total, shipping_method, created_at, items:order_items(id)'
+    )
     .order('created_at', { ascending: false })
 
   if (filterStatus && filterStatus !== 'all') {
     query = query.eq('status', filterStatus)
   }
 
-  const { data: orders } = await query
+  const { data } = await query
+  const orders = (data ?? []) as unknown as OrderRow[]
 
   const { data: counts } = await supabase.from('orders').select('status')
 
@@ -42,22 +50,33 @@ export default async function AdminOrdersPage({
     acc[o.status] = (acc[o.status] ?? 0) + 1
     return acc
   }, {})
-  const totalCount = counts?.length ?? 0
 
-  const tabs: Array<{ label: string; value: string; count: number }> = [
-    { label: 'Todas', value: 'all', count: totalCount },
+  const tabs = [
+    { label: 'Todas', value: 'all', count: counts?.length ?? 0 },
     { label: 'Pendentes', value: 'pending_approval', count: statusCounts['pending_approval'] ?? 0 },
     { label: 'Aprovadas', value: 'approved', count: statusCounts['approved'] ?? 0 },
     { label: 'Pagas', value: 'paid', count: statusCounts['paid'] ?? 0 },
+    { label: 'Enviadas', value: 'sent', count: statusCounts['sent'] ?? 0 },
     { label: 'Recusadas', value: 'declined', count: statusCounts['declined'] ?? 0 },
   ]
 
   const activeTab = filterStatus ?? 'all'
 
+  // Orders paid but not yet dispatched are the ones needing action today.
+  const awaitingDispatch = statusCounts['paid'] ?? 0
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-xl font-semibold text-[#0D0D0D]">Encomendas</h1>
+        {awaitingDispatch > 0 && activeTab !== 'paid' && (
+          <Link
+            href="/admin/orders?status=paid"
+            className="text-[10px] tracking-widest uppercase bg-green-50 border border-green-200 text-green-800 px-3 py-1.5 rounded-sm hover:border-green-400 transition-colors"
+          >
+            {awaitingDispatch} por enviar →
+          </Link>
+        )}
       </div>
 
       {/* Status tabs */}
@@ -74,11 +93,15 @@ export default async function AdminOrdersPage({
           >
             {tab.label}
             {tab.count > 0 && (
-              <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-sm ${
-                tab.value === 'pending_approval' && tab.count > 0
-                  ? 'bg-amber-100 text-amber-700'
-                  : 'bg-gray-100 text-gray-500'
-              }`}>
+              <span
+                className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-sm ${
+                  tab.value === 'pending_approval'
+                    ? 'bg-amber-100 text-amber-700'
+                    : tab.value === 'paid'
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-gray-100 text-gray-500'
+                }`}
+              >
                 {tab.count}
               </span>
             )}
@@ -86,61 +109,125 @@ export default async function AdminOrdersPage({
         ))}
       </div>
 
-      {!orders || orders.length === 0 ? (
+      {orders.length === 0 ? (
         <p className="text-sm text-gray-400 py-8">Nenhuma encomenda encontrada.</p>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden overflow-x-auto">
-          <table className="w-full text-sm min-w-[700px]">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Encomenda</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Cliente</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Data</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Artigos</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Total</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Estado</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {orders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50/60 transition-colors">
-                  <td className="px-4 py-3.5">
-                    <Link
-                      href={`/admin/orders/${order.id}`}
-                      className="font-mono text-xs text-[#0D0D0D] hover:text-gray-500 transition-colors font-medium"
-                    >
+        <>
+          {/* ── Mobile: cards ── */}
+          <div className="flex flex-col gap-3 md:hidden">
+            {orders.map((order) => (
+              <Link
+                key={order.id}
+                href={`/admin/orders/${order.id}`}
+                className="block bg-white border border-gray-200 rounded-sm p-4 hover:border-[#0D0D0D] transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs text-[#0D0D0D] font-medium">
                       #{order.id.slice(0, 8).toUpperCase()}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <Link href={`/admin/orders/${order.id}`} className="block hover:text-gray-500 transition-colors">
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{formatDate(order.created_at)}</p>
+                  </div>
+                  <span
+                    className={`text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium flex-shrink-0 ${
+                      STATUS_COLORS[order.status]
+                    }`}
+                  >
+                    {statusLabel(order.status, order.shipping_method)}
+                  </span>
+                </div>
+
+                <p className="text-sm text-[#0D0D0D] font-medium truncate">{order.customer_name}</p>
+                <p className="text-xs text-gray-400 truncate">{order.customer_email}</p>
+
+                <div className="flex items-end justify-between gap-3 mt-3 pt-3 border-t border-gray-100">
+                  <div>
+                    <p className="text-[10px] tracking-widest uppercase text-gray-400">
+                      {order.items.length} {order.items.length === 1 ? 'artigo' : 'artigos'}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      {shippingMethodLabel(order.shipping_method)}
+                    </p>
+                  </div>
+                  <p className="text-base font-bold text-[#0D0D0D] tabular-nums">
+                    €{Number(order.total).toFixed(2)}
+                  </p>
+                </div>
+
+                <span className="mt-3 block text-center text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 py-2 rounded-sm">
+                  Ver detalhes →
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {/* ── Desktop: table ── */}
+          <div className="hidden md:block bg-white border border-gray-200 rounded-sm overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  {['Encomenda', 'Cliente', 'Data', 'Envio', 'Artigos', 'Total', 'Estado', ''].map(
+                    (h) => (
+                      <th
+                        key={h}
+                        className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium"
+                      >
+                        {h}
+                      </th>
+                    )
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="px-4 py-3.5">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="font-mono text-xs text-[#0D0D0D] hover:text-gray-500 transition-colors font-medium"
+                      >
+                        #{order.id.slice(0, 8).toUpperCase()}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3.5">
                       <p className="text-[#0D0D0D] text-sm font-medium">{order.customer_name}</p>
                       <p className="text-xs text-gray-400 mt-0.5">{order.customer_email}</p>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3.5 text-gray-400 text-xs">
-                    {new Date(order.created_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </td>
-                  <td className="px-4 py-3.5 text-gray-500 text-sm">
-                    {(order.items as Array<{ id: string }>).length}
-                  </td>
-                  <td className="px-4 py-3.5 text-[#0D0D0D] text-sm font-semibold">
-                    €{Number(order.total).toFixed(2)}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <span className={`text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium ${STATUS_COLORS[order.status as OrderStatus]}`}>
-                      {STATUS_LABELS[order.status as OrderStatus]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <QuickOrderActions orderId={order.id} status={order.status as OrderStatus} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-gray-400 text-xs whitespace-nowrap">
+                      {formatDate(order.created_at)}
+                    </td>
+                    <td className="px-4 py-3.5 text-gray-500 text-xs">
+                      {order.shipping_method === 'mail' ? 'Correio' : 'Em mãos'}
+                    </td>
+                    <td className="px-4 py-3.5 text-gray-500 text-sm tabular-nums">
+                      {order.items.length}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#0D0D0D] text-sm font-semibold tabular-nums">
+                      €{Number(order.total).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium whitespace-nowrap ${
+                          STATUS_COLORS[order.status]
+                        }`}
+                      >
+                        {statusLabel(order.status, order.shipping_method)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors whitespace-nowrap"
+                      >
+                        Ver detalhes
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )

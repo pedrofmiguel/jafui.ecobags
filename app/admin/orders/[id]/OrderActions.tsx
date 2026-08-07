@@ -19,12 +19,31 @@ export function OrderActions({
   weightLabel?: string
 }) {
   const router = useRouter()
-  const [loading, setLoading] = useState<'approve' | 'decline' | null>(null)
+  const [loading, setLoading] = useState<'approve' | 'decline' | 'ship' | null>(null)
   const [shippingFee, setShippingFee] = useState(
     suggestedFee != null ? suggestedFee.toFixed(2) : ''
   )
 
   const isMail = shippingMethod === 'mail'
+
+  async function handleShip() {
+    const what = isMail ? 'enviada' : 'entregue'
+    if (!confirm(`Marcar esta encomenda como ${what}? O cliente receberá um email de confirmação.`)) return
+
+    setLoading('ship')
+    const res = await fetch(`/api/orders/${orderId}/ship`, { method: 'POST' })
+    const json = await res.json()
+    setLoading(null)
+    if (!res.ok) {
+      toast.error(json.error ?? 'Erro ao marcar como enviada')
+      return
+    }
+    toast.success(
+      isMail ? 'Encomenda marcada como enviada' : 'Encomenda marcada como entregue',
+      { description: 'O cliente foi notificado por email.' }
+    )
+    router.refresh()
+  }
 
   async function handleApprove() {
     const fee = isMail ? parseFloat(shippingFee) : 0
@@ -63,11 +82,48 @@ export function OrderActions({
     router.refresh()
   }
 
+  if (status === 'sent') {
+    return (
+      <div className="inline-flex items-center gap-2 bg-purple-50 border border-purple-200 px-4 py-2.5 rounded-sm">
+        <span className="w-2 h-2 rounded-full bg-purple-500" />
+        <span className="text-sm font-medium text-purple-800">
+          {isMail ? 'Encomenda enviada ao cliente' : 'Encomenda entregue ao cliente'}
+        </span>
+      </div>
+    )
+  }
+
   if (status === 'paid') {
     return (
-      <div className="inline-flex items-center gap-2 bg-green-50 border border-green-200 px-4 py-2.5 rounded-sm">
-        <span className="w-2 h-2 rounded-full bg-green-500" />
-        <span className="text-sm font-medium text-green-800">Pagamento Confirmado</span>
+      <div className="space-y-4">
+        <div className="inline-flex items-center gap-2 bg-green-50 border border-green-200 px-4 py-2.5 rounded-sm">
+          <span className="w-2 h-2 rounded-full bg-green-500" />
+          <span className="text-sm font-medium text-green-800">Pagamento Confirmado</span>
+        </div>
+
+        <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-3">
+          <div>
+            <p className="text-[10px] tracking-widest uppercase text-gray-500 font-medium mb-1">
+              {isMail ? 'Prepara o envio' : 'Prepara a entrega'}
+            </p>
+            <p className="text-xs text-gray-500 leading-relaxed">
+              {isMail
+                ? 'Quando a encomenda seguir para os correios, marca-a como enviada. O cliente recebe um email a confirmar.'
+                : 'Depois de entregares a encomenda em mãos, marca-a como entregue. O cliente recebe um email a confirmar.'}
+            </p>
+          </div>
+          <button
+            onClick={handleShip}
+            disabled={loading !== null}
+            className="bg-[#0D0D0D] text-white text-xs tracking-widest uppercase px-5 py-2.5 rounded-sm hover:bg-[#5C4030] transition-colors disabled:opacity-40"
+          >
+            {loading === 'ship'
+              ? 'A marcar...'
+              : isMail
+              ? 'Marcar como Enviada'
+              : 'Marcar como Entregue'}
+          </button>
+        </div>
       </div>
     )
   }

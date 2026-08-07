@@ -28,6 +28,13 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const response = NextResponse.next()
 
+  // Never redirect static assets. Without this, files in /public (the logo,
+  // favicons, the webmanifest) get sent to /coming-soon or /paused and the
+  // browser receives HTML where it expected an image.
+  if (/\.[a-zA-Z0-9]+$/.test(pathname)) {
+    return response
+  }
+
   // ── Admin auth guard ────────────────────────────────────────────────────
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
     const supabase = makeSupabase(request, response)
@@ -71,6 +78,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico).*)',
+    // Skip Next internals and anything with a file extension (images, fonts,
+    // favicons, site.webmanifest, robots.txt…) so assets are never redirected.
+    '/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)',
   ],
 }

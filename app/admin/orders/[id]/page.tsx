@@ -4,21 +4,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { OrderActions } from './OrderActions'
 import { estimateShipping, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending_approval: 'Pendente',
-  approved: 'Aprovada',
-  declined: 'Recusada',
-  paid: 'Paga',
-}
-
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  pending_approval: 'bg-amber-100 text-amber-700 border border-amber-200',
-  approved: 'bg-blue-50 text-blue-700 border border-blue-200',
-  declined: 'bg-red-50 text-red-700 border border-red-200',
-  paid: 'bg-green-50 text-green-700 border border-green-200',
-}
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -85,7 +73,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             </p>
           </div>
           <span className={`text-[10px] tracking-widest uppercase px-3 py-1 rounded-sm font-medium ${STATUS_COLORS[status]}`}>
-            {STATUS_LABELS[status]}
+            {statusLabel(status, order.shipping_method)}
           </span>
         </div>
       </div>
@@ -146,6 +134,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <span className="text-[#0D0D0D]">{order.customer_phone}</span>
             </>
           )}
+          <span className="text-gray-400">Envio</span>
+          <span className="text-[#0D0D0D]">
+            {shippingMethodLabel(order.shipping_method)}
+            {Number(order.shipping_fee) > 0 && (
+              <span className="text-gray-400"> — €{Number(order.shipping_fee).toFixed(2)}</span>
+            )}
+          </span>
           <span className="text-gray-400">Morada</span>
           <span className="text-[#0D0D0D]">
             {order.address !== '-'

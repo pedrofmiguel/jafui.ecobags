@@ -120,6 +120,21 @@ export function approvedEmail({
   return base(`O teu pedido foi aprovado — Jafui Ecobags`, body)
 }
 
+export function sentEmail({
+  customerName, orderId, items, total, bodyText, shippingFee, isMail,
+}: BaseEmailProps & { shippingFee?: number; isMail?: boolean }) {
+  const heading = isMail ? 'Encomenda Enviada' : 'Encomenda Entregue'
+  const body = `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${heading}</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
+    ${itemsTable(items, total, shippingFee)}
+    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.</p>
+  `
+  return base(`${heading} — Jafui Ecobags`, body)
+}
+
 export function declinedEmail({ customerName, orderId, items, total, bodyText }: BaseEmailProps) {
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Atualização do Pedido</h1>

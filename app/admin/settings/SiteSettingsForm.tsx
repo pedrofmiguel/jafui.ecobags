@@ -22,6 +22,8 @@ interface Settings {
   email_approved_body?: string
   email_declined_subject?: string
   email_declined_body?: string
+  email_sent_subject?: string
+  email_sent_body?: string
   hiw_intro?: string
   hiw_step1_title?: string
   hiw_step1_body?: string
@@ -76,6 +78,8 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [approvedBody, setApprovedBody] = useState(settings?.email_approved_body ?? 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.')
   const [declinedSubject, setDeclinedSubject] = useState(settings?.email_declined_subject ?? 'Atualização sobre o teu pedido — Jafui Ecobags')
   const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.')
+  const [sentSubject, setSentSubject] = useState(settings?.email_sent_subject ?? 'A tua encomenda seguiu viagem — Jafui Ecobags')
+  const [sentBody, setSentBody] = useState(settings?.email_sent_body ?? 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.')
 
   const [hiwIntro, setHiwIntro] = useState(settings?.hiw_intro ?? 'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.')
   const [hiwStep1Title, setHiwStep1Title] = useState(settings?.hiw_step1_title ?? 'Escolhe a tua peça')
@@ -110,6 +114,8 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         email_approved_body: approvedBody,
         email_declined_subject: declinedSubject,
         email_declined_body: declinedBody,
+        email_sent_subject: sentSubject,
+        email_sent_body: sentBody,
         hiw_intro: hiwIntro,
         hiw_step1_title: hiwStep1Title,
         hiw_step1_body: hiwStep1Body,
@@ -296,6 +302,13 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
             onSubject: setDeclinedSubject,
             body: declinedBody,
             onBody: setDeclinedBody,
+          },
+          {
+            label: '4 — Encomenda Enviada / Entregue',
+            subject: sentSubject,
+            onSubject: setSentSubject,
+            body: sentBody,
+            onBody: setSentBody,
           },
         ].map((t) => (
           <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">

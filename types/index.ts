@@ -81,7 +81,9 @@ export interface WishlistItem {
   slug: string
 }
 
-export type OrderStatus = 'pending_approval' | 'approved' | 'declined' | 'paid'
+export type OrderStatus = 'pending_approval' | 'approved' | 'declined' | 'paid' | 'sent'
+
+export type ShippingMethod = 'mail' | 'pickup'
 
 export interface OrderItem {
   id: string
@@ -107,6 +109,9 @@ export interface Order {
   postal_code: string
   notes: string | null
   total: number
+  shipping_method: ShippingMethod | null
+  shipping_fee: number | null
+  sent_at: string | null
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null
