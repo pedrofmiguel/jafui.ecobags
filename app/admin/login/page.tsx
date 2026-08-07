@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,7 +11,6 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -23,10 +21,17 @@ export default function AdminLoginPage() {
     if (error) {
       setError(error.message)
       setLoading(false)
-    } else {
-      router.push('/admin')
-      router.refresh()
+      return
     }
+
+    // Confirm the session cookie is readable before navigating — a client-side
+    // push can otherwise reach the auth guard before the cookie is attached,
+    // which bounces us straight back to this page.
+    await supabase.auth.getSession()
+
+    // Hard navigation: guarantees the request carries the new cookies and
+    // skips Next's client router cache.
+    window.location.assign('/admin')
   }
 
   return (

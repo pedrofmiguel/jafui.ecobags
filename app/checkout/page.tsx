@@ -134,7 +134,7 @@ export default function CheckoutPage() {
       <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-6">Checkout</h1>
-          <p className="text-sm text-[#8C7D67] mb-8">O teu saco está vazio.</p>
+          <p className="text-sm text-[#8C7D67] mb-8">O teu cesto está vazio.</p>
           <Link href="/">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
               Comprar Agora

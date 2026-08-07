@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 
 export function Footer() {
   const pathname = usePathname()
-  if (pathname === '/paused') return null
+  if (pathname === '/paused' || pathname === '/coming-soon') return null
 
   return (
     <footer className="bg-[#0D0D0D] border-t border-white/10">

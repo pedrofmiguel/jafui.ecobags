@@ -38,21 +38,30 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // ── Site pause guard (public routes only) ──────────────────────────────
+  // ── Site mode guard (public routes only) ───────────────────────────────
   const isPublic =
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/paused') &&
+    !pathname.startsWith('/coming-soon') &&
     !pathname.startsWith('/api')
 
   if (isPublic) {
     const supabase = makeSupabase(request, response)
     const { data: settings } = await supabase
       .from('site_settings')
-      .select('is_paused')
+      .select('is_paused, site_mode')
       .eq('id', 1)
       .single()
 
-    if (settings?.is_paused) {
+    // Fall back to the legacy boolean if site_mode isn't populated yet.
+    // A failed query leaves settings null, which keeps the site live rather
+    // than locking everyone out.
+    const mode = settings?.site_mode ?? (settings?.is_paused ? 'paused' : 'active')
+
+    if (mode === 'coming_soon') {
+      return NextResponse.redirect(new URL('/coming-soon', request.url))
+    }
+    if (mode === 'paused') {
       return NextResponse.redirect(new URL('/paused', request.url))
     }
   }

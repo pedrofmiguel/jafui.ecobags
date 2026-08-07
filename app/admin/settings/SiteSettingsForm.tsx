@@ -9,8 +9,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
 
+type SiteMode = 'active' | 'paused' | 'coming_soon'
+
 interface Settings {
   is_paused: boolean
+  site_mode?: SiteMode
   pause_title: string
   pause_message: string
   email_pending_subject?: string
@@ -52,8 +55,17 @@ const PRESETS = [
 const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
 const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
+const MODES: Array<{ value: SiteMode; label: string; desc: string }> = [
+  { value: 'active', label: 'Loja aberta', desc: 'O site está visível e a aceitar encomendas.' },
+  { value: 'paused', label: 'Pausada', desc: 'Os visitantes veem a mensagem de pausa definida abaixo.' },
+  { value: 'coming_soon', label: 'Em breve', desc: 'Ecrã preto com o logótipo e as redes sociais. Esconde a loja por completo.' },
+]
+
 export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
-  const [isPaused, setIsPaused] = useState(settings?.is_paused ?? false)
+  // Falls back to the legacy boolean for rows saved before site_mode existed.
+  const [mode, setMode] = useState<SiteMode>(
+    settings?.site_mode ?? (settings?.is_paused ? 'paused' : 'active')
+  )
   const [title, setTitle] = useState(settings?.pause_title ?? 'Voltamos em breve')
   const [message, setMessage] = useState(settings?.pause_message ?? '')
   const [loading, setLoading] = useState(false)
@@ -87,7 +99,9 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
     const { error } = await supabase
       .from('site_settings')
       .update({
-        is_paused: isPaused,
+        site_mode: mode,
+        // Kept in sync so anything still reading the old flag stays correct.
+        is_paused: mode === 'paused',
         pause_title: title,
         pause_message: message,
         email_pending_subject: pendingSubject,
@@ -111,44 +125,100 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       .eq('id', 1)
 
     if (error) {
-      toast.error('Erro ao guardar definições')
+      console.error('Settings save failed:', error)
+      toast.error(`Erro ao guardar: ${error.message}`)
     } else {
-      toast.success('Definições guardadas')
+      toast.success('Guardado!', { description: 'As definições foram atualizadas.' })
     }
     setLoading(false)
   }
 
   return (
     <div className="max-w-lg space-y-8">
-      {/* Main toggle */}
-      <div className={`p-5 border rounded-sm transition-colors ${isPaused ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'}`}>
-        <label className="flex items-center justify-between cursor-pointer gap-4">
-          <div>
-            <p className={`text-sm font-semibold ${isPaused ? 'text-amber-700' : 'text-[#0D0D0D]'}`}>
-              {isPaused ? 'Site pausado' : 'Site ativo'}
+      {/* Site mode */}
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Estado do Site</p>
+          <p className="text-xs text-gray-400">
+            Só pode estar um estado ativo de cada vez. O backoffice fica sempre acessível.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {MODES.map((m) => {
+            const active = mode === m.value
+            return (
+              <button
+                key={m.value}
+                type="button"
+                onClick={() => setMode(m.value)}
+                aria-pressed={active}
+                className={`p-4 text-left border-2 rounded-sm transition-colors ${
+                  active
+                    ? m.value === 'active'
+                      ? 'border-green-500 bg-green-50'
+                      : m.value === 'paused'
+                      ? 'border-amber-400 bg-amber-50'
+                      : 'border-[#0D0D0D] bg-[#0D0D0D]'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span
+                    className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                      active
+                        ? m.value === 'active'
+                          ? 'bg-green-500'
+                          : m.value === 'paused'
+                          ? 'bg-amber-500'
+                          : 'bg-[#D4C4A8]'
+                        : 'bg-gray-300'
+                    }`}
+                  />
+                  <p
+                    className={`text-xs font-semibold tracking-wide ${
+                      active && m.value === 'coming_soon'
+                        ? 'text-[#F0E8D8]'
+                        : active && m.value === 'paused'
+                        ? 'text-amber-800'
+                        : active
+                        ? 'text-green-800'
+                        : 'text-[#0D0D0D]'
+                    }`}
+                  >
+                    {m.label}
+                  </p>
+                </div>
+                <p
+                  className={`text-[11px] leading-snug ${
+                    active && m.value === 'coming_soon' ? 'text-[#D4C4A8]' : 'text-gray-400'
+                  }`}
+                >
+                  {m.desc}
+                </p>
+              </button>
+            )
+          })}
+        </div>
+
+        {mode === 'coming_soon' && (
+          <div className="p-4 bg-[#0D0D0D] rounded-sm">
+            <p className="text-[10px] tracking-widest uppercase text-[#D4C4A8]/60 mb-1.5">
+              O que os visitantes veem
             </p>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {isPaused
-                ? 'Todas as páginas públicas estão ocultas. Apenas /admin está acessível.'
-                : 'A loja está aberta e visível para todos.'}
+            <p className="text-xs text-[#F0E8D8] leading-relaxed">
+              Página preta com o logótipo Já Fui, o texto <strong>&ldquo;Em Breve&rdquo;</strong> e
+              links para Instagram, Facebook e email. A loja, os produtos e o carrinho ficam
+              inacessíveis.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsPaused((v) => !v)}
-            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-gray-300'}`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${isPaused ? 'translate-x-5' : 'translate-x-0'}`}
-            />
-          </button>
-        </label>
+        )}
       </div>
 
       <Separator className="bg-gray-100" />
 
       {/* Pause message */}
-      <div className="space-y-5">
+      <div className={`space-y-5 transition-opacity ${mode === 'paused' ? '' : 'opacity-50'}`}>
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Mensagem de pausa</p>
           <p className="text-xs text-gray-400">É o que os visitantes veem quando o site está pausado.</p>

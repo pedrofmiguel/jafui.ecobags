@@ -71,8 +71,9 @@ export async function POST(req: NextRequest) {
       if (!product) return NextResponse.json({ error: `Product not found: ${item.product_id}` }, { status: 400 })
 
       let price = Number(product.price)
-      let variantLabel: string | null = null
-      let variantValue: string | null = null
+      // Filled in later from the full product fetch, once names are known.
+      const variantLabel: string | null = null
+      const variantValue: string | null = null
 
       if (item.variant_id) {
         const variant = (product.variants as Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>)
@@ -137,13 +138,24 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (orderError || !order) {
-      return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
+      console.error('Order insert failed:', orderError)
+      return NextResponse.json(
+        {
+          error: 'Failed to create order',
+          // Surfaced outside production so schema mismatches are debuggable.
+          detail: process.env.NODE_ENV === 'production' ? undefined : orderError?.message,
+        },
+        { status: 500 }
+      )
     }
 
     // Insert order items
-    await supabase.from('order_items').insert(
+    const { error: itemsError } = await supabase.from('order_items').insert(
       validatedItems.map((item) => ({ ...item, order_id: order.id }))
     )
+    if (itemsError) {
+      console.error('Order items insert failed:', itemsError)
+    }
 
     // Decrement stock for variant items (read then write — best-effort)
     for (const item of validatedItems) {

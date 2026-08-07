@@ -14,7 +14,7 @@ export default function CartPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Vazio</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">O Teu Saco</h1>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">O Teu Cesto</h1>
         <p className="text-sm text-[#8C7D67] mb-8">Ainda não tens nada aqui.</p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
@@ -29,7 +29,7 @@ export default function CartPage() {
     <div className="max-w-3xl mx-auto px-4 py-16">
       <div className="mb-10">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Resumo</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">O Teu Saco</h1>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">O Teu Cesto</h1>
       </div>
 
       <div className="space-y-6">

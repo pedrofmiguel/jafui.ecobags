@@ -20,7 +20,7 @@ export function Navbar() {
   useEffect(() => { setMounted(true) }, [])
   useEffect(() => { setMenuOpen(false) }, [pathname])
 
-  if (pathname === '/paused') return null
+  if (pathname === '/paused' || pathname === '/coming-soon') return null
 
   const cartCount = mounted ? totalItems() : 0
   const wishCount = mounted ? wishlistTotal() : 0
@@ -80,7 +80,7 @@ export function Navbar() {
             <button
               onClick={() => setCartOpen(true)}
               className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors"
-              aria-label="Abrir saco"
+              aria-label="Abrir cesto"
             >
               <ShoppingBag size={18} />
               {cartCount > 0 && (

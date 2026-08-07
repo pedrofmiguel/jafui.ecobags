@@ -7,15 +7,17 @@ export default async function PausedPage() {
   const supabase = await createClient()
   const { data: settings } = await supabase
     .from('site_settings')
-    .select('is_paused, pause_title, pause_message')
+    .select('is_paused, site_mode, pause_title, pause_message')
     .eq('id', 1)
     .single()
 
-  // Site is live again — send visitors home
-  if (!settings?.is_paused) redirect('/')
+  const mode = settings?.site_mode ?? (settings?.is_paused ? 'paused' : 'active')
 
-  const title = settings.pause_title ?? 'Voltamos em breve'
-  const message = settings.pause_message ?? ''
+  // Mode changed while someone sat here — send them where they belong.
+  if (mode !== 'paused') redirect(mode === 'coming_soon' ? '/coming-soon' : '/')
+
+  const title = settings?.pause_title ?? 'Voltamos em breve'
+  const message = settings?.pause_message ?? ''
 
   return (
     <div className="min-h-screen bg-[#C4B49C] flex flex-col items-center justify-center px-4 text-center">

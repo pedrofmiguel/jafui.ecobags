@@ -21,7 +21,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
       <SheetContent className="flex flex-col w-full sm:max-w-md bg-[#EDE5D8] border-l border-[#A89880]">
         <SheetHeader className="px-[10px]">
           <SheetTitle className="text-ink font-light tracking-widest uppercase text-sm">
-            O Teu Saco ({items.length})
+            O Teu Cesto ({items.length})
           </SheetTitle>
         </SheetHeader>
 
@@ -29,7 +29,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 
         {items.length === 0 ? (
           <div className="flex-1 flex items-center justify-center px-[10px]">
-            <p className="text-[#8C7D67] text-sm tracking-wide">O teu saco está vazio</p>
+            <p className="text-[#8C7D67] text-sm tracking-wide">O teu cesto está vazio</p>
           </div>
         ) : (
           <>
@@ -93,7 +93,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                 </Link>
                 <Link href="/cart" onClick={onClose} className="flex-1">
                   <Button variant="outline" className="w-full border-ink text-ink hover:bg-[#D5C5B0] tracking-widest uppercase text-xs font-light rounded-none h-10">
-                    Ver Saco
+                    Ver Cesto
                   </Button>
                 </Link>
               </div>

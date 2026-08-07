@@ -22,7 +22,7 @@ export default function WishlistPage() {
       quantity: 1,
     })
     removeItem(item.product_id)
-    toast.success('Movido para o saco')
+    toast.success('Movido para o cesto')
   }
 
   if (items.length === 0) {
