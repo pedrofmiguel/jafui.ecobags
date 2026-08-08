@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Heart } from 'lucide-react'
 import { useWishlistStore } from '@/lib/stores/wishlist'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import type { Product } from '@/types'
 
 interface ProductCardProps {
@@ -13,8 +13,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem, removeItem, hasItem } = useWishlistStore()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
+  const mounted = useIsMounted()
   const wished = mounted && hasItem(product.id)
   const image = product.images[0] ?? null
 

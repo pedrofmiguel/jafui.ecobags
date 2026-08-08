@@ -1,31 +1,38 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 
 const STORAGE_KEY = 'jafui_cookie_consent'
 
+function hasStoredConsent() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null
+  } catch {
+    // Private browsing can throw on localStorage access — treat as consented
+    // so we never trap someone behind an undismissable banner.
+    return true
+  }
+}
+
 export function CookieBanner() {
-  const [visible, setVisible] = useState(false)
   const { t } = useT()
+  const mounted = useIsMounted()
+  const [answered, setAnswered] = useState(false)
 
-  useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) {
-      setVisible(true)
+  function respond(value: 'accepted' | 'declined') {
+    try {
+      localStorage.setItem(STORAGE_KEY, value)
+    } catch {
+      // Nothing to persist to — hiding it for this session is enough.
     }
-  }, [])
-
-  function accept() {
-    localStorage.setItem(STORAGE_KEY, 'accepted')
-    setVisible(false)
+    setAnswered(true)
   }
 
-  function decline() {
-    localStorage.setItem(STORAGE_KEY, 'declined')
-    setVisible(false)
-  }
-
-  if (!visible) return null
+  // Only checked after hydration; on the server there's no localStorage and
+  // rendering the banner would cause a mismatch.
+  if (!mounted || answered || hasStoredConsent()) return null
 
   return (
     <div
@@ -39,13 +46,13 @@ export function CookieBanner() {
         </p>
         <div className="flex items-center gap-3 flex-shrink-0">
           <button
-            onClick={decline}
+            onClick={() => respond('declined')}
             className="text-[10px] tracking-widest uppercase text-[#D4C4A8]/40 hover:text-[#D4C4A8] transition-colors px-3 py-2"
           >
             {t.cookies.decline}
           </button>
           <button
-            onClick={accept}
+            onClick={() => respond('accepted')}
             className="text-[10px] tracking-widest uppercase bg-[#F0E8D8] text-[#0D0D0D] font-black px-5 py-2 hover:bg-white transition-colors"
           >
             {t.cookies.accept}

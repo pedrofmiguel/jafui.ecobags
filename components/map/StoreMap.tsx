@@ -33,6 +33,11 @@ export function StoreMap({ stores, activeStore, onMarkerClick }: StoreMapProps) 
     mapRef.current = map
     map.addControl(new mapboxgl.NavigationControl(), 'top-right')
 
+    // Captured now so cleanup clears the same Maps this effect populated,
+    // even if the refs have been reassigned by the time it runs.
+    const markers = markersRef.current
+    const popups = popupsRef.current
+
     stores.forEach((store) => {
       const el = document.createElement('div')
       el.className = 'w-3 h-3 rounded-full bg-[#1A1A1A] border-2 border-[#C4B49C] cursor-pointer transition-transform hover:scale-125'
@@ -52,15 +57,15 @@ export function StoreMap({ stores, activeStore, onMarkerClick }: StoreMapProps) 
 
       el.addEventListener('click', () => onMarkerClick(store))
 
-      markersRef.current.set(store.id, marker)
-      popupsRef.current.set(store.id, popup)
+      markers.set(store.id, marker)
+      popups.set(store.id, popup)
     })
 
     return () => {
       map.remove()
       mapRef.current = null
-      markersRef.current.clear()
-      popupsRef.current.clear()
+      markers.clear()
+      popups.clear()
     }
   }, [stores]) // eslint-disable-line react-hooks/exhaustive-deps
 

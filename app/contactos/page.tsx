@@ -52,7 +52,9 @@ export default function ContactosPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const { t } = useT()
-  const mountedAt = useRef<number>(Date.now())
+  // Set on mount rather than during render — Date.now() is impure, and the
+  // effect below is the only thing that needs to seed it.
+  const mountedAt = useRef<number>(0)
 
   // Reset timestamp on each mount so back-navigation restarts the timer
   useEffect(() => {

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { CartDrawer } from './CartDrawer'
 import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
@@ -16,12 +17,17 @@ export function Navbar() {
   const pathname = usePathname()
   const [cartOpen, setCartOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsMounted()
   const totalItems = useCartStore((s) => s.totalItems)
   const wishlistTotal = useWishlistStore((s) => s.totalItems)
 
-  useEffect(() => { setMounted(true) }, [])
-  useEffect(() => { setMenuOpen(false) }, [pathname])
+  // Close the mobile menu on navigation. Deriving from pathname during render
+  // avoids an effect that would setState on every route change.
+  const [menuPath, setMenuPath] = useState(pathname)
+  if (menuPath !== pathname) {
+    setMenuPath(pathname)
+    if (menuOpen) setMenuOpen(false)
+  }
 
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 

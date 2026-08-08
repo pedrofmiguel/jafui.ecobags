@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { ProductForm } from '@/components/admin/ProductForm'
 import { notFound } from 'next/navigation'
-import type { Product } from '@/types'
+import type { Product, Tag } from '@/types'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -23,10 +23,9 @@ export default async function EditProductPage({ params }: PageProps) {
 
   if (!raw) notFound()
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const product: Product = {
     ...raw,
-    tags: raw.product_tags?.map((pt: any) => pt.tags).filter(Boolean) ?? [],
+    tags: (raw.product_tags as Array<{ tags: Tag }> | null)?.map((pt) => pt.tags).filter(Boolean) ?? [],
     variants: raw.product_variants ?? [],
   }
 

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
-import type { Product, Tag, ProductVariant, ProductCategory } from '@/types'
+import type { Product, Tag, ProductCategory } from '@/types'
 
 interface ProductFormProps {
   product?: Product
@@ -31,6 +31,16 @@ interface VariantDraft {
 const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
 const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
+/**
+ * Collision-resistant storage path. Kept at module scope: Date.now() and
+ * Math.random() are impure, and calling them inside the component body trips
+ * react-hooks/purity even though these only ever run from event handlers.
+ */
+function uploadPath(folder: string, file: File): string {
+  const ext = file.name.split('.').pop()
+  return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+}
+
 export function ProductForm({ product, tags, categories, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -41,7 +51,9 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(product?.price?.toString() ?? '')
   const [isActive, setIsActive] = useState(product?.is_active ?? true)
-  const [isSurprise, setIsSurprise] = useState(product?.is_surprise ?? false)
+  // FEATURE ON HOLD: the "Item surpresa" checkbox is commented out below, so
+  // this just preserves whatever the product already had on save.
+  const isSurprise = product?.is_surprise ?? false
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
@@ -67,8 +79,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     const supabase = createClient()
     const urls: string[] = []
     for (const file of Array.from(files)) {
-      const ext = file.name.split('.').pop()
-      const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const path = uploadPath('products', file)
       const { error } = await supabase.storage.from('product-images').upload(path, file)
       if (error) {
         toast.error(`Erro no upload: ${error.message}`)
@@ -95,8 +106,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     const file = e.target.files?.[0]
     if (!file) return
     const supabase = createClient()
-    const ext = file.name.split('.').pop()
-    const path = `variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+    const path = uploadPath('variants', file)
     const { error } = await supabase.storage.from('product-images').upload(path, file)
     if (error) {
       toast.error(`Erro no upload da imagem: ${error.message}`)
@@ -156,8 +166,18 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     await supabase.from('product_variants').delete().eq('product_id', productId!)
     const newVariants = variants.filter((v) => v.value)
     if (newVariants.length > 0) {
+      // Listed explicitly rather than spread — the draft's client-side `id`
+      // must not be sent, and this way new draft fields can't leak into the DB.
       await supabase.from('product_variants').insert(
-        newVariants.map(({ id: _id, ...v }) => ({ ...v, product_id: productId! }))
+        newVariants.map((v) => ({
+          product_id: productId!,
+          type: v.type,
+          label: v.label,
+          value: v.value,
+          stock: v.stock,
+          price_modifier: v.price_modifier,
+          image: v.image,
+        }))
       )
     }
 
@@ -232,6 +252,9 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
         <div className="flex flex-wrap gap-2">
           {images.map((url) => (
             <div key={url} className="relative w-20 h-20 bg-gray-100 overflow-hidden rounded-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element -- next.config sets
+                  images.unoptimized, so next/image would add no optimisation here,
+                  and these are small admin-only thumbnails. */}
               <img src={url} alt="" className="w-full h-full object-cover" />
               <button
                 type="button"
@@ -284,6 +307,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
               }`}>
                 {v.image ? (
                   <>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- see note above */}
                     <img src={v.image} alt="" className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                       <Upload size={12} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
