@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { getT } from '@/lib/i18n/server'
 
 export const revalidate = 0
 
@@ -17,6 +18,7 @@ const SOCIALS = [
 ]
 
 export default async function ComingSoonPage() {
+  const t = await getT()
   const supabase = await createClient()
   const { data: settings } = await supabase
     .from('site_settings')
@@ -46,14 +48,14 @@ export default async function ComingSoonPage() {
         className="mt-10 text-2xl md:text-3xl font-light tracking-[0.35em] uppercase text-[#F0E8D8]"
         style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.3s both' }}
       >
-        Em Breve
+        {t.comingSoon.title}
       </h1>
 
       <p
         className="mt-5 text-sm tracking-[0.15em] text-[#D4C4A8]/60 max-w-xs leading-relaxed"
         style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.45s both' }}
       >
-        Estamos a preparar algo especial.<br />Segue-nos para saber quando abrimos.
+        {t.comingSoon.body}<br />{t.comingSoon.bodySecond}
       </p>
 
       <div

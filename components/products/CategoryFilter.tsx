@@ -1,6 +1,7 @@
 'use client'
 
 import type { Tag } from '@/types'
+import { useT } from '@/components/i18n/I18nProvider'
 
 interface CategoryFilterProps {
   tags: Tag[]
@@ -9,6 +10,8 @@ interface CategoryFilterProps {
 }
 
 export function CategoryFilter({ tags, selected, onChange }: CategoryFilterProps) {
+  const { t } = useT()
+
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -19,7 +22,7 @@ export function CategoryFilter({ tags, selected, onChange }: CategoryFilterProps
             : 'bg-transparent text-ink border-[#A89880] hover:border-ink'
         }`}
       >
-        All
+        {t.shop.all}
       </button>
       {tags.map((tag) => (
         <button

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Mail } from 'lucide-react'
+import { useT } from '@/components/i18n/I18nProvider'
 
 function InstagramIcon({ size = 15, className }: { size?: number; className?: string }) {
   return (
@@ -50,6 +51,7 @@ const SOCIAL = [
 export default function ContactosPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const { t } = useT()
   const mountedAt = useRef<number>(Date.now())
 
   // Reset timestamp on each mount so back-navigation restarts the timer
@@ -80,20 +82,20 @@ export default function ContactosPage() {
     setLoading(false)
 
     if (!res.ok) {
-      toast.error(json.error ?? 'Erro ao enviar mensagem.')
+      toast.error(json.error ?? t.contact.sendError)
       return
     }
 
     setSent(true)
-    toast.success('Mensagem enviada!')
+    toast.success(t.contact.sentToast)
   }
 
   return (
     <div className="bg-[#F0E8D8] min-h-screen">
     <div className="max-w-4xl mx-auto px-4 py-16">
       <div className="mb-12 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Fala Connosco</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">Contactos</h1>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.contact.eyebrow}</p>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">{t.contact.title}</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12">
@@ -101,16 +103,16 @@ export default function ContactosPage() {
         <div>
           {sent ? (
             <div className="py-16 text-center">
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Obrigado</p>
-              <p className="text-xl font-light tracking-wide text-ink mb-3">Mensagem enviada!</p>
+              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.contact.sentEyebrow}</p>
+              <p className="text-xl font-light tracking-wide text-ink mb-3">{t.contact.sentTitle}</p>
               <p className="text-sm text-[#8C7D67]">
-                Recebemos a tua mensagem e responderemos o mais brevemente possível.
+                {t.contact.sentBody}
               </p>
               <button
                 onClick={() => setSent(false)}
                 className="mt-8 text-[10px] tracking-widest uppercase text-ink/50 hover:text-ink transition-colors"
               >
-                Enviar outra mensagem
+                {t.contact.sendAnother}
               </button>
             </div>
           ) : (
@@ -127,7 +129,7 @@ export default function ContactosPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Nome *</Label>
+                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.name} *</Label>
                   <Input
                     name="name"
                     required
@@ -135,7 +137,7 @@ export default function ContactosPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Email *</Label>
+                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.email} *</Label>
                   <Input
                     name="email"
                     required
@@ -146,7 +148,7 @@ export default function ContactosPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Mensagem *</Label>
+                <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.message} *</Label>
                 <Textarea
                   name="message"
                   required
@@ -160,7 +162,7 @@ export default function ContactosPage() {
                 disabled={loading}
                 className="w-full sm:w-auto bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12 px-10"
               >
-                {loading ? 'A enviar...' : 'Enviar Mensagem'}
+                {loading ? t.contact.sending : t.contact.send}
               </Button>
             </form>
           )}
@@ -169,7 +171,7 @@ export default function ContactosPage() {
         {/* Social + email */}
         <div className="space-y-6">
           <div>
-            <p className="text-[10px] tracking-widest uppercase text-ink mb-4">Encontra-nos</p>
+            <p className="text-[10px] tracking-widest uppercase text-ink mb-4">{t.contact.findUs}</p>
             <div className="space-y-3">
               {SOCIAL.map(({ icon: Icon, label, handle, href }: { icon: React.ComponentType<{ size?: number; className?: string }>, label: string, handle: string, href: string }) => (
                 <a
@@ -193,7 +195,7 @@ export default function ContactosPage() {
 
           <div className="pt-4 border-t border-[#A89880]/30">
             <p className="text-xs text-[#8C7D67] leading-relaxed">
-              Respondemos normalmente em 24–48 horas úteis.
+              {t.contact.replyTime}
             </p>
           </div>
         </div>

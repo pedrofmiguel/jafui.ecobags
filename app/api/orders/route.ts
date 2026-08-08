@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail } from '@/lib/email-templates'
+import { checkCoupon, normalizeCode } from '@/lib/coupons'
+import type { Coupon as CouponRow } from '@/types'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -25,7 +27,17 @@ interface CustomerInfo {
 
 export async function POST(req: NextRequest) {
   try {
-    const { customer, items, shippingMethod }: { customer: CustomerInfo; items: CheckoutItem[]; shippingMethod?: string } = await req.json()
+    const {
+      customer,
+      items,
+      shippingMethod,
+      couponCode,
+    }: {
+      customer: CustomerInfo
+      items: CheckoutItem[]
+      shippingMethod?: string
+      couponCode?: string
+    } = await req.json()
 
     if (!customer?.email || !customer?.name || !items?.length) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -119,6 +131,29 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Re-validate the coupon against server-side prices. The client's preview
+    // is never trusted — a forged code or amount is recalculated here.
+    let discount = 0
+    let appliedCode: string | null = null
+
+    if (couponCode) {
+      const { data: coupon } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('code', normalizeCode(couponCode))
+        .maybeSingle()
+
+      const result = checkCoupon((coupon as CouponRow) ?? null, total)
+      if (result.valid) {
+        discount = result.discount
+        appliedCode = normalizeCode(couponCode)
+      }
+      // An invalid coupon is silently dropped rather than failing the order —
+      // the customer still gets their items at full price.
+    }
+
+    total = Math.round((total - discount) * 100) / 100
+
     // Create order
     const { data: order, error: orderError } = await supabase
       .from('orders')
@@ -132,7 +167,9 @@ export async function POST(req: NextRequest) {
         notes: customer.notes ?? null,
         shipping_method: shippingMethod ?? 'pickup',
         shipping_fee: 0,
-        total: Math.round(total * 100) / 100,
+        coupon_code: appliedCode,
+        discount_amount: discount,
+        total,
       })
       .select('id')
       .single()
@@ -155,6 +192,12 @@ export async function POST(req: NextRequest) {
     )
     if (itemsError) {
       console.error('Order items insert failed:', itemsError)
+    }
+
+    // Count the redemption (best-effort — the order already exists)
+    if (appliedCode) {
+      const { error: rpcError } = await supabase.rpc('increment_coupon_use', { p_code: appliedCode })
+      if (rpcError) console.error('Coupon usage increment failed:', rpcError)
     }
 
     // Decrement stock for variant items (read then write — best-effort)
@@ -195,6 +238,7 @@ export async function POST(req: NextRequest) {
           orderId: order.id,
           items: validatedItems,
           total: orderTotal,
+          discount: discount > 0 ? discount : undefined,
           bodyText,
         })
       )

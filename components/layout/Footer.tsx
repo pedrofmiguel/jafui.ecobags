@@ -2,8 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useT } from '@/components/i18n/I18nProvider'
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 
 export function Footer() {
+  const { t } = useT()
   const pathname = usePathname()
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 
@@ -17,21 +20,22 @@ export function Footer() {
             <span className="font-black tracking-[0.25em] uppercase text-[#F0E8D8] text-xs">JAFUI</span>
           </div>
           <p className="text-sm text-[#D4C4A8]/50 leading-relaxed max-w-xs">
-            Malas artesanais feitas de sofás, cortinas e tecidos reutilizados.
-            Feitas com amor no Porto.
+            {t.footer.tagline}
           </p>
         </div>
 
         <div>
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8]/40 mb-5">Navegar</p>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8]/40 mb-5">
+            {t.footer.navigate}
+          </p>
           <ul className="space-y-3">
             {[
-              { href: '/', label: 'Loja' },
-              { href: '/about', label: 'Sobre Nós' },
-              { href: '/where-to-find', label: 'Onde Encontrar' },
-              { href: '/wishlist', label: 'Favoritos' },
-              { href: '/como-funciona', label: 'Como Funciona' },
-              { href: '/contactos', label: 'Contactos' },
+              { href: '/', label: t.nav.shop },
+              { href: '/about', label: t.nav.about },
+              { href: '/where-to-find', label: t.nav.whereToFind },
+              { href: '/wishlist', label: t.nav.wishlist },
+              { href: '/como-funciona', label: t.nav.howItWorks },
+              { href: '/contactos', label: t.nav.contact },
             ].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-sm text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors tracking-wide">
@@ -43,7 +47,9 @@ export function Footer() {
         </div>
 
         <div>
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8]/40 mb-5">Seguir</p>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8]/40 mb-5">
+            {t.footer.follow}
+          </p>
           <div className="flex flex-col gap-3">
             <a href="https://www.instagram.com/jafui.ecobags/" target="_blank" rel="noopener noreferrer"
               className="text-sm text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors tracking-wide">
@@ -61,10 +67,11 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/5 py-5 text-center">
+      <div className="border-t border-white/5 py-5 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
         <p className="text-[10px] text-[#D4C4A8]/25 tracking-[0.4em] uppercase">
-          © {new Date().getFullYear()} Jafui Ecobags — Porto
+          © {new Date().getFullYear()} Jafui Ecobags — {t.footer.rights}
         </p>
+        <LanguageSwitcher />
       </div>
     </footer>
   )

@@ -30,6 +30,21 @@ export interface ShippingRate {
   sort_order: number
 }
 
+export type DiscountType = 'percent' | 'fixed'
+
+export interface Coupon {
+  id: string
+  code: string
+  discount_type: DiscountType
+  discount_value: number
+  min_order_total: number
+  max_uses: number | null
+  used_count: number
+  expires_at: string | null
+  is_active: boolean
+  created_at?: string
+}
+
 export interface Product {
   id: string
   name: string
