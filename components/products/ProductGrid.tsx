@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import { ProductCard } from './ProductCard'
 import { CategoryFilter } from './CategoryFilter'
 import { SearchBar } from './SearchBar'
+import { useT } from '@/components/i18n/I18nProvider'
 import type { Product, Tag } from '@/types'
 
 interface ProductGridProps {
@@ -14,6 +15,7 @@ interface ProductGridProps {
 export function ProductGrid({ products, tags }: ProductGridProps) {
   const [search, setSearch] = useState('')
   const [activeTag, setActiveTag] = useState<string | null>(null)
+  const { t } = useT()
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -40,7 +42,7 @@ export function ProductGrid({ products, tags }: ProductGridProps) {
 
       {filtered.length === 0 ? (
         <div className="py-20 text-center">
-          <p className="text-[#8C7D67] text-sm tracking-wide">Nenhum produto encontrado</p>
+          <p className="text-[#8C7D67] text-sm tracking-wide">{t.shop.noResults}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">

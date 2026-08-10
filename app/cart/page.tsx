@@ -1,6 +1,7 @@
 'use client'
 
 import { useCartStore } from '@/lib/stores/cart'
+import { useT } from '@/components/i18n/I18nProvider'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Minus, Plus, Trash2 } from 'lucide-react'
@@ -9,16 +10,17 @@ import Link from 'next/link'
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice } = useCartStore()
+  const { t } = useT()
 
   if (items.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Vazio</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">O Teu Cesto</h1>
-        <p className="text-sm text-[#8C7D67] mb-8">Ainda não tens nada aqui.</p>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.cart.emptyLabel}</p>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">{t.cart.title}</h1>
+        <p className="text-sm text-[#8C7D67] mb-8">{t.cart.emptyLong}</p>
         <Link href="/">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-            Continuar a Comprar
+            {t.cart.continueShopping}
           </Button>
         </Link>
       </div>
@@ -28,8 +30,8 @@ export default function CartPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-16">
       <div className="mb-10">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Resumo</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">O Teu Cesto</h1>
+        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">{t.cart.summary}</p>
+        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">{t.cart.title}</h1>
       </div>
 
       <div className="space-y-6">
@@ -108,12 +110,12 @@ export default function CartPage() {
 
       <div className="mt-8 flex flex-col items-end gap-4">
         <div className="flex justify-between w-full sm:w-72 text-sm font-medium text-ink">
-          <span className="tracking-wide">Total</span>
+          <span className="tracking-wide">{t.cart.total}</span>
           <span>€{totalPrice().toFixed(2)}</span>
         </div>
         <Link href="/checkout">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12 px-10">
-            Ir para o Checkout
+            {t.cart.checkout}
           </Button>
         </Link>
       </div>

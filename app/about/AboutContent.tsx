@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
+import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
@@ -29,7 +30,8 @@ interface SectionDef {
 
 // ─── Data ────────────────────────────────────────────────────
 
-const SECTIONS: SectionDef[] = [
+/** Exported so the backoffice can show the current wording as placeholders. */
+export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
     bg: '#F7F3EE',
@@ -397,7 +399,24 @@ function SlideContent({ s }: { s: SectionDef }) {
 const FADE_OUT_MS = 320
 const FADE_IN_MS = 420
 
-export function AboutContent() {
+export function AboutContent({
+  copy = {},
+}: {
+  /** Per-slide Portuguese overrides from the backoffice, keyed by slide id. */
+  copy?: Record<string, AboutSlideCopy>
+}) {
+  // Layouts, cards, lists and stats stay in code — only the wording is editable.
+  const sections: SectionDef[] = SECTIONS.map((s) => {
+    const o = copy[s.id]
+    if (!o) return s
+    return {
+      ...s,
+      label: o.label?.trim() || s.label,
+      title: o.title?.trim() || s.title,
+      body: o.body?.trim() || s.body,
+    }
+  })
+
   const [current, setCurrent] = useState(0)
   const [visible, setVisible] = useState(true)
   const busy = useRef(false)
@@ -457,7 +476,9 @@ export function AboutContent() {
     return () => window.removeEventListener('keydown', onKey)
   }, [advance])
 
-  const s = SECTIONS[current]
+  // Content comes from the merged array; the SECTIONS.length references
+  // elsewhere are unaffected since map() preserves length.
+  const s = sections[current]
   const progress = SECTIONS.length > 1 ? current / (SECTIONS.length - 1) : 0
   const isWide = s.layout === 'cards3' || s.layout === 'cards2' || s.layout === 'list' || s.layout === 'stat'
 

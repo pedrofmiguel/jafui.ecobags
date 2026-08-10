@@ -1,24 +1,33 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { CartDrawer } from './CartDrawer'
+import { useT } from '@/components/i18n/I18nProvider'
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
 
 export function Navbar() {
+  const { t } = useT()
   const pathname = usePathname()
   const [cartOpen, setCartOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsMounted()
   const totalItems = useCartStore((s) => s.totalItems)
   const wishlistTotal = useWishlistStore((s) => s.totalItems)
 
-  useEffect(() => { setMounted(true) }, [])
-  useEffect(() => { setMenuOpen(false) }, [pathname])
+  // Close the mobile menu on navigation. Deriving from pathname during render
+  // avoids an effect that would setState on every route change.
+  const [menuPath, setMenuPath] = useState(pathname)
+  if (menuPath !== pathname) {
+    setMenuPath(pathname)
+    if (menuOpen) setMenuOpen(false)
+  }
 
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 
@@ -26,11 +35,11 @@ export function Navbar() {
   const wishCount = mounted ? wishlistTotal() : 0
 
   const links = [
-    { href: '/', label: 'Loja' },
-    { href: '/about', label: 'Sobre' },
-    { href: '/como-funciona', label: 'Como Funciona' },
-    { href: '/where-to-find', label: 'Onde Encontrar' },
-    { href: '/contactos', label: 'Contactos' },
+    { href: '/', label: t.nav.shop },
+    { href: '/about', label: t.nav.about },
+    { href: '/como-funciona', label: t.nav.howItWorks },
+    { href: '/where-to-find', label: t.nav.whereToFind },
+    { href: '/contactos', label: t.nav.contact },
   ]
 
   return (
@@ -69,7 +78,8 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link href="/wishlist" className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors">
+            <LanguageSwitcher className="hidden sm:flex mr-1" />
+            <Link href="/wishlist" aria-label={t.nav.wishlist} className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors">
               <Heart size={18} />
               {wishCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#D4C4A8] text-[#0D0D0D] rounded-full text-[9px] flex items-center justify-center font-bold">
@@ -80,7 +90,7 @@ export function Navbar() {
             <button
               onClick={() => setCartOpen(true)}
               className="relative text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors"
-              aria-label="Abrir cesto"
+              aria-label={t.nav.openCart}
             >
               <ShoppingBag size={18} />
               {cartCount > 0 && (
@@ -92,7 +102,7 @@ export function Navbar() {
             <button
               className="md:hidden text-[#D4C4A8]/60 hover:text-[#F0E8D8] transition-colors"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Abrir menu"
+              aria-label={t.nav.openMenu}
             >
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -117,6 +127,9 @@ export function Navbar() {
               {l.label}
             </Link>
           ))}
+          <div className="px-4 py-3 border-t border-white/5">
+            <LanguageSwitcher />
+          </div>
         </div>
       </header>
 

@@ -52,7 +52,7 @@ function base(title: string, body: string) {
 </html>`
 }
 
-function itemsTable(items: OrderItem[], total: number, shippingFee?: number) {
+function itemsTable(items: OrderItem[], total: number, shippingFee?: number, discount?: number) {
   const rows = items.map((item) => {
     const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${item.variant_value})</span>` : ''
     return `<tr>
@@ -62,16 +62,25 @@ function itemsTable(items: OrderItem[], total: number, shippingFee?: number) {
     </tr>`
   }).join('')
 
-  const subtotal = total - (shippingFee ?? 0)
-  const shippingRow = shippingFee != null && shippingFee > 0 ? `
+  const hasDiscount = discount != null && discount > 0
+  const hasShipping = shippingFee != null && shippingFee > 0
+  const subtotal = total - (shippingFee ?? 0) + (discount ?? 0)
+
+  const line = (label: string, value: string, colour = palette.ink) => `
     <tr>
-      <td colspan="2" style="padding-top:8px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Subtotal</td>
-      <td style="padding-top:8px;font-size:14px;color:${palette.ink};text-align:right;">€${subtotal.toFixed(2)}</td>
-    </tr>
-    <tr>
-      <td colspan="2" style="padding-top:4px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">Envio</td>
-      <td style="padding-top:4px;font-size:14px;color:${palette.ink};text-align:right;">€${shippingFee.toFixed(2)}</td>
-    </tr>` : ''
+      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${label}</td>
+      <td style="padding-top:6px;font-size:14px;color:${colour};text-align:right;">${value}</td>
+    </tr>`
+
+  // Only worth breaking the total down when something modifies it.
+  const summaryRows =
+    hasDiscount || hasShipping
+      ? [
+          line('Subtotal', `€${subtotal.toFixed(2)}`),
+          hasDiscount ? line('Desconto', `−€${discount!.toFixed(2)}`, '#2D6A2D') : '',
+          hasShipping ? line('Envio', `€${shippingFee!.toFixed(2)}`) : '',
+        ].join('')
+      : ''
 
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
@@ -80,7 +89,7 @@ function itemsTable(items: OrderItem[], total: number, shippingFee?: number) {
       <th style="text-align:right;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Preço</th>
     </tr>
     ${rows}
-    ${shippingRow}
+    ${summaryRows}
     <tr>
       <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">Total</td>
       <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">€${total.toFixed(2)}</td>
@@ -88,13 +97,15 @@ function itemsTable(items: OrderItem[], total: number, shippingFee?: number) {
   </table>`
 }
 
-export function pendingEmail({ customerName, orderId, items, total, bodyText }: BaseEmailProps) {
+export function pendingEmail({
+  customerName, orderId, items, total, bodyText, discount,
+}: BaseEmailProps & { discount?: number }) {
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Recebido</h1>
     <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total)}
+    ${itemsTable(items, total, undefined, discount)}
     <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Entraremos em contacto em breve.</p>
   `
   return base(`Pedido recebido — Jafui Ecobags`, body)

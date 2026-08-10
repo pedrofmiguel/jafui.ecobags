@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ProductInteractive } from '@/components/products/ProductInteractive'
-import type { Product } from '@/types'
+import { getT } from '@/lib/i18n/server'
+import type { Product, Tag } from '@/types'
 import { ChevronLeft } from 'lucide-react'
 
 export const revalidate = 60
@@ -14,6 +15,7 @@ interface PageProps {
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params
   const supabase = await createClient()
+  const t = await getT()
 
   const { data: raw } = await supabase
     .from('products')
@@ -24,10 +26,9 @@ export default async function ProductPage({ params }: PageProps) {
 
   if (!raw) notFound()
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const product: Product = {
     ...raw,
-    tags: raw.product_tags?.map((pt: any) => pt.tags).filter(Boolean) ?? [],
+    tags: (raw.product_tags as Array<{ tags: Tag }> | null)?.map((pt) => pt.tags).filter(Boolean) ?? [],
     variants: raw.product_variants ?? [],
     category: (Array.isArray(raw.category) ? raw.category[0] : raw.category) ?? null,
   }
@@ -40,7 +41,7 @@ export default async function ProductPage({ params }: PageProps) {
           className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-[#0D0D0D] transition-colors mb-8"
         >
           <ChevronLeft size={12} />
-          Voltar à loja
+          {t.product.backToShop}
         </Link>
 
         <ProductInteractive product={product} />

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
+import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Product, ProductVariant } from '@/types'
@@ -15,6 +16,7 @@ interface ProductInteractiveProps {
 }
 
 export function ProductInteractive({ product }: ProductInteractiveProps) {
+  const { t } = useT()
   const variantImages = (product.variants ?? [])
     .map((v) => v.image)
     .filter((img): img is string => !!img)
@@ -81,13 +83,13 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           }
         : undefined,
     })
-    toast.success('Adicionado ao cesto')
+    toast.success(t.product.addedToCart)
   }
 
   function toggleWishlist() {
     if (wished) {
       removeWish(product.id)
-      toast('Removido dos favoritos')
+      toast(t.product.removedFromWishlist)
     } else {
       addToWish({
         product_id: product.id,
@@ -96,7 +98,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
         image: fallback ?? '',
         slug: product.slug,
       })
-      toast.success('Guardado nos favoritos')
+      toast.success(t.product.savedToWishlist)
     }
   }
 
@@ -127,7 +129,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <span className="text-[#A89880] text-xs tracking-widest uppercase">Sem imagem</span>
+                <span className="text-[#A89880] text-xs tracking-widest uppercase">{t.product.noImage}</span>
               </div>
             )}
           </div>
@@ -239,11 +241,11 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
             >
               <ShoppingBag size={14} className="mr-2" />
-              Adicionar ao Cesto
+              {t.product.addToCart}
             </Button>
             <button
               onClick={toggleWishlist}
-              aria-label={wished ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
+              aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
               className="w-12 h-12 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
             >
               <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
@@ -251,8 +253,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           </div>
 
           <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed">
-            Cada peça é única — feita de tecidos reutilizados. Pequenas variações na cor e textura
-            fazem parte do encanto.
+            {t.product.craftNote}
           </p>
         </div>
       </div>
@@ -261,7 +262,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
       {product.images.length > 0 && (
         <div>
           <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">
-            Mais fotos do produto
+            {t.product.morePhotos}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {product.images.map((img, i) => (

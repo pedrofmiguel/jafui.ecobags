@@ -2,6 +2,7 @@
 
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useCartStore } from '@/lib/stores/cart'
+import { useT } from '@/components/i18n/I18nProvider'
 import { Button } from '@/components/ui/button'
 import { Heart, ShoppingBag, X } from 'lucide-react'
 import Image from 'next/image'
@@ -11,6 +12,7 @@ import { toast } from 'sonner'
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
   const { addItem } = useCartStore()
+  const { t } = useT()
 
   function moveToCart(item: (typeof items)[number]) {
     addItem({
@@ -22,7 +24,7 @@ export default function WishlistPage() {
       quantity: 1,
     })
     removeItem(item.product_id)
-    toast.success('Movido para o cesto')
+    toast.success(t.wishlist.movedToCart)
   }
 
   if (items.length === 0) {
@@ -30,11 +32,11 @@ export default function WishlistPage() {
       <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <Heart size={32} className="mx-auto text-[#A89880] mb-4" />
-          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">Favoritos</h1>
-          <p className="text-sm text-[#8C7D67] mb-8">Ainda não guardaste nada.</p>
+          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">{t.wishlist.title}</h1>
+          <p className="text-sm text-[#8C7D67] mb-8">{t.wishlist.empty}</p>
           <Link href="/">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              Explorar Sacos
+              {t.wishlist.explore}
             </Button>
           </Link>
         </div>
@@ -89,7 +91,7 @@ export default function WishlistPage() {
                 className="w-full flex items-center justify-center gap-1.5 border border-[#A89880] hover:border-ink text-ink text-[10px] tracking-widest uppercase py-2 transition-colors"
               >
                 <ShoppingBag size={12} />
-                Adicionar ao Cesto
+                {t.wishlist.addToCart}
               </button>
             </div>
           </div>

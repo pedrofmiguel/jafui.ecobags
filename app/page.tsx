@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { ProductGrid } from '@/components/products/ProductGrid'
+import { getT } from '@/lib/i18n/server'
 import type { Product, Tag } from '@/types'
 
 export const revalidate = 60
@@ -8,6 +9,7 @@ export const revalidate = 60
 
 export default async function HomePage() {
   const supabase = await createClient()
+  const t = await getT()
 
   const [{ data: rawProducts }, { data: tags }] = await Promise.all([
     supabase
@@ -35,7 +37,7 @@ export default async function HomePage() {
           className="text-[10px] tracking-[0.55em] uppercase text-[#D4C4A8]/50 mb-10 select-none"
           style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.05s both' }}
         >
-          Porto · Artesanal · Upcycling
+          {t.home.eyebrow}
         </p>
 
         {/* Brand mark — logo */}
@@ -58,7 +60,7 @@ export default async function HomePage() {
           className="mt-12 text-sm tracking-[0.18em] text-[#D4C4A8]/60 text-center max-w-xs leading-relaxed select-none"
           style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s both' }}
         >
-          Malas feitas de tecidos com história.<br />Cada peça é única e irrepetível.
+          {t.home.tagline}<br />{t.home.taglineSecond}
         </p>
       </section>
 

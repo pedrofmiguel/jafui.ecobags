@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
 import { createClient } from '@/lib/supabase/client'
 import { estimateShipping, toWeighedItems, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import { useT } from '@/components/i18n/I18nProvider'
+import { interpolate } from '@/lib/i18n/dictionaries'
 import type { ShippingRate } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,10 +20,16 @@ type ShippingMethod = 'mail' | 'pickup'
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
+  const { t } = useT()
   const [submitted, setSubmitted] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
+
+  const [couponInput, setCouponInput] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null)
+  const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [couponLoading, setCouponLoading] = useState(false)
 
   const [rates, setRates] = useState<ShippingRate[]>([])
   const [packagingWeight, setPackagingWeight] = useState(DEFAULT_PACKAGING_WEIGHT_G)
@@ -68,13 +76,46 @@ export default function CheckoutPage() {
 
   // Pickup is always free; mail uses the weight estimate (admin confirms on approval).
   const shippingFee = shippingMethod === 'pickup' ? 0 : estimate.price
-  const grandTotal = totalPrice() + (shippingFee ?? 0)
+  const discount = appliedCoupon?.discount ?? 0
+  const grandTotal = Math.max(0, totalPrice() - discount) + (shippingFee ?? 0)
+
+  async function applyCoupon() {
+    const code = couponInput.trim()
+    if (!code) return
+
+    setCouponLoading(true)
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal: totalPrice() }),
+      })
+      const json = await res.json()
+
+      if (json.valid) {
+        setAppliedCoupon({ code: code.toUpperCase(), discount: json.discount })
+        setCouponMsg({ ok: true, text: json.message })
+      } else {
+        setAppliedCoupon(null)
+        setCouponMsg({ ok: false, text: json.message })
+      }
+    } catch {
+      setCouponMsg({ ok: false, text: t.checkout.couponError })
+    }
+    setCouponLoading(false)
+  }
+
+  function removeCoupon() {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponMsg(null)
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     if (!shippingMethod) {
-      toast.error('Seleciona um método de envio.')
+      toast.error(t.checkout.selectShipping)
       return
     }
 
@@ -109,13 +150,18 @@ export default function CheckoutPage() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, items: orderItems, shippingMethod }),
+        body: JSON.stringify({
+          customer,
+          items: orderItems,
+          shippingMethod,
+          couponCode: appliedCoupon?.code,
+        }),
       })
 
       const json = await res.json()
 
       if (!res.ok) {
-        toast.error(json.error ?? 'Algo correu mal. Tenta novamente.')
+        toast.error(json.error ?? t.checkout.genericError)
         setLoading(false)
         return
       }
@@ -124,7 +170,7 @@ export default function CheckoutPage() {
       setOrderId(json.orderId)
       setSubmitted(true)
     } catch {
-      toast.error('Erro de ligação. Tenta novamente.')
+      toast.error(t.checkout.connectionError)
       setLoading(false)
     }
   }
@@ -133,11 +179,11 @@ export default function CheckoutPage() {
     return (
       <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-6">Checkout</h1>
-          <p className="text-sm text-[#8C7D67] mb-8">O teu cesto está vazio.</p>
+          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-6">{t.checkout.emptyTitle}</h1>
+          <p className="text-sm text-[#8C7D67] mb-8">{t.checkout.emptyBody}</p>
           <Link href="/">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              Comprar Agora
+              {t.checkout.shopNow}
             </Button>
           </Link>
         </div>
@@ -149,22 +195,22 @@ export default function CheckoutPage() {
     return (
       <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">Obrigado</p>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.checkout.thanks}</p>
           <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">
-            Pedido Recebido
+            {t.checkout.received}
           </h1>
           {orderId && (
             <p className="text-[11px] tracking-widest uppercase text-[#A89880] mb-4">
-              Referência #{orderId.slice(0, 8).toUpperCase()}
+              {t.checkout.reference} #{orderId.slice(0, 8).toUpperCase()}
             </p>
           )}
           <p className="text-sm text-[#8C7D67] leading-relaxed mb-8">
-            Recebemos o teu pedido e iremos analisá-lo em breve.<br />
-            Receberás um email de confirmação com os próximos passos.
+            {t.checkout.receivedBody}<br />
+            {t.checkout.receivedBodySecond}
           </p>
           <Link href="/">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              Continuar a Comprar
+              {t.checkout.keepShopping}
             </Button>
           </Link>
         </div>
@@ -177,9 +223,9 @@ export default function CheckoutPage() {
       <div className="max-w-5xl mx-auto px-4 py-16">
 
         <div className="mb-10">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Quase lá</p>
-          <h1 className="text-3xl font-black tracking-[0.12em] uppercase text-[#0D0D0D]">Checkout</h1>
-          <p className="text-sm text-[#8C7D67] mt-2">Preenche os teus dados para finalizar o pedido.</p>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">{t.checkout.eyebrow}</p>
+          <h1 className="text-3xl font-black tracking-[0.12em] uppercase text-[#0D0D0D]">{t.checkout.title}</h1>
+          <p className="text-sm text-[#8C7D67] mt-2">{t.checkout.subtitle}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-12">
@@ -189,24 +235,24 @@ export default function CheckoutPage() {
 
             {/* Contact */}
             <div>
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">Dados de Contacto</p>
+              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.contactDetails}</p>
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Nome *</Label>
+                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.firstName} *</Label>
                     <Input name="firstName" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Apelido *</Label>
+                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.lastName} *</Label>
                     <Input name="lastName" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Email *</Label>
+                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.email} *</Label>
                   <Input name="email" required type="email" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Telefone <span className="normal-case tracking-normal">(opcional)</span></Label>
+                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.phone} <span className="normal-case tracking-normal">{t.checkout.optional}</span></Label>
                   <Input name="phone" type="tel" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                 </div>
               </div>
@@ -216,20 +262,23 @@ export default function CheckoutPage() {
 
             {/* Shipping method */}
             <div>
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">Método de Envio *</p>
+              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.shippingMethod} *</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {([
                   {
                     value: 'mail' as const,
-                    label: 'Envio por Correio',
-                    desc: 'Enviamos para a tua morada',
-                    price: estimate.price != null ? `€${estimate.price.toFixed(2)}` : 'A calcular',
+                    label: t.checkout.mailLabel,
+                    desc: t.checkout.mailDesc,
+                    price:
+                      estimate.price != null
+                        ? `€${estimate.price.toFixed(2)}`
+                        : t.checkout.toBeCalculated,
                   },
                   {
                     value: 'pickup' as const,
-                    label: 'Entrega em Mãos',
-                    desc: 'Mercados e feiras — Zona Porto',
-                    price: 'Grátis',
+                    label: t.checkout.pickupLabel,
+                    desc: t.checkout.pickupDesc,
+                    price: t.checkout.free,
                   },
                 ] as const).map(({ value, label, desc, price }) => (
                   <button
@@ -262,11 +311,14 @@ export default function CheckoutPage() {
                 <div className="mt-3 p-4 bg-[#EDE5D8] border border-[#D4C4A8]">
                   {estimate.overweight ? (
                     <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                      <strong>Envio a calcular:</strong> A tua encomenda excede o peso das tarifas automáticas. Iremos calcular o custo exacto e enviar-te por email antes do pagamento.
+                      <strong>{t.checkout.overweightTitle}</strong> {t.checkout.overweightNote}
                     </p>
                   ) : (
                     <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                      <strong>Estimativa de envio:</strong> Calculada com base no peso total ({formatWeight(estimate.weightG)}, embalagem incluída). O valor final é confirmado por nós antes do pagamento.
+                      <strong>{t.checkout.estimateTitle}</strong>{' '}
+                      {interpolate(t.checkout.estimateNote, {
+                        weight: formatWeight(estimate.weightG),
+                      })}
                     </p>
                   )}
                 </div>
@@ -276,7 +328,7 @@ export default function CheckoutPage() {
               {shippingMethod === 'pickup' && (
                 <div className="mt-3 p-4 bg-[#EDE5D8] border border-[#D4C4A8]">
                   <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                    <strong>Como funciona:</strong> Após confirmarmos o teu pedido, iremos contactar-te para combinar o local e data de entrega num mercado ou feira na zona do Porto.
+                    <strong>{t.checkout.pickupNoteTitle}</strong> {t.checkout.pickupNote}
                   </p>
                 </div>
               )}
@@ -287,19 +339,19 @@ export default function CheckoutPage() {
               <>
                 <Separator className="bg-[#D4C4A8]" />
                 <div>
-                  <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">Morada de Entrega</p>
+                  <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.address}</p>
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Morada *</Label>
+                      <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.addressLine} *</Label>
                       <Input name="address" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Cidade *</Label>
+                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.city} *</Label>
                         <Input name="city" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Código Postal *</Label>
+                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.postalCode} *</Label>
                         <Input name="postal_code" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
                       </div>
                     </div>
@@ -312,17 +364,17 @@ export default function CheckoutPage() {
 
             {/* Notes */}
             <div className="space-y-1.5">
-              <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">Notas <span className="normal-case tracking-normal">(opcional)</span></Label>
-              <Textarea name="notes" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm resize-none" rows={3} placeholder="Alguma indicação especial sobre a encomenda?" />
+              <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.notes} <span className="normal-case tracking-normal">{t.checkout.optional}</span></Label>
+              <Textarea name="notes" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm resize-none" rows={3} placeholder={t.checkout.notesPlaceholder} />
             </div>
 
             {/* Payment notice — prominent callout */}
             <div className="bg-[#0D0D0D] p-5 flex gap-4">
               <div className="w-px bg-[#D4C4A8] flex-shrink-0" />
               <div>
-                <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8] mb-2">Sobre o pagamento</p>
+                <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8] mb-2">{t.checkout.paymentTitle}</p>
                 <p className="text-sm text-[#F0E8D8] leading-relaxed">
-                  O pagamento é tratado após analisarmos e aprovarmos o teu pedido. Receberás um email com todos os detalhes de pagamento.
+                  {t.checkout.paymentNote}
                 </p>
               </div>
             </div>
@@ -332,14 +384,14 @@ export default function CheckoutPage() {
               disabled={loading || !shippingMethod}
               className="w-full bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] disabled:opacity-40 tracking-widest uppercase text-xs font-bold rounded-none h-12"
             >
-              {loading ? 'A enviar pedido...' : 'Fazer Pedido'}
+              {loading ? t.checkout.submitting : t.checkout.submit}
             </Button>
           </form>
 
           {/* ── Order summary ── */}
           <div className="h-fit">
             <div className="bg-[#EDE5D8] p-6 border border-[#D4C4A8]">
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-5">Resumo do Pedido</p>
+              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-5">{t.checkout.orderSummary}</p>
               <div className="space-y-4">
                 {items.map((item) => {
                   const key = item.variant?.id ?? item.product_id
@@ -363,31 +415,87 @@ export default function CheckoutPage() {
                 })}
               </div>
               <Separator className="my-5 bg-[#D4C4A8]" />
+
+              {/* Coupon */}
+              <div className="mb-5">
+                <p className="text-[10px] tracking-[0.3em] uppercase text-[#8C7D67] mb-2">{t.checkout.coupon}</p>
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between gap-2 bg-white border border-[#A89880] px-3 py-2">
+                    <span className="text-xs font-bold tracking-widest uppercase text-[#0D0D0D] truncate">
+                      {appliedCoupon.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-red-600 transition-colors flex-shrink-0"
+                    >
+                      {t.checkout.couponRemove}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          applyCoupon()
+                        }
+                      }}
+                      placeholder={t.checkout.couponPlaceholder}
+                      className="flex-1 min-w-0 bg-white border border-[#D4C4A8] focus:border-[#0D0D0D] focus:outline-none text-[#0D0D0D] text-sm px-3 h-10 uppercase tracking-wider"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="bg-[#0D0D0D] text-[#F0E8D8] text-[10px] tracking-widest uppercase px-4 h-10 hover:bg-[#8C7D67] transition-colors disabled:opacity-40 flex-shrink-0"
+                    >
+                      {couponLoading ? '...' : t.checkout.couponApply}
+                    </button>
+                  </div>
+                )}
+                {couponMsg && (
+                  <p className={`text-[11px] mt-1.5 leading-snug ${couponMsg.ok ? 'text-green-700' : 'text-red-600'}`}>
+                    {couponMsg.text}
+                  </p>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <div className="flex justify-between items-baseline">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Subtotal</span>
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.subtotal}</span>
                   <span className="text-sm text-[#0D0D0D]">€{totalPrice().toFixed(2)}</span>
                 </div>
+                {discount > 0 && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-xs tracking-widest uppercase text-green-700">{t.checkout.discount}</span>
+                    <span className="text-sm text-green-700">−€{discount.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between items-baseline">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Envio</span>
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.shipping}</span>
                   <span className="text-sm text-[#0D0D0D]">
                     {shippingMethod === null
                       ? '—'
                       : shippingFee === 0
-                      ? 'Grátis'
+                      ? t.checkout.free
                       : shippingFee == null
-                      ? 'A calcular'
+                      ? t.checkout.toBeCalculated
                       : `€${shippingFee.toFixed(2)}`}
                   </span>
                 </div>
                 <Separator className="bg-[#D4C4A8]" />
                 <div className="flex justify-between items-baseline pt-1">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">Total</span>
+                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.total}</span>
                   <div className="text-right">
                     <span className="text-xl font-black text-[#0D0D0D]">€{grandTotal.toFixed(2)}</span>
                     {shippingMethod === 'mail' && (
                       <p className="text-[10px] text-[#8C7D67] mt-0.5">
-                        {estimate.overweight ? '+ envio a calcular' : 'envio estimado'}
+                        {estimate.overweight
+                          ? t.checkout.shippingPending
+                          : t.checkout.shippingEstimated}
                       </p>
                     )}
                   </div>

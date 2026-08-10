@@ -178,9 +178,24 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             </div>
           ))}
         </div>
-        <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between items-baseline">
-          <span className="text-sm text-gray-400 tracking-wide">Total</span>
-          <span className="text-xl font-bold text-[#0D0D0D]">€{Number(order.total).toFixed(2)}</span>
+        <div className="mt-4 pt-4 border-t border-gray-100 space-y-1.5">
+          {Number(order.discount_amount) > 0 && (
+            <div className="flex justify-between items-baseline">
+              <span className="text-sm text-gray-400 tracking-wide">
+                Desconto
+                {order.coupon_code && (
+                  <span className="ml-1.5 font-mono text-xs text-[#5C4030]">{order.coupon_code}</span>
+                )}
+              </span>
+              <span className="text-sm text-green-700">
+                −€{Number(order.discount_amount).toFixed(2)}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between items-baseline">
+            <span className="text-sm text-gray-400 tracking-wide">Total</span>
+            <span className="text-xl font-bold text-[#0D0D0D]">€{Number(order.total).toFixed(2)}</span>
+          </div>
         </div>
       </div>
     </div>
