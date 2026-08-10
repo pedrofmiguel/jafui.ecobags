@@ -6,7 +6,7 @@ import { PauseWatcher } from '@/components/layout/PauseWatcher'
 import { Toaster } from '@/components/ui/sonner'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 import { I18nProvider } from '@/components/i18n/I18nProvider'
-import { getLocale } from '@/lib/i18n/server'
+import { getLocale, getT } from '@/lib/i18n/server'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -38,12 +38,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getLocale()
+  const [locale, dictionary] = await Promise.all([getLocale(), getT()])
 
   return (
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body className="min-h-screen flex flex-col bg-[#0D0D0D] text-[#F0E8D8]">
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} dictionary={dictionary}>
           <ConditionalShell>{children}</ConditionalShell>
           <Toaster />
           <CookieBanner />

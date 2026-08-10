@@ -20,13 +20,19 @@ const I18nContext = createContext<I18nValue>({
 
 export function I18nProvider({
   locale,
+  dictionary,
   children,
 }: {
   locale: Locale
+  /**
+   * Resolved on the server so client components get the same strings —
+   * including any Portuguese copy the client edited in the backoffice.
+   */
+  dictionary: Dictionary
   children: React.ReactNode
 }) {
   return (
-    <I18nContext.Provider value={{ locale, t: getDictionary(locale) }}>
+    <I18nContext.Provider value={{ locale, t: dictionary }}>
       {children}
     </I18nContext.Provider>
   )
