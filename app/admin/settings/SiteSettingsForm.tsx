@@ -81,17 +81,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [sentSubject, setSentSubject] = useState(settings?.email_sent_subject ?? 'A tua encomenda seguiu viagem — Jafui Ecobags')
   const [sentBody, setSentBody] = useState(settings?.email_sent_body ?? 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.')
 
-  const [hiwIntro, setHiwIntro] = useState(settings?.hiw_intro ?? 'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.')
-  const [hiwStep1Title, setHiwStep1Title] = useState(settings?.hiw_step1_title ?? 'Escolhe a tua peça')
-  const [hiwStep1Body, setHiwStep1Body] = useState(settings?.hiw_step1_body ?? 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.')
-  const [hiwStep2Title, setHiwStep2Title] = useState(settings?.hiw_step2_title ?? 'Estado Pendente')
-  const [hiwStep2Body, setHiwStep2Body] = useState(settings?.hiw_step2_body ?? 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.')
-  const [hiwStep3Title, setHiwStep3Title] = useState(settings?.hiw_step3_title ?? 'Validação Manual')
-  const [hiwStep3Body, setHiwStep3Body] = useState(settings?.hiw_step3_body ?? 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.')
-  const [hiwStep4Title, setHiwStep4Title] = useState(settings?.hiw_step4_title ?? 'Confirmação')
-  const [hiwStep4Body, setHiwStep4Body] = useState(settings?.hiw_step4_body ?? 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.')
-  const [hiwClosing, setHiwClosing] = useState(settings?.hiw_closing ?? 'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!')
-
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
     setMessage(preset.message)
@@ -116,16 +105,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         email_declined_body: declinedBody,
         email_sent_subject: sentSubject,
         email_sent_body: sentBody,
-        hiw_intro: hiwIntro,
-        hiw_step1_title: hiwStep1Title,
-        hiw_step1_body: hiwStep1Body,
-        hiw_step2_title: hiwStep2Title,
-        hiw_step2_body: hiwStep2Body,
-        hiw_step3_title: hiwStep3Title,
-        hiw_step3_body: hiwStep3Body,
-        hiw_step4_title: hiwStep4Title,
-        hiw_step4_body: hiwStep4Body,
-        hiw_closing: hiwClosing,
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1)
@@ -327,41 +306,18 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
       <Separator className="bg-gray-100" />
 
-      {/* Como Funciona */}
-      <div className="space-y-6">
-        <div>
-          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Como Funciona</p>
-          <p className="text-xs text-gray-400">Texto da página pública explicando o processo de compra.</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Introdução</Label>
-          <Textarea value={hiwIntro} onChange={(e) => setHiwIntro(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
-        </div>
-
-        {[
-          { num: '01', title: hiwStep1Title, onTitle: setHiwStep1Title, body: hiwStep1Body, onBody: setHiwStep1Body },
-          { num: '02', title: hiwStep2Title, onTitle: setHiwStep2Title, body: hiwStep2Body, onBody: setHiwStep2Body },
-          { num: '03', title: hiwStep3Title, onTitle: setHiwStep3Title, body: hiwStep3Body, onBody: setHiwStep3Body },
-          { num: '04', title: hiwStep4Title, onTitle: setHiwStep4Title, body: hiwStep4Body, onBody: setHiwStep4Body },
-        ].map((step) => (
-          <div key={step.num} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">Passo {step.num}</p>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Título</Label>
-              <Input value={step.title} onChange={(e) => step.onTitle(e.target.value)} className={`${inputClass} h-9`} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Descrição</Label>
-              <Textarea value={step.body} onChange={(e) => step.onBody(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
-            </div>
-          </div>
-        ))}
-
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Nota de fecho</Label>
-          <Textarea value={hiwClosing} onChange={(e) => setHiwClosing(e.target.value)} rows={2} className={`${inputClass} resize-none`} />
-        </div>
+      {/* Como Funciona moved to Textos do Site — kept as a pointer so nobody
+          goes looking for it here. */}
+      <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm">
+        <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Textos das páginas</p>
+        <p className="text-xs text-gray-400 leading-relaxed">
+          Os textos da página &ldquo;Como Funciona&rdquo;, da página inicial, do
+          &ldquo;Sobre&rdquo; e do rodapé passaram para a secção{' '}
+          <a href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
+            Textos
+          </a>{' '}
+          no menu lateral.
+        </p>
       </div>
 
       <Button
