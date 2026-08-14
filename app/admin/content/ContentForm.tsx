@@ -18,9 +18,7 @@ import {
 } from '@/lib/copy'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 
-const inputClass =
-  'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
+import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 interface ResolvedHowItWorks {
   eyebrow: string
@@ -49,12 +47,12 @@ function Section({
   return (
     <section id={id} className="scroll-mt-6">
       <div className="flex items-baseline gap-3 mb-1">
-        <span className="text-[11px] text-gray-300 tabular-nums">
+        <span className="text-xs text-gray-500 tabular-nums">
           {String(number).padStart(2, '0')}
         </span>
         <h2 className="text-base font-semibold text-[#0D0D0D]">{title}</h2>
       </div>
-      <p className="text-xs text-gray-400 mb-5 ml-7">{where}</p>
+      <p className="text-[13px] text-gray-600 mb-5 ml-7">{where}</p>
       <div className="ml-0 sm:ml-7 space-y-5">{children}</div>
     </section>
   )
@@ -95,9 +93,9 @@ function Field({
           className={`${inputClass} h-10`}
         />
       )}
-      {help && <p className="text-[10px] text-gray-300">{help}</p>}
+      {help && <p className="text-xs text-gray-500">{help}</p>}
       {original && (
-        <p className="text-[11px] text-gray-400 leading-snug whitespace-pre-line">
+        <p className="text-[13px] text-gray-600 leading-snug whitespace-pre-line">
           Original: {original}
         </p>
       )}
@@ -210,7 +208,7 @@ export function ContentForm({
           <a
             key={l.id}
             href={`#${l.id}`}
-            className="text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
+            className="text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
           >
             {l.label}
           </a>
@@ -249,10 +247,10 @@ export function ContentForm({
             return (
               <div key={slide.id} className="p-4 bg-white border border-gray-200 rounded-sm space-y-4">
                 <div>
-                  <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">
                     {slide.name}
                   </p>
-                  {slide.hint && <p className="text-[10px] text-gray-300 mt-0.5">{slide.hint}</p>}
+                  {slide.hint && <p className="text-xs text-gray-500 mt-0.5">{slide.hint}</p>}
                 </div>
 
                 {original.label != null && (
@@ -307,14 +305,14 @@ export function ContentForm({
           />
 
           <div className="space-y-3">
-            <p className="text-[10px] tracking-widest uppercase text-gray-500">
+            <p className="text-[13px] font-semibold text-gray-700">
               Passos ({hiw.steps.length})
             </p>
 
             {hiw.steps.map((step, i) => (
               <div key={i} className="p-4 bg-white border border-gray-200 rounded-sm space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">
                     Passo {String(i + 1).padStart(2, '0')}
                   </p>
                   <div className="flex items-center gap-1">
@@ -323,7 +321,7 @@ export function ContentForm({
                       onClick={() => moveStep(i, -1)}
                       disabled={i === 0}
                       aria-label="Mover para cima"
-                      className="text-gray-300 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-1"
+                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-500 transition-colors p-1"
                     >
                       <ChevronUp size={14} />
                     </button>
@@ -332,7 +330,7 @@ export function ContentForm({
                       onClick={() => moveStep(i, 1)}
                       disabled={i === hiw.steps.length - 1}
                       aria-label="Mover para baixo"
-                      className="text-gray-300 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-1"
+                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-500 transition-colors p-1"
                     >
                       <ChevronDown size={14} />
                     </button>
@@ -340,7 +338,7 @@ export function ContentForm({
                       type="button"
                       onClick={() => removeStep(i)}
                       aria-label={`Eliminar passo ${i + 1}`}
-                      className="text-gray-300 hover:text-red-500 transition-colors p-1 ml-1"
+                      className="text-gray-500 hover:text-red-500 transition-colors p-1 ml-1"
                     >
                       <X size={14} />
                     </button>
@@ -370,7 +368,7 @@ export function ContentForm({
             <button
               type="button"
               onClick={addStep}
-              className="flex items-center gap-2 px-4 h-9 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase hover:bg-[#5C4030] transition-colors rounded-sm"
+              className="flex items-center gap-2 px-4 h-9 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase hover:bg-[#5C4030] transition-colors rounded-sm"
             >
               <Plus size={12} /> Acrescentar Passo
             </button>
@@ -457,7 +455,7 @@ export function ContentForm({
         >
           {saving ? 'A guardar...' : 'Guardar Textos'}
         </Button>
-        <span className="ml-3 text-xs text-gray-400">
+        <span className="ml-3 text-[13px] text-gray-600">
           Guarda todas as secções de uma vez.
         </span>
       </div>

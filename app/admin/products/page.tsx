@@ -22,16 +22,16 @@ export default async function AdminProductsPage() {
       </div>
 
       {!products || products.length === 0 ? (
-        <p className="text-sm text-gray-400 py-8">Ainda sem produtos.</p>
+        <p className="text-sm text-gray-600 py-8">Ainda sem produtos.</p>
       ) : (
         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden overflow-x-auto">
           <table className="w-full text-sm min-w-[480px]">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Nome</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Preço</th>
-                <th className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Estado</th>
-                <th className="text-right px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium">Ações</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Nome</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Preço</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Estado</th>
+                <th className="text-right px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">

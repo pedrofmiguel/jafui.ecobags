@@ -103,7 +103,7 @@ export function OrderActions({
 
         <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-3">
           <div>
-            <p className="text-[10px] tracking-widest uppercase text-gray-500 font-medium mb-1">
+            <p className="text-[13px] font-semibold text-gray-700 font-medium mb-1">
               {isMail ? 'Prepara o envio' : 'Prepara a entrega'}
             </p>
             <p className="text-xs text-gray-500 leading-relaxed">
@@ -147,7 +147,7 @@ export function OrderActions({
         <button
           onClick={handleDecline}
           disabled={loading !== null}
-          className="text-xs tracking-widest uppercase border border-gray-200 text-gray-400 px-4 py-2.5 rounded-sm hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-40"
+          className="text-xs tracking-widest uppercase border border-gray-200 text-gray-600 px-4 py-2.5 rounded-sm hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-40"
         >
           {loading === 'decline' ? 'A cancelar...' : 'Cancelar Encomenda'}
         </button>
@@ -159,7 +159,7 @@ export function OrderActions({
     <div className="space-y-4">
       {isMail && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm space-y-2">
-          <p className="text-[10px] tracking-widest uppercase text-amber-700 font-medium">
+          <p className="text-[11px] font-semibold tracking-wide uppercase text-amber-700 font-medium">
             Envio por Correio — Custo de Envio
           </p>
           <p className="text-xs text-amber-600">
@@ -182,7 +182,7 @@ export function OrderActions({
               <button
                 type="button"
                 onClick={() => setShippingFee(suggestedFee.toFixed(2))}
-                className="text-[10px] tracking-widest uppercase text-amber-700 underline hover:text-amber-900"
+                className="text-[11px] font-semibold tracking-wide uppercase text-amber-700 underline hover:text-amber-900"
               >
                 Repor sugestão
               </button>

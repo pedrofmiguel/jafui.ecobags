@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
+import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 type SiteMode = 'active' | 'paused' | 'coming_soon'
 
@@ -53,9 +54,6 @@ const PRESETS = [
     message: 'A loja está de férias por uns dias. Voltamos em breve com peças novas e muita energia. Até já!',
   },
 ]
-
-const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
 const MODES: Array<{ value: SiteMode; label: string; desc: string }> = [
   { value: 'active', label: 'Loja aberta', desc: 'O site está visível e a aceitar encomendas.' },
@@ -124,7 +122,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className="space-y-3">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Estado do Site</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Só pode estar um estado ativo de cada vez. O backoffice fica sempre acessível.
           </p>
         </div>
@@ -176,7 +174,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
                 </div>
                 <p
                   className={`text-[11px] leading-snug ${
-                    active && m.value === 'coming_soon' ? 'text-[#D4C4A8]' : 'text-gray-400'
+                    active && m.value === 'coming_soon' ? 'text-[#D4C4A8]' : 'text-gray-600'
                   }`}
                 >
                   {m.desc}
@@ -188,7 +186,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         {mode === 'coming_soon' && (
           <div className="p-4 bg-[#0D0D0D] rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-[#D4C4A8]/60 mb-1.5">
+            <p className="text-[11px] font-semibold tracking-wide uppercase text-[#D4C4A8]/60 mb-1.5">
               O que os visitantes veem
             </p>
             <p className="text-xs text-[#F0E8D8] leading-relaxed">
@@ -206,7 +204,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className={`space-y-5 transition-opacity ${mode === 'paused' ? '' : 'opacity-50'}`}>
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Mensagem de pausa</p>
-          <p className="text-xs text-gray-400">É o que os visitantes veem quando o site está pausado.</p>
+          <p className="text-[13px] text-gray-600">É o que os visitantes veem quando o site está pausado.</p>
         </div>
 
         <div className="space-y-1.5">
@@ -217,7 +215,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-gray-200 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors rounded-sm"
+                className="px-3 py-1.5 text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors rounded-sm"
               >
                 {p.label}
               </button>
@@ -232,7 +230,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         <div className="space-y-1.5">
           <Label className={labelClass}>
-            Mensagem <span className="normal-case text-gray-400">(opcional)</span>
+            Mensagem <span className="normal-case text-gray-600">(opcional)</span>
           </Label>
           <Textarea
             value={message}
@@ -244,7 +242,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         {(title || message) && (
           <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-1.5">
-            <p className="text-[9px] tracking-widest uppercase text-gray-400">Pré-visualização</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Pré-visualização</p>
             <p className="text-sm font-semibold text-[#0D0D0D] uppercase tracking-wide">{title}</p>
             {message && <p className="text-xs text-gray-500 leading-relaxed">{message}</p>}
           </div>
@@ -257,7 +255,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className="space-y-6">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Templates de Email</p>
-          <p className="text-xs text-gray-400">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
+          <p className="text-[13px] text-gray-600">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
         </div>
 
         {[
@@ -291,7 +289,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
           },
         ].map((t) => (
           <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">{t.label}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">{t.label}</p>
             <div className="space-y-1.5">
               <Label className={labelClass}>Assunto</Label>
               <Input value={t.subject} onChange={(e) => t.onSubject(e.target.value)} className={`${inputClass} h-9`} />
@@ -310,7 +308,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
           goes looking for it here. */}
       <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm">
         <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Textos das páginas</p>
-        <p className="text-xs text-gray-400 leading-relaxed">
+        <p className="text-[13px] text-gray-600 leading-relaxed">
           Os textos da página &ldquo;Como Funciona&rdquo;, da página inicial, do
           &ldquo;Sobre&rdquo; e do rodapé passaram para a secção{' '}
           <a href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">

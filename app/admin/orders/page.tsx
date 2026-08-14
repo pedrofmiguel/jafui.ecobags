@@ -72,7 +72,7 @@ export default async function AdminOrdersPage({
         {awaitingDispatch > 0 && activeTab !== 'paid' && (
           <Link
             href="/admin/orders?status=paid"
-            className="text-[10px] tracking-widest uppercase bg-green-50 border border-green-200 text-green-800 px-3 py-1.5 rounded-sm hover:border-green-400 transition-colors"
+            className="text-[11px] font-semibold tracking-wide uppercase bg-green-50 border border-green-200 text-green-800 px-3 py-1.5 rounded-sm hover:border-green-400 transition-colors"
           >
             {awaitingDispatch} por enviar →
           </Link>
@@ -88,13 +88,13 @@ export default async function AdminOrdersPage({
             className={`px-4 py-2.5 text-xs tracking-widest uppercase transition-colors border-b-2 -mb-px whitespace-nowrap ${
               activeTab === tab.value
                 ? 'border-[#0D0D0D] text-[#0D0D0D] font-medium'
-                : 'border-transparent text-gray-400 hover:text-[#0D0D0D]'
+                : 'border-transparent text-gray-600 hover:text-[#0D0D0D]'
             }`}
           >
             {tab.label}
             {tab.count > 0 && (
               <span
-                className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-sm ${
+                className={`ml-1.5 text-[11px] px-1.5 py-0.5 rounded-sm ${
                   tab.value === 'pending_approval'
                     ? 'bg-amber-100 text-amber-700'
                     : tab.value === 'paid'
@@ -110,7 +110,7 @@ export default async function AdminOrdersPage({
       </div>
 
       {orders.length === 0 ? (
-        <p className="text-sm text-gray-400 py-8">Nenhuma encomenda encontrada.</p>
+        <p className="text-sm text-gray-600 py-8">Nenhuma encomenda encontrada.</p>
       ) : (
         <>
           {/* ── Mobile: cards ── */}
@@ -126,10 +126,10 @@ export default async function AdminOrdersPage({
                     <p className="font-mono text-xs text-[#0D0D0D] font-medium">
                       #{order.id.slice(0, 8).toUpperCase()}
                     </p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">{formatDate(order.created_at)}</p>
+                    <p className="text-[13px] text-gray-600 mt-0.5">{formatDate(order.created_at)}</p>
                   </div>
                   <span
-                    className={`text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium flex-shrink-0 ${
+                    className={`text-[11px] font-semibold tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium flex-shrink-0 ${
                       STATUS_COLORS[order.status]
                     }`}
                   >
@@ -138,14 +138,14 @@ export default async function AdminOrdersPage({
                 </div>
 
                 <p className="text-sm text-[#0D0D0D] font-medium truncate">{order.customer_name}</p>
-                <p className="text-xs text-gray-400 truncate">{order.customer_email}</p>
+                <p className="text-[13px] text-gray-600 truncate">{order.customer_email}</p>
 
                 <div className="flex items-end justify-between gap-3 mt-3 pt-3 border-t border-gray-100">
                   <div>
-                    <p className="text-[10px] tracking-widest uppercase text-gray-400">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
                       {order.items.length} {order.items.length === 1 ? 'artigo' : 'artigos'}
                     </p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
+                    <p className="text-[13px] text-gray-600 mt-0.5">
                       {shippingMethodLabel(order.shipping_method)}
                     </p>
                   </div>
@@ -154,7 +154,7 @@ export default async function AdminOrdersPage({
                   </p>
                 </div>
 
-                <span className="mt-3 block text-center text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 py-2 rounded-sm">
+                <span className="mt-3 block text-center text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-500 py-2 rounded-sm">
                   Ver detalhes →
                 </span>
               </Link>
@@ -170,7 +170,7 @@ export default async function AdminOrdersPage({
                     (h) => (
                       <th
                         key={h}
-                        className="text-left px-4 py-3 text-[10px] tracking-widest uppercase text-gray-400 font-medium"
+                        className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium"
                       >
                         {h}
                       </th>
@@ -191,9 +191,9 @@ export default async function AdminOrdersPage({
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="text-[#0D0D0D] text-sm font-medium">{order.customer_name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{order.customer_email}</p>
+                      <p className="text-[13px] text-gray-600 mt-0.5">{order.customer_email}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-gray-400 text-xs whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-gray-600 text-xs whitespace-nowrap">
                       {formatDate(order.created_at)}
                     </td>
                     <td className="px-4 py-3.5 text-gray-500 text-xs">
@@ -207,7 +207,7 @@ export default async function AdminOrdersPage({
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium whitespace-nowrap ${
+                        className={`text-[11px] font-semibold tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium whitespace-nowrap ${
                           STATUS_COLORS[order.status]
                         }`}
                       >
@@ -217,7 +217,7 @@ export default async function AdminOrdersPage({
                     <td className="px-4 py-3.5 text-right">
                       <Link
                         href={`/admin/orders/${order.id}`}
-                        className="text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors whitespace-nowrap"
+                        className="text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors whitespace-nowrap"
                       >
                         Ver detalhes
                       </Link>

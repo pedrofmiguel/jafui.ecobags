@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
 import type { Product, Tag, ProductCategory } from '@/types'
+import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/adminStyles'
 
 interface ProductFormProps {
   product?: Product
@@ -27,9 +28,6 @@ interface VariantDraft {
   price_modifier: number
   image: string
 }
-
-const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
 
 /**
  * Collision-resistant storage path. Kept at module scope: Date.now() and
@@ -226,7 +224,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
               </option>
             ))}
           </select>
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Define o peso usado para calcular o custo de envio.
           </p>
         </div>
@@ -266,8 +264,8 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
             </div>
           ))}
           <label className="w-20 h-20 bg-gray-50 border border-dashed border-gray-300 rounded-sm flex flex-col items-center justify-center cursor-pointer hover:border-[#0D0D0D] transition-colors">
-            <Upload size={14} className="text-gray-400" />
-            <span className="text-[9px] text-gray-400 mt-1">{uploading ? '...' : 'Upload'}</span>
+            <Upload size={14} className="text-gray-600" />
+            <span className="text-[11px] text-gray-600 mt-1">{uploading ? '...' : 'Upload'}</span>
             <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
           </label>
         </div>
@@ -282,7 +280,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
               key={tag.id}
               type="button"
               onClick={() => toggleTag(tag.id)}
-              className={`px-3 py-1 text-[10px] tracking-widest uppercase border rounded-sm transition-colors ${
+              className={`px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors ${
                 selectedTags.includes(tag.id)
                   ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
                   : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
@@ -301,7 +299,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
             {/* Image thumbnail */}
             <label className="flex-shrink-0 cursor-pointer group relative">
-              <p className="text-[9px] tracking-widest uppercase text-gray-400 mb-1">Imagem</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagem</p>
               <div className={`w-14 h-16 overflow-hidden rounded-sm flex items-center justify-center transition-colors relative ${
                 v.image ? 'bg-gray-100' : 'bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D]'
               }`}>
@@ -315,8 +313,8 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
                   </>
                 ) : (
                   <div className="flex flex-col items-center gap-1">
-                    <Upload size={12} className="text-gray-300 group-hover:text-[#0D0D0D] transition-colors" />
-                    <span className="text-[8px] text-gray-300 group-hover:text-[#0D0D0D] transition-colors">Add</span>
+                    <Upload size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
+                    <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Add</span>
                   </div>
                 )}
               </div>
@@ -336,7 +334,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
             <div className="flex-1 space-y-2">
               <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Tipo</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Tipo</p>
                   <select
                     value={v.type}
                     onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
@@ -347,22 +345,22 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Grupo</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Grupo</p>
                   <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Nome</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Nome</p>
                   <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">Stock</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Stock</p>
                   <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[9px] tracking-widest uppercase text-gray-400">+€</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">+€</p>
                   <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
                 </div>
-                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-gray-300 hover:text-red-500 transition-colors">
+                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors">
                   <X size={14} />
                 </button>
               </div>
@@ -372,7 +370,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
         <button
           type="button"
           onClick={addVariant}
-          className="flex items-center gap-2 px-4 h-9 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase hover:bg-[#5C4030] transition-colors rounded-sm"
+          className="flex items-center gap-2 px-4 h-9 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase hover:bg-[#5C4030] transition-colors rounded-sm"
         >
           <Plus size={12} /> Adicionar Variante
         </button>

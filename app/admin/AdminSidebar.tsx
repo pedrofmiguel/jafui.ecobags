@@ -33,7 +33,7 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
               className={`flex items-center px-3 py-2.5 text-[11px] tracking-widest uppercase rounded-sm transition-colors ${
                 active
                   ? 'bg-white/10 text-white'
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
+                  : 'text-white/70 hover:text-white hover:bg-white/5'
               }`}
             >
               {item.label}
@@ -45,7 +45,7 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
         <form action="/api/admin/logout" method="POST">
           <button
             type="submit"
-            className="w-full flex items-center gap-2 px-3 py-2.5 text-[11px] tracking-widest uppercase text-white/50 hover:text-white hover:bg-white/5 rounded-sm transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2.5 text-[11px] tracking-widest uppercase text-white/70 hover:text-white hover:bg-white/5 rounded-sm transition-colors"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
@@ -91,13 +91,13 @@ export function AdminSidebar() {
         <div className={`border-b border-white/10 flex items-center justify-between ${collapsed ? 'px-2 py-5 flex-col gap-3' : 'px-5 py-5'}`}>
           {!collapsed && (
             <div>
-              <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
+              <p className="text-[11px] tracking-[0.4em] uppercase text-white/60">Admin</p>
               <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
             </div>
           )}
           <button
             onClick={() => setCollapsed((v) => !v)}
-            className="text-white/40 hover:text-white transition-colors flex-shrink-0"
+            className="text-white/60 hover:text-white transition-colors flex-shrink-0"
             aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
           >
             {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
@@ -109,7 +109,7 @@ export function AdminSidebar() {
       {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-50 h-12 bg-[#0D0D0D] border-b border-white/10 flex items-center justify-between px-4">
         <div className="leading-tight">
-          <p className="text-[9px] tracking-[0.3em] uppercase text-white/40">Admin</p>
+          <p className="text-[11px] tracking-[0.3em] uppercase text-white/60">Admin</p>
           <p className="text-xs tracking-widest uppercase text-white font-light">Jafui</p>
         </div>
         <button
@@ -130,7 +130,7 @@ export function AdminSidebar() {
           >
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[9px] tracking-[0.4em] uppercase text-white/40">Admin</p>
+                <p className="text-[11px] tracking-[0.4em] uppercase text-white/60">Admin</p>
                 <p className="text-sm tracking-widest uppercase text-white font-light mt-0.5">Jafui</p>
               </div>
               <button

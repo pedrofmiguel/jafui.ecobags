@@ -9,9 +9,7 @@ import { X, Plus } from 'lucide-react'
 import { formatDiscount, normalizeCode } from '@/lib/coupons'
 import type { Coupon, DiscountType } from '@/types'
 
-const inputClass =
-  'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
+import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 function isExpired(c: Coupon) {
   return c.expires_at != null && new Date(c.expires_at) < new Date()
@@ -180,7 +178,7 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
         <button
           type="submit"
           disabled={saving}
-          className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase rounded-sm hover:bg-[#5C4030] transition-colors disabled:opacity-40"
+          className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors disabled:opacity-40"
         >
           <Plus size={12} /> {saving ? 'A criar...' : 'Criar Cupão'}
         </button>
@@ -188,7 +186,7 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
 
       {/* List */}
       {coupons.length === 0 ? (
-        <p className="text-sm text-gray-400">Ainda não há cupões.</p>
+        <p className="text-sm text-gray-600">Ainda não há cupões.</p>
       ) : (
         <div className="flex flex-col gap-2">
           {coupons.map((c) => {
@@ -208,7 +206,7 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`font-mono text-sm font-bold tracking-wider ${
-                          usable ? 'text-[#0D0D0D]' : 'text-gray-400 line-through'
+                          usable ? 'text-[#0D0D0D]' : 'text-gray-600 line-through'
                         }`}
                       >
                         {c.code}
@@ -217,23 +215,23 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
                         {formatDiscount(c)}
                       </span>
                       {!c.is_active && (
-                        <span className="text-[9px] tracking-widest uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-sm">
+                        <span className="text-[11px] font-semibold tracking-wide uppercase bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-sm">
                           Inativo
                         </span>
                       )}
                       {expired && (
-                        <span className="text-[9px] tracking-widest uppercase bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded-sm">
+                        <span className="text-[11px] font-semibold tracking-wide uppercase bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded-sm">
                           Expirado
                         </span>
                       )}
                       {exhausted && (
-                        <span className="text-[9px] tracking-widest uppercase bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-sm">
+                        <span className="text-[11px] font-semibold tracking-wide uppercase bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-sm">
                           Esgotado
                         </span>
                       )}
                     </div>
 
-                    <p className="text-[11px] text-gray-400 mt-1.5">
+                    <p className="text-[13px] text-gray-600 mt-1.5">
                       {Number(c.min_order_total) > 0 && `Mínimo €${Number(c.min_order_total).toFixed(2)} · `}
                       Usado {c.used_count}
                       {c.max_uses != null ? ` de ${c.max_uses}` : ' vezes'}
@@ -245,14 +243,14 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={() => toggleActive(c)}
-                      className="text-[10px] tracking-widest uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
+                      className="text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
                     >
                       {c.is_active ? 'Desativar' : 'Ativar'}
                     </button>
                     <button
                       onClick={() => handleDelete(c)}
                       aria-label={`Eliminar ${c.code}`}
-                      className="text-gray-300 hover:text-red-500 transition-colors p-1"
+                      className="text-gray-500 hover:text-red-500 transition-colors p-1"
                     >
                       <X size={14} />
                     </button>

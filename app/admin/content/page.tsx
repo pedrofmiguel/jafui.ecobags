@@ -18,7 +18,7 @@ export default async function AdminContentPage() {
   return (
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-1">Textos do Site</h1>
-      <p className="text-sm text-gray-400 mb-8">
+      <p className="text-sm text-gray-600 mb-8">
         Aqui podes mudar os textos que aparecem no site. Cada secção corresponde a uma
         página.
       </p>

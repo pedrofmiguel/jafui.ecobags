@@ -71,11 +71,11 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
           <div key={tag.id} className="flex items-center justify-between bg-white border border-gray-200 rounded-sm px-4 py-2.5">
             <div>
               <p className="text-sm text-[#0D0D0D] font-medium">{tag.name}</p>
-              <p className="text-[10px] text-gray-400 font-mono">{tag.slug}</p>
+              <p className="text-[11px] text-gray-600 font-mono">{tag.slug}</p>
             </div>
             <button
               onClick={() => handleDelete(tag.id, tag.name)}
-              className="text-gray-300 hover:text-red-500 transition-colors"
+              className="text-gray-500 hover:text-red-500 transition-colors"
             >
               <X size={14} />
             </button>

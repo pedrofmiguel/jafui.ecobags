@@ -22,7 +22,7 @@ export default async function AdminStoresPage() {
       </div>
 
       {!stores || stores.length === 0 ? (
-        <p className="text-sm text-gray-400 py-8">Ainda sem localizações.</p>
+        <p className="text-sm text-gray-600 py-8">Ainda sem localizações.</p>
       ) : (
         <div className="space-y-2">
           {stores.map((s) => (
@@ -30,14 +30,14 @@ export default async function AdminStoresPage() {
               <div>
                 <p className="text-sm font-medium text-[#0D0D0D]">{s.name}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{s.address}</p>
-                <p className="text-[10px] text-gray-400 font-mono mt-0.5">
+                <p className="text-[11px] text-gray-600 font-mono mt-0.5">
                   {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
                 </p>
               </div>
               <div className="flex items-center gap-5">
                 <Link
                   href={`/admin/stores/${s.id}`}
-                  className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors"
+                  className="text-[11px] font-bold uppercase tracking-wide text-gray-600 hover:text-[#0D0D0D] transition-colors"
                 >
                   Editar
                 </Link>
