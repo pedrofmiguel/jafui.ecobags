@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { ProductGrid } from '@/components/products/ProductGrid'
+import { ListeningFigure } from '@/components/hero/ListeningFigure'
 import { getT } from '@/lib/i18n/server'
 import type { Product, Tag } from '@/types'
 
@@ -62,6 +63,14 @@ export default async function HomePage() {
         >
           {t.home.tagline}<br />{t.home.taglineSecond}
         </p>
+
+        {/* Line-art figure, nodding along */}
+        <div
+          className="mt-14 text-[#D4C4A8]/70"
+          style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.6s both' }}
+        >
+          <ListeningFigure className="w-[clamp(190px,42vw,300px)] h-auto" />
+        </div>
       </section>
 
 
