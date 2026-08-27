@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Mail } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { Turnstile, readTurnstileToken, resetTurnstile } from '@/components/ui/Turnstile'
 
 function InstagramIcon({ size = 15, className }: { size?: number; className?: string }) {
   return (
@@ -75,8 +76,9 @@ export default function ContactosPage() {
         name: data.get('name'),
         email: data.get('email'),
         message: data.get('message'),
-        _hp: data.get('_hp'),       // honeypot
-        _ts: mountedAt.current,     // timestamp
+        company: data.get('company'),            // honeypot
+        _ts: mountedAt.current,                  // timestamp
+        turnstileToken: readTurnstileToken(form),
       }),
     })
 
@@ -84,6 +86,8 @@ export default function ContactosPage() {
     setLoading(false)
 
     if (!res.ok) {
+      // Turnstile tokens are single-use — without this the retry always fails.
+      resetTurnstile()
       toast.error(json.error ?? t.contact.sendError)
       return
     }
@@ -119,15 +123,21 @@ export default function ContactosPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Honeypot — hidden from real users, bots fill it */}
-              <input
-                name="_hp"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
+              {/* Honeypot — positioned off-screen and hidden from assistive
+                  tech, so only automated fillers ever reach it */}
+              <div
                 aria-hidden="true"
-                className="absolute opacity-0 pointer-events-none w-0 h-0"
-              />
+                className="absolute left-[-9999px] h-px w-px overflow-hidden"
+              >
+                <label htmlFor="company">Company</label>
+                <input
+                  id="company"
+                  name="company"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -158,6 +168,8 @@ export default function ContactosPage() {
                   className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm resize-none"
                 />
               </div>
+
+              <Turnstile />
 
               <Button
                 type="submit"
