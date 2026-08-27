@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { resolveHowItWorks, type SiteCopy, type LegacyHowItWorks } from '@/lib/copy'
+import { resolveHowItWorks, normaliseCopy, type LegacyHowItWorks } from '@/lib/copy'
+import { getLocale } from '@/lib/i18n/server'
 
 export const revalidate = 60
 
 export const metadata: Metadata = { title: 'Como Funciona — Já Fui Ecobags' }
 
 export default async function ComoFuncionaPage() {
-  const supabase = await createClient()
+  const [supabase, locale] = await Promise.all([createClient(), getLocale()])
   const { data } = await supabase
     .from('site_settings')
     .select(
@@ -18,7 +19,8 @@ export default async function ComoFuncionaPage() {
     .single()
 
   const s = resolveHowItWorks(
-    (data?.copy as SiteCopy) ?? null,
+    normaliseCopy(data?.copy),
+    locale,
     (data as LegacyHowItWorks) ?? null
   )
 
