@@ -13,9 +13,8 @@ export interface AboutSlideCopy {
  * A JSON blob rather than ~40 columns: fields can be added without a
  * migration, and the shape stays readable.
  *
- * Overrides apply to PORTUGUESE ONLY. English always comes from the
- * translation dictionary, so the client never has to write copy twice.
- * Empty strings count as "not set" and fall back to the default.
+ * Held per locale, so Portuguese and English are edited independently.
+ * Empty strings count as "not set" and fall back to that locale's default.
  */
 export interface HowItWorksStep {
   title: string
@@ -32,6 +31,25 @@ export interface HowItWorksCopy {
   closingTitle?: string
   closing?: string
   cta?: string
+}
+
+/**
+ * Copy is stored per locale. Rows written before English became editable
+ * hold a bare SiteCopy, which normaliseCopy() reads as the Portuguese one —
+ * so no migration is needed and nothing already written is lost.
+ */
+export interface LocalisedCopy {
+  pt?: SiteCopy
+  en?: SiteCopy
+}
+
+export function normaliseCopy(raw: unknown): LocalisedCopy {
+  if (!raw || typeof raw !== 'object') return {}
+  const o = raw as Record<string, unknown>
+  // A fresh row is '{}' — don't invent an empty pt slice for it.
+  if (Object.keys(o).length === 0) return {}
+  if ('pt' in o || 'en' in o) return o as LocalisedCopy
+  return { pt: o as SiteCopy }
 }
 
 export interface SiteCopy {
@@ -96,10 +114,13 @@ export interface LegacyHowItWorks {
  * already written in Definições survives), then the built-in defaults.
  */
 export function resolveHowItWorks(
-  copy: SiteCopy | null | undefined,
+  all: LocalisedCopy | null | undefined,
+  locale: Locale = 'pt',
   legacy?: LegacyHowItWorks | null
 ): Required<Omit<HowItWorksCopy, 'steps'>> & { steps: HowItWorksStep[] } {
-  const c = copy?.howItWorks
+  const c = all?.[locale]?.howItWorks
+  // The legacy hiw_* columns only ever held Portuguese.
+  if (locale !== 'pt') legacy = null
   const d = HOW_IT_WORKS_DEFAULTS
 
   const legacySteps: HowItWorksStep[] = [
@@ -129,15 +150,16 @@ function pick(override: string | undefined, fallback: string): string {
 }
 
 /**
- * Folds the client's edits into the dictionary. Returns the dictionary
- * untouched for any locale other than Portuguese.
+ * Folds the client's edits for this locale into the dictionary. Anything
+ * left blank falls back to the built-in translation.
  */
 export function applyCopy(
   dict: Dictionary,
   locale: Locale,
-  copy: SiteCopy | null | undefined
+  all: LocalisedCopy | null | undefined
 ): Dictionary {
-  if (locale !== 'pt' || !copy) return dict
+  const copy = all?.[locale]
+  if (!copy) return dict
 
   return {
     ...dict,
@@ -168,13 +190,12 @@ export function applyCopy(
   }
 }
 
-/** Overrides for one Sobre slide, or empty when the locale isn't Portuguese. */
+/** Sobre slide overrides for this locale, empty when none are set. */
 export function aboutCopyFor(
   locale: Locale,
-  copy: SiteCopy | null | undefined
+  all: LocalisedCopy | null | undefined
 ): Record<string, AboutSlideCopy> {
-  if (locale !== 'pt' || !copy?.about) return {}
-  return copy.about
+  return all?.[locale]?.about ?? {}
 }
 
 /**

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
-import { applyCopy, type SiteCopy } from '@/lib/copy'
+import { applyCopy, normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
@@ -25,7 +25,7 @@ export async function getLocale(): Promise<Locale> {
  * Returns null on failure — the site falls back to the built-in strings
  * rather than rendering blanks.
  */
-export const getSiteCopy = cache(async (): Promise<SiteCopy | null> => {
+export const getSiteCopy = cache(async (): Promise<LocalisedCopy | null> => {
   try {
     const supabase = await createClient()
     const { data } = await supabase
@@ -33,7 +33,7 @@ export const getSiteCopy = cache(async (): Promise<SiteCopy | null> => {
       .select('copy')
       .eq('id', 1)
       .single()
-    return (data?.copy as SiteCopy) ?? null
+    return normaliseCopy(data?.copy)
   } catch {
     return null
   }
@@ -46,9 +46,5 @@ export const getSiteCopy = cache(async (): Promise<SiteCopy | null> => {
 export async function getT(): Promise<Dictionary> {
   const locale = await getLocale()
   const dict = getDictionary(locale)
-
-  // English never needs a database round-trip — it always uses the file.
-  if (locale !== 'pt') return dict
-
   return applyCopy(dict, locale, await getSiteCopy())
 }

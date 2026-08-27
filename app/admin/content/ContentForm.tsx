@@ -12,12 +12,12 @@ import { SECTIONS } from '@/app/about/AboutContent'
 import {
   ABOUT_SLIDES,
   HOW_IT_WORKS_DEFAULTS,
+  type LocalisedCopy,
   type SiteCopy,
   type AboutSlideCopy,
   type HowItWorksStep,
 } from '@/lib/copy'
-import type { Dictionary } from '@/lib/i18n/dictionaries'
-
+import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 interface ResolvedHowItWorks {
@@ -30,7 +30,8 @@ interface ResolvedHowItWorks {
   cta: string
 }
 
-/** Groups the page into named blocks the client can jump between. */
+const TAB_LABELS: Record<Locale, string> = { pt: 'Português', en: 'English' }
+
 function Section({
   id,
   number,
@@ -45,9 +46,9 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-6">
+    <section id={id} className="scroll-mt-24">
       <div className="flex items-baseline gap-3 mb-1">
-        <span className="text-xs text-gray-500 tabular-nums">
+        <span className="text-[11px] text-gray-500 tabular-nums">
           {String(number).padStart(2, '0')}
         </span>
         <h2 className="text-base font-semibold text-[#0D0D0D]">{title}</h2>
@@ -58,12 +59,12 @@ function Section({
   )
 }
 
-/** One labelled field with its current/original text shown underneath. */
 function Field({
   label,
   value,
   onChange,
   original,
+  originalLabel = 'Original',
   rows,
   help,
 }: {
@@ -71,6 +72,7 @@ function Field({
   value: string
   onChange: (v: string) => void
   original?: string
+  originalLabel?: string
   rows?: number
   help?: string
 }) {
@@ -95,8 +97,8 @@ function Field({
       )}
       {help && <p className="text-xs text-gray-500">{help}</p>}
       {original && (
-        <p className="text-[13px] text-gray-600 leading-snug whitespace-pre-line">
-          Original: {original}
+        <p className="text-[13px] text-gray-600 leading-relaxed whitespace-pre-line">
+          {originalLabel}: {original}
         </p>
       )}
     </div>
@@ -108,60 +110,90 @@ export function ContentForm({
   initialHowItWorks,
   defaults,
 }: {
-  initialCopy: SiteCopy
-  initialHowItWorks: ResolvedHowItWorks
-  defaults: Dictionary
+  initialCopy: LocalisedCopy
+  initialHowItWorks: Record<Locale, ResolvedHowItWorks>
+  defaults: Record<Locale, Dictionary>
 }) {
-  const [copy, setCopy] = useState<SiteCopy>(initialCopy)
-  const [hiw, setHiw] = useState<ResolvedHowItWorks>(initialHowItWorks)
+  const [tab, setTab] = useState<Locale>('pt')
+  const [copy, setCopy] = useState<LocalisedCopy>(initialCopy)
+  const [hiw, setHiw] = useState<Record<Locale, ResolvedHowItWorks>>(initialHowItWorks)
   const [saving, setSaving] = useState(false)
 
+  // Everything below reads and writes the ACTIVE tab's slice, so switching
+  // tabs never discards unsaved edits on the other one.
+  const current: SiteCopy = copy[tab] ?? {}
+  const d = defaults[tab]
+  const h = hiw[tab]
+  const isEn = tab === 'en'
+
+  // Sobre and Como Funciona have no translated defaults — they live in code
+  // as Portuguese. On the English tab, show that text as a reference to
+  // translate from rather than calling it the "original".
+  const refLabel = isEn ? 'Português' : 'Original'
+
   function set<K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) {
-    setCopy((prev) => ({ ...prev, [key]: value }))
+    setCopy((prev) => ({ ...prev, [tab]: { ...prev[tab], [key]: value } }))
   }
 
   function setAbout(id: string, field: keyof AboutSlideCopy, value: string) {
-    setCopy((prev) => ({
-      ...prev,
-      about: { ...prev.about, [id]: { ...prev.about?.[id], [field]: value } },
-    }))
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      return {
+        ...prev,
+        [tab]: {
+          ...slice,
+          about: { ...slice.about, [id]: { ...slice.about?.[id], [field]: value } },
+        },
+      }
+    })
+  }
+
+  function patchHiw(patch: Partial<ResolvedHowItWorks>) {
+    setHiw((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }))
   }
 
   function setStep(index: number, field: keyof HowItWorksStep, value: string) {
-    setHiw((prev) => ({
-      ...prev,
-      steps: prev.steps.map((s, i) => (i === index ? { ...s, [field]: value } : s)),
-    }))
+    patchHiw({
+      steps: h.steps.map((s, i) => (i === index ? { ...s, [field]: value } : s)),
+    })
   }
 
   function addStep() {
-    setHiw((prev) => ({ ...prev, steps: [...prev.steps, { title: '', body: '' }] }))
+    patchHiw({ steps: [...h.steps, { title: '', body: '' }] })
   }
 
   function removeStep(index: number) {
     if (!confirm('Eliminar este passo?')) return
-    setHiw((prev) => ({ ...prev, steps: prev.steps.filter((_, i) => i !== index) }))
+    patchHiw({ steps: h.steps.filter((_, i) => i !== index) })
   }
 
   function moveStep(index: number, direction: -1 | 1) {
     const target = index + direction
-    setHiw((prev) => {
-      if (target < 0 || target >= prev.steps.length) return prev
-      const steps = [...prev.steps]
-      ;[steps[index], steps[target]] = [steps[target], steps[index]]
-      return { ...prev, steps }
-    })
+    if (target < 0 || target >= h.steps.length) return
+    const steps = [...h.steps]
+    const swap = steps[index]
+    steps[index] = steps[target]
+    steps[target] = swap
+    patchHiw({ steps })
   }
 
   async function handleSave() {
-    if (hiw.steps.some((s) => !s.title.trim())) {
-      toast.error('Todos os passos precisam de um título.')
-      return
+    // Validate BOTH locales — a step missing its title on the inactive tab
+    // would otherwise be saved silently.
+    for (const l of LOCALES) {
+      if (hiw[l].steps.some((s) => !s.title.trim())) {
+        setTab(l)
+        toast.error(`Todos os passos precisam de um título (${TAB_LABELS[l]}).`)
+        return
+      }
     }
 
     setSaving(true)
     const supabase = createClient()
-    const payload: SiteCopy = { ...copy, howItWorks: hiw }
+    const payload: LocalisedCopy = {
+      pt: { ...copy.pt, howItWorks: hiw.pt },
+      en: { ...copy.en, howItWorks: hiw.en },
+    }
 
     const { error } = await supabase
       .from('site_settings')
@@ -175,7 +207,7 @@ export function ContentForm({
       toast.error(`Erro ao guardar: ${error.message}`)
       return
     }
-    toast.success('Guardado!', { description: 'Os textos do site foram atualizados.' })
+    toast.success('Guardado!', { description: 'As duas versões foram atualizadas.' })
   }
 
   const jumpLinks = [
@@ -188,21 +220,49 @@ export function ContentForm({
     { id: 'em-breve', label: 'Em Breve' },
   ]
 
+  const sobreWhere = isEn
+    ? 'Estes ecrãs não têm tradução automática — escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
+    : 'Os 10 ecrãs da tua história. A ordem e o desenho mantêm-se — só mudas as palavras.'
+
+  const hiwWhere = isEn
+    ? 'Os campos vêm preenchidos com o texto português — traduz por cima. Podes acrescentar ou remover passos.'
+    : 'Explica o processo de compra. Podes acrescentar ou remover passos — a linha do tempo ajusta-se sozinha.'
+
   return (
     <div className="max-w-2xl pb-24">
 
+      {/* Language tabs */}
+      <div className="sticky top-0 z-10 bg-[#F4F4F4] pt-1 pb-3">
+        <div className="flex gap-1 border-b border-gray-200">
+          {LOCALES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setTab(l)}
+              aria-current={tab === l ? 'true' : undefined}
+              className={`px-5 py-2.5 text-[13px] font-semibold border-b-2 -mb-px transition-colors ${
+                tab === l
+                  ? 'border-[#0D0D0D] text-[#0D0D0D]'
+                  : 'border-transparent text-gray-500 hover:text-[#0D0D0D]'
+              }`}
+            >
+              {TAB_LABELS[l]}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm mb-6 space-y-1.5">
-        <p className="text-xs text-amber-800 leading-relaxed">
+        <p className="text-[13px] text-amber-800 leading-relaxed">
           Se deixares um campo <strong>vazio</strong>, volta a aparecer o texto original.
           Por baixo de cada campo podes ver qual é esse texto.
         </p>
-        <p className="text-xs text-amber-800 leading-relaxed">
-          Estes textos são os da <strong>versão portuguesa</strong>. A versão inglesa
-          mantém as traduções.
+        <p className="text-[13px] text-amber-800 leading-relaxed">
+          As duas versões são guardadas ao mesmo tempo — podes mudar de separador sem
+          perder o que escreveste.
         </p>
       </div>
 
-      {/* Jump nav */}
       <div className="flex flex-wrap gap-1.5 mb-10 pb-6 border-b border-gray-200">
         {jumpLinks.map((l) => (
           <a
@@ -217,37 +277,45 @@ export function ContentForm({
 
       <div className="space-y-12">
 
-        <Section id="inicial" number={1} title="Página Inicial" where="O que aparece por cima dos produtos, na entrada do site.">
+        <Section
+          id="inicial"
+          number={1}
+          title="Página Inicial"
+          where="O que aparece por cima dos produtos, na entrada do site."
+        >
           <Field
             label="Linha pequena (por cima do logótipo)"
-            value={copy.heroEyebrow ?? ''}
+            value={current.heroEyebrow ?? ''}
             onChange={(v) => set('heroEyebrow', v)}
-            original={defaults.home.eyebrow}
+            original={d.home.eyebrow}
           />
           <Field
             label="Frase — 1.ª linha"
-            value={copy.heroTagline ?? ''}
+            value={current.heroTagline ?? ''}
             onChange={(v) => set('heroTagline', v)}
-            original={defaults.home.tagline}
+            original={d.home.tagline}
           />
           <Field
             label="Frase — 2.ª linha"
-            value={copy.heroTaglineSecond ?? ''}
+            value={current.heroTaglineSecond ?? ''}
             onChange={(v) => set('heroTaglineSecond', v)}
-            original={defaults.home.taglineSecond}
+            original={d.home.taglineSecond}
           />
         </Section>
 
-        <Section id="sobre" number={2} title='Página "Sobre"' where="Os 10 ecrãs da tua história. A ordem e o desenho mantêm-se — só mudas as palavras.">
+        <Section id="sobre" number={2} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
           {ABOUT_SLIDES.map((slide) => {
             const original = SECTIONS.find((s) => s.id === slide.id)
             if (!original) return null
-            const current = copy.about?.[slide.id] ?? {}
+            const slideCopy = current.about?.[slide.id] ?? {}
 
             return (
-              <div key={slide.id} className="p-4 bg-white border border-gray-200 rounded-sm space-y-4">
+              <div
+                key={slide.id}
+                className="p-4 bg-white border border-gray-200 rounded-sm space-y-4"
+              >
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
                     {slide.name}
                   </p>
                   {slide.hint && <p className="text-xs text-gray-500 mt-0.5">{slide.hint}</p>}
@@ -256,25 +324,28 @@ export function ContentForm({
                 {original.label != null && (
                   <Field
                     label="Etiqueta"
-                    value={current.label ?? ''}
+                    value={slideCopy.label ?? ''}
                     onChange={(v) => setAbout(slide.id, 'label', v)}
                     original={original.label}
+                    originalLabel={refLabel}
                   />
                 )}
                 <Field
                   label="Título"
-                  value={current.title ?? ''}
+                  value={slideCopy.title ?? ''}
                   onChange={(v) => setAbout(slide.id, 'title', v)}
                   original={original.title}
+                  originalLabel={refLabel}
                   rows={2}
                   help="Carrega Enter para partir o título em duas linhas."
                 />
                 {original.body != null && (
                   <Field
                     label="Texto"
-                    value={current.body ?? ''}
+                    value={slideCopy.body ?? ''}
                     onChange={(v) => setAbout(slide.id, 'body', v)}
                     original={original.body}
+                    originalLabel={refLabel}
                     rows={4}
                   />
                 )}
@@ -283,36 +354,47 @@ export function ContentForm({
           })}
         </Section>
 
-        <Section id="como-funciona" number={3} title='Página "Como Funciona"' where="Explica o processo de compra. Podes acrescentar ou remover passos — a linha do tempo ajusta-se sozinha.">
+        <Section
+          id="como-funciona"
+          number={3}
+          title="Página &ldquo;Como Funciona&rdquo;"
+          where={hiwWhere}
+        >
           <Field
             label="Linha pequena (topo)"
-            value={hiw.eyebrow}
-            onChange={(v) => setHiw((p) => ({ ...p, eyebrow: v }))}
+            value={h.eyebrow}
+            onChange={(v) => patchHiw({ eyebrow: v })}
             original={HOW_IT_WORKS_DEFAULTS.eyebrow}
+            originalLabel={refLabel}
           />
           <Field
             label="Título da página"
-            value={hiw.title}
-            onChange={(v) => setHiw((p) => ({ ...p, title: v }))}
+            value={h.title}
+            onChange={(v) => patchHiw({ title: v })}
             original={HOW_IT_WORKS_DEFAULTS.title}
+            originalLabel={refLabel}
           />
           <Field
             label="Introdução"
-            value={hiw.intro}
-            onChange={(v) => setHiw((p) => ({ ...p, intro: v }))}
+            value={h.intro}
+            onChange={(v) => patchHiw({ intro: v })}
             original={HOW_IT_WORKS_DEFAULTS.intro}
+            originalLabel={refLabel}
             rows={3}
           />
 
           <div className="space-y-3">
             <p className="text-[13px] font-semibold text-gray-700">
-              Passos ({hiw.steps.length})
+              Passos ({h.steps.length})
             </p>
 
-            {hiw.steps.map((step, i) => (
-              <div key={i} className="p-4 bg-white border border-gray-200 rounded-sm space-y-3">
+            {h.steps.map((step, i) => (
+              <div
+                key={i}
+                className="p-4 bg-white border border-gray-200 rounded-sm space-y-3"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
                     Passo {String(i + 1).padStart(2, '0')}
                   </p>
                   <div className="flex items-center gap-1">
@@ -321,16 +403,16 @@ export function ContentForm({
                       onClick={() => moveStep(i, -1)}
                       disabled={i === 0}
                       aria-label="Mover para cima"
-                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-500 transition-colors p-1"
+                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
                     >
                       <ChevronUp size={14} />
                     </button>
                     <button
                       type="button"
                       onClick={() => moveStep(i, 1)}
-                      disabled={i === hiw.steps.length - 1}
+                      disabled={i === h.steps.length - 1}
                       aria-label="Mover para baixo"
-                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 disabled:hover:text-gray-500 transition-colors p-1"
+                      className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
                     >
                       <ChevronDown size={14} />
                     </button>
@@ -376,77 +458,99 @@ export function ContentForm({
 
           <Field
             label="Caixa final — título"
-            value={hiw.closingTitle}
-            onChange={(v) => setHiw((p) => ({ ...p, closingTitle: v }))}
+            value={h.closingTitle}
+            onChange={(v) => patchHiw({ closingTitle: v })}
             original={HOW_IT_WORKS_DEFAULTS.closingTitle}
+            originalLabel={refLabel}
           />
           <Field
             label="Caixa final — texto"
-            value={hiw.closing}
-            onChange={(v) => setHiw((p) => ({ ...p, closing: v }))}
+            value={h.closing}
+            onChange={(v) => patchHiw({ closing: v })}
             original={HOW_IT_WORKS_DEFAULTS.closing}
+            originalLabel={refLabel}
             rows={3}
           />
           <Field
             label="Botão no fim da página"
-            value={hiw.cta}
-            onChange={(v) => setHiw((p) => ({ ...p, cta: v }))}
+            value={h.cta}
+            onChange={(v) => patchHiw({ cta: v })}
             original={HOW_IT_WORKS_DEFAULTS.cta}
+            originalLabel={refLabel}
           />
         </Section>
 
-        <Section id="produto" number={4} title="Página de Produto" where="A nota que aparece por baixo do botão de compra, em todos os produtos.">
+        <Section
+          id="produto"
+          number={4}
+          title="Página de Produto"
+          where="A nota que aparece por baixo do botão de compra, em todos os produtos."
+        >
           <Field
             label="Nota artesanal"
-            value={copy.productNote ?? ''}
+            value={current.productNote ?? ''}
             onChange={(v) => set('productNote', v)}
-            original={defaults.product.craftNote}
+            original={d.product.craftNote}
             rows={3}
           />
         </Section>
 
-        <Section id="contactos" number={5} title="Contactos" where="Ao lado do formulário de contacto.">
+        <Section
+          id="contactos"
+          number={5}
+          title="Contactos"
+          where="Ao lado do formulário de contacto."
+        >
           <Field
             label="Tempo de resposta"
-            value={copy.contactReply ?? ''}
+            value={current.contactReply ?? ''}
             onChange={(v) => set('contactReply', v)}
-            original={defaults.contact.replyTime}
+            original={d.contact.replyTime}
           />
         </Section>
 
-        <Section id="rodape" number={6} title="Rodapé" where="No fundo de todas as páginas do site.">
+        <Section
+          id="rodape"
+          number={6}
+          title="Rodapé"
+          where="No fundo de todas as páginas do site."
+        >
           <Field
             label="Descrição do atelier"
-            value={copy.footerTagline ?? ''}
+            value={current.footerTagline ?? ''}
             onChange={(v) => set('footerTagline', v)}
-            original={defaults.footer.tagline}
+            original={d.footer.tagline}
             rows={3}
           />
         </Section>
 
-        <Section id="em-breve" number={7} title='Ecrã "Em Breve"' where='Só aparece quando pões o site em modo "Em breve", nas Definições.'>
+        <Section
+          id="em-breve"
+          number={7}
+          title="Ecrã &ldquo;Em Breve&rdquo;"
+          where='Só aparece quando pões o site em modo "Em breve", nas Definições.'
+        >
           <Field
             label="Título"
-            value={copy.comingSoonTitle ?? ''}
+            value={current.comingSoonTitle ?? ''}
             onChange={(v) => set('comingSoonTitle', v)}
-            original={defaults.comingSoon.title}
+            original={d.comingSoon.title}
           />
           <Field
             label="Texto — 1.ª linha"
-            value={copy.comingSoonBody ?? ''}
+            value={current.comingSoonBody ?? ''}
             onChange={(v) => set('comingSoonBody', v)}
-            original={defaults.comingSoon.body}
+            original={d.comingSoon.body}
           />
           <Field
             label="Texto — 2.ª linha"
-            value={copy.comingSoonBodySecond ?? ''}
+            value={current.comingSoonBodySecond ?? ''}
             onChange={(v) => set('comingSoonBodySecond', v)}
-            original={defaults.comingSoon.bodySecond}
+            original={d.comingSoon.bodySecond}
           />
         </Section>
       </div>
 
-      {/* Save bar */}
       <div className="sticky bottom-0 mt-10 bg-[#F4F4F4] border-t border-gray-200 pt-4 pb-4">
         <Button
           onClick={handleSave}
@@ -456,7 +560,7 @@ export function ContentForm({
           {saving ? 'A guardar...' : 'Guardar Textos'}
         </Button>
         <span className="ml-3 text-[13px] text-gray-600">
-          Guarda todas as secções de uma vez.
+          Guarda o português e o inglês de uma vez.
         </span>
       </div>
     </div>
