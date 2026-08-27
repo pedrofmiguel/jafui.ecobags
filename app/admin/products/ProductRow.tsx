@@ -39,10 +39,10 @@ export function ProductRow({ product: p }: Props) {
         <button
           onClick={toggleActive}
           disabled={toggling}
-          className={`text-[10px] tracking-widest uppercase px-2.5 py-1 rounded-sm transition-colors disabled:opacity-50 ${
+          className={`text-[11px] font-semibold tracking-wide uppercase px-2.5 py-1 rounded-sm transition-colors disabled:opacity-50 ${
             p.is_active
               ? 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
-              : 'bg-gray-100 text-gray-400 border border-gray-200 hover:bg-gray-200'
+              : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
           }`}
         >
           {toggling ? '...' : p.is_active ? 'Ativo' : 'Inativo'}
@@ -52,7 +52,7 @@ export function ProductRow({ product: p }: Props) {
         <div className="flex items-center justify-end gap-4">
           <Link
             href={`/admin/products/${p.id}`}
-            className="text-[10px] tracking-widest uppercase text-gray-400 hover:text-[#0D0D0D] transition-colors"
+            className="text-[11px] font-bold uppercase tracking-wide text-gray-600 hover:text-[#0D0D0D] transition-colors"
           >
             Editar
           </Link>

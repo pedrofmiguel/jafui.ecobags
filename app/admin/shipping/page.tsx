@@ -15,7 +15,7 @@ export default async function AdminShippingPage() {
   return (
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-1">Envios</h1>
-      <p className="text-sm text-gray-400 mb-8">
+      <p className="text-sm text-gray-600 mb-8">
         Pesos dos produtos e tarifas usadas para calcular o custo de envio.
       </p>
       <ShippingManager

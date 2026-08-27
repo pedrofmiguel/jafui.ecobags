@@ -54,7 +54,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
     <div className="max-w-3xl space-y-6">
       {/* Header */}
       <div>
-        <Link href="/admin/orders" className="text-xs text-gray-400 hover:text-[#0D0D0D] transition-colors">
+        <Link href="/admin/orders" className="text-[13px] text-gray-600 hover:text-[#0D0D0D] transition-colors">
           ← Encomendas
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3 mt-4">
@@ -62,7 +62,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <h1 className="text-xl font-semibold text-[#0D0D0D]">
               #{order.id.slice(0, 8).toUpperCase()}
             </h1>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-sm text-gray-600 mt-1">
               {new Date(order.created_at).toLocaleDateString('pt-PT', {
                 day: '2-digit',
                 month: 'long',
@@ -72,7 +72,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               })}
             </p>
           </div>
-          <span className={`text-[10px] tracking-widest uppercase px-3 py-1 rounded-sm font-medium ${STATUS_COLORS[status]}`}>
+          <span className={`text-[11px] font-semibold tracking-wide uppercase px-3 py-1 rounded-sm font-medium ${STATUS_COLORS[status]}`}>
             {statusLabel(status, order.shipping_method)}
           </span>
         </div>
@@ -80,7 +80,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
       {/* Actions */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
-        <p className="text-[10px] tracking-widest uppercase text-gray-400 mb-4">Ações</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-4">Ações</p>
         <OrderActions
           orderId={order.id}
           status={status}
@@ -93,7 +93,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {/* Payment details (if approved or paid) */}
       {(status === 'approved' || status === 'paid') && order.sumup_checkout_url && (
         <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-3">
-          <p className="text-[10px] tracking-widest uppercase text-gray-400">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
             {status === 'paid' ? 'Pagamento Concluído' : 'Link de Pagamento Enviado'}
           </p>
           {status === 'paid' ? (
@@ -102,7 +102,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 Pago via SumUp
               </span>
               {order.sumup_transaction_id && (
-                <span className="text-xs text-gray-400 font-mono">{order.sumup_transaction_id}</span>
+                <span className="text-[13px] text-gray-600 font-mono">{order.sumup_transaction_id}</span>
               )}
             </div>
           ) : (
@@ -120,28 +120,28 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
       {/* Customer info */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
-        <p className="text-[10px] tracking-widest uppercase text-gray-400 mb-4">Cliente</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-4">Cliente</p>
         <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3 text-sm">
-          <span className="text-gray-400">Nome</span>
+          <span className="text-gray-600">Nome</span>
           <span className="text-[#0D0D0D] font-medium">{order.customer_name}</span>
-          <span className="text-gray-400">Email</span>
+          <span className="text-gray-600">Email</span>
           <a href={`mailto:${order.customer_email}`} className="text-[#0D0D0D] hover:text-gray-500 transition-colors">
             {order.customer_email}
           </a>
           {order.customer_phone && (
             <>
-              <span className="text-gray-400">Telefone</span>
+              <span className="text-gray-600">Telefone</span>
               <span className="text-[#0D0D0D]">{order.customer_phone}</span>
             </>
           )}
-          <span className="text-gray-400">Envio</span>
+          <span className="text-gray-600">Envio</span>
           <span className="text-[#0D0D0D]">
             {shippingMethodLabel(order.shipping_method)}
             {Number(order.shipping_fee) > 0 && (
-              <span className="text-gray-400"> — €{Number(order.shipping_fee).toFixed(2)}</span>
+              <span className="text-gray-600"> — €{Number(order.shipping_fee).toFixed(2)}</span>
             )}
           </span>
-          <span className="text-gray-400">Morada</span>
+          <span className="text-gray-600">Morada</span>
           <span className="text-[#0D0D0D]">
             {order.address !== '-'
               ? `${order.address}, ${order.city} ${order.postal_code}`
@@ -149,7 +149,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           </span>
           {order.notes && (
             <>
-              <span className="text-gray-400">Notas</span>
+              <span className="text-gray-600">Notas</span>
               <span className="text-[#0D0D0D] whitespace-pre-line">{order.notes}</span>
             </>
           )}
@@ -158,7 +158,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
       {/* Order items */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
-        <p className="text-[10px] tracking-widest uppercase text-gray-400 mb-4">Artigos</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-4">Artigos</p>
         <div className="space-y-3">
           {items.map((item) => (
             <div key={item.id} className="flex gap-4 items-center py-2 border-b border-gray-50 last:border-0">
@@ -170,9 +170,9 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <div className="flex-1">
                 <p className="text-sm text-[#0D0D0D] font-medium">{item.product_name}</p>
                 {item.variant_value && (
-                  <p className="text-xs text-gray-400 mt-0.5">{item.variant_label}: {item.variant_value}</p>
+                  <p className="text-[13px] text-gray-600 mt-0.5">{item.variant_label}: {item.variant_value}</p>
                 )}
-                <p className="text-xs text-gray-400 mt-0.5">×{item.quantity}</p>
+                <p className="text-[13px] text-gray-600 mt-0.5">×{item.quantity}</p>
               </div>
               <p className="text-sm text-[#0D0D0D] font-semibold">€{(Number(item.price) * item.quantity).toFixed(2)}</p>
             </div>
@@ -181,7 +181,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         <div className="mt-4 pt-4 border-t border-gray-100 space-y-1.5">
           {Number(order.discount_amount) > 0 && (
             <div className="flex justify-between items-baseline">
-              <span className="text-sm text-gray-400 tracking-wide">
+              <span className="text-sm text-gray-600 tracking-wide">
                 Desconto
                 {order.coupon_code && (
                   <span className="ml-1.5 font-mono text-xs text-[#5C4030]">{order.coupon_code}</span>
@@ -193,7 +193,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             </div>
           )}
           <div className="flex justify-between items-baseline">
-            <span className="text-sm text-gray-400 tracking-wide">Total</span>
+            <span className="text-sm text-gray-600 tracking-wide">Total</span>
             <span className="text-xl font-bold text-[#0D0D0D]">€{Number(order.total).toFixed(2)}</span>
           </div>
         </div>

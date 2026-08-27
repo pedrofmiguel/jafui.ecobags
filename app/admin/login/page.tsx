@@ -38,13 +38,13 @@ export default function AdminLoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#0D0D0D] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-white/40 mb-1">Backoffice</p>
+          <p className="text-[11px] tracking-[0.4em] uppercase text-white/60 mb-1">Backoffice</p>
           <h1 className="text-2xl font-light tracking-[0.2em] uppercase text-white">Jafui Admin</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 bg-white p-8 rounded-sm">
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-gray-400">Email</Label>
+            <Label className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Email</Label>
             <Input
               type="email"
               required
@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] tracking-widest uppercase text-gray-400">Password</Label>
+            <Label className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Password</Label>
             <Input
               type="password"
               required

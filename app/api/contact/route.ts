@@ -1,26 +1,81 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/resend'
+import {
+  isAllowedOrigin,
+  clientIp,
+  createRateLimiter,
+  verifyTurnstile,
+} from '@/lib/security'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+const isThrottled = createRateLimiter({ windowMs: 60_000, max: 5 })
+
 export async function POST(req: NextRequest) {
-  const body = await req.json()
+  const ip = clientIp(req)
 
-  const { name, email, message, _hp, _ts } = body
+  // ── 1. Origin ──────────────────────────────────────────────
+  if (!isAllowedOrigin(req)) {
+    console.warn(`[contact] blocked cross-origin post from ${ip}`)
+    return NextResponse.json({ error: 'Pedido inválido.' }, { status: 403 })
+  }
 
-  // Honeypot — bots fill this hidden field
-  if (_hp) {
+  // ── 2. Rate limit ──────────────────────────────────────────
+  if (isThrottled(ip)) {
+    console.warn(`[contact] rate limited ${ip}`)
+    return NextResponse.json(
+      { error: 'Demasiadas tentativas. Aguarda um momento.' },
+      { status: 429 }
+    )
+  }
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
+  }
+
+  const name = typeof body.name === 'string' ? body.name : ''
+  const email = typeof body.email === 'string' ? body.email : ''
+  const message = typeof body.message === 'string' ? body.message : ''
+  const turnstileToken = typeof body.turnstileToken === 'string' ? body.turnstileToken : undefined
+  const timestamp = body._ts
+
+  // ── 3. Honeypot ────────────────────────────────────────────
+  // Checked before Turnstile so obvious bots never cost us a network call.
+  // Returns 200 so the bot believes it succeeded and stops retrying.
+  if (body.company || body._hp) {
+    console.warn(`[contact] honeypot tripped by ${ip}`)
     return NextResponse.json({ ok: true })
   }
 
-  // Time check — form must be open for at least 3 seconds
-  if (!_ts || Date.now() - Number(_ts) < 3000) {
-    return NextResponse.json({ error: 'Submissão demasiado rápida. Tenta novamente.' }, { status: 429 })
+  // Form must have been open for at least 3 seconds.
+  if (!timestamp || Date.now() - Number(timestamp) < 3000) {
+    return NextResponse.json(
+      { error: 'Submissão demasiado rápida. Tenta novamente.' },
+      { status: 429 }
+    )
   }
 
-  if (!name?.trim() || !email?.trim() || !message?.trim()) {
+  // ── 4. Turnstile ───────────────────────────────────────────
+  // Fails OPEN: if the secret is missing or Cloudflare is unreachable the
+  // message still goes through. For a contact form a lost enquiry costs the
+  // client real money; a spam message costs them a click. Do NOT copy this
+  // to /api/orders or /api/coupons/validate — those must fail closed.
+  const human = await verifyTurnstile(turnstileToken, ip, { failOpen: true })
+  if (!human) {
+    console.warn(`[contact] turnstile rejected ${ip}`)
+    return NextResponse.json(
+      { error: 'Não foi possível validar o pedido. Recarrega a página e tenta novamente.' },
+      { status: 403 }
+    )
+  }
+
+  // ── Validation ─────────────────────────────────────────────
+  if (!name.trim() || !email.trim() || !message.trim()) {
     return NextResponse.json({ error: 'Preenche todos os campos obrigatórios.' }, { status: 400 })
   }
 
@@ -59,6 +114,7 @@ export async function POST(req: NextRequest) {
   `
 
   try {
+    console.info(`[contact] delivering message from ${safeEmail}`)
     await sendEmail(adminEmail, `Contacto de ${name} — Jafui Ecobags`, html)
     return NextResponse.json({ ok: true })
   } catch (err) {

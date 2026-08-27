@@ -17,6 +17,23 @@ export interface AboutSlideCopy {
  * translation dictionary, so the client never has to write copy twice.
  * Empty strings count as "not set" and fall back to the default.
  */
+export interface HowItWorksStep {
+  title: string
+  body: string
+}
+
+/** The whole Como Funciona page. Steps are a list, so they can be added,
+ *  removed or reordered — the timeline redraws itself around them. */
+export interface HowItWorksCopy {
+  eyebrow?: string
+  title?: string
+  intro?: string
+  steps?: HowItWorksStep[]
+  closingTitle?: string
+  closing?: string
+  cta?: string
+}
+
 export interface SiteCopy {
   heroEyebrow?: string
   heroTagline?: string
@@ -28,6 +45,82 @@ export interface SiteCopy {
   comingSoonBody?: string
   comingSoonBodySecond?: string
   about?: Record<string, AboutSlideCopy>
+  howItWorks?: HowItWorksCopy
+}
+
+export const HOW_IT_WORKS_DEFAULTS = {
+  eyebrow: 'Atelier Já Fui',
+  title: 'Como Funciona',
+  intro:
+    'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.',
+  steps: [
+    {
+      title: 'Escolhe a tua peça',
+      body: 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
+    },
+    {
+      title: 'Estado Pendente',
+      body: 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.',
+    },
+    {
+      title: 'Validação Manual',
+      body: 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.',
+    },
+    {
+      title: 'Confirmação',
+      body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.',
+    },
+  ] as HowItWorksStep[],
+  closingTitle: 'Porquê este processo?',
+  closing:
+    'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!',
+  cta: 'Ver Loja',
+}
+
+/** The legacy hiw_* columns, before this page moved into the copy blob. */
+export interface LegacyHowItWorks {
+  hiw_intro?: string | null
+  hiw_step1_title?: string | null
+  hiw_step1_body?: string | null
+  hiw_step2_title?: string | null
+  hiw_step2_body?: string | null
+  hiw_step3_title?: string | null
+  hiw_step3_body?: string | null
+  hiw_step4_title?: string | null
+  hiw_step4_body?: string | null
+  hiw_closing?: string | null
+}
+
+/**
+ * Resolution order: the copy blob, then the old hiw_* columns (so anything
+ * already written in Definições survives), then the built-in defaults.
+ */
+export function resolveHowItWorks(
+  copy: SiteCopy | null | undefined,
+  legacy?: LegacyHowItWorks | null
+): Required<Omit<HowItWorksCopy, 'steps'>> & { steps: HowItWorksStep[] } {
+  const c = copy?.howItWorks
+  const d = HOW_IT_WORKS_DEFAULTS
+
+  const legacySteps: HowItWorksStep[] = [
+    { title: legacy?.hiw_step1_title ?? '', body: legacy?.hiw_step1_body ?? '' },
+    { title: legacy?.hiw_step2_title ?? '', body: legacy?.hiw_step2_body ?? '' },
+    { title: legacy?.hiw_step3_title ?? '', body: legacy?.hiw_step3_body ?? '' },
+    { title: legacy?.hiw_step4_title ?? '', body: legacy?.hiw_step4_body ?? '' },
+  ].map((s, i) => ({
+    title: s.title.trim() || d.steps[i].title,
+    body: s.body.trim() || d.steps[i].body,
+  }))
+
+  return {
+    eyebrow: pick(c?.eyebrow, d.eyebrow),
+    title: pick(c?.title, d.title),
+    intro: pick(c?.intro, pick(legacy?.hiw_intro ?? undefined, d.intro)),
+    steps: c?.steps && c.steps.length > 0 ? c.steps : legacySteps,
+    closingTitle: pick(c?.closingTitle, d.closingTitle),
+    closing: pick(c?.closing, pick(legacy?.hiw_closing ?? undefined, d.closing)),
+    cta: pick(c?.cta, d.cta),
+  }
 }
 
 /** Treats blank/whitespace overrides as unset. */

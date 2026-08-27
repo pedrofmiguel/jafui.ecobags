@@ -1,25 +1,30 @@
 import { createClient } from '@/lib/supabase/server'
 import { ContentForm } from './ContentForm'
 import { getDictionary } from '@/lib/i18n/dictionaries'
-import type { SiteCopy } from '@/lib/copy'
+import { resolveHowItWorks, type SiteCopy, type LegacyHowItWorks } from '@/lib/copy'
 
 export default async function AdminContentPage() {
   const supabase = await createClient()
   const { data } = await supabase
     .from('site_settings')
-    .select('copy')
+    .select(
+      'copy, hiw_intro, hiw_step1_title, hiw_step1_body, hiw_step2_title, hiw_step2_body, hiw_step3_title, hiw_step3_body, hiw_step4_title, hiw_step4_body, hiw_closing'
+    )
     .eq('id', 1)
     .single()
+
+  const copy = (data?.copy as SiteCopy) ?? {}
 
   return (
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-1">Textos do Site</h1>
-      <p className="text-sm text-gray-400 mb-8">
-        Altera os textos das páginas públicas. Deixa um campo vazio para voltar ao texto
-        original.
+      <p className="text-sm text-gray-600 mb-8">
+        Aqui podes mudar os textos que aparecem no site. Cada secção corresponde a uma
+        página.
       </p>
       <ContentForm
-        initialCopy={(data?.copy as SiteCopy) ?? {}}
+        initialCopy={copy}
+        initialHowItWorks={resolveHowItWorks(copy, (data as LegacyHowItWorks) ?? null)}
         defaults={getDictionary('pt')}
       />
     </div>

@@ -12,7 +12,7 @@ export default async function AdminSettingsPage() {
   return (
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-2">Definições</h1>
-      <p className="text-sm text-gray-400 mb-8">
+      <p className="text-sm text-gray-600 mb-8">
         Estado do site, emails automáticos e conteúdo das páginas.
       </p>
       <SiteSettingsForm settings={settings} />

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
+import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 type SiteMode = 'active' | 'paused' | 'coming_soon'
 
@@ -54,9 +55,6 @@ const PRESETS = [
   },
 ]
 
-const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
-
 const MODES: Array<{ value: SiteMode; label: string; desc: string }> = [
   { value: 'active', label: 'Loja aberta', desc: 'O site está visível e a aceitar encomendas.' },
   { value: 'paused', label: 'Pausada', desc: 'Os visitantes veem a mensagem de pausa definida abaixo.' },
@@ -80,17 +78,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.')
   const [sentSubject, setSentSubject] = useState(settings?.email_sent_subject ?? 'A tua encomenda seguiu viagem — Jafui Ecobags')
   const [sentBody, setSentBody] = useState(settings?.email_sent_body ?? 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.')
-
-  const [hiwIntro, setHiwIntro] = useState(settings?.hiw_intro ?? 'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.')
-  const [hiwStep1Title, setHiwStep1Title] = useState(settings?.hiw_step1_title ?? 'Escolhe a tua peça')
-  const [hiwStep1Body, setHiwStep1Body] = useState(settings?.hiw_step1_body ?? 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.')
-  const [hiwStep2Title, setHiwStep2Title] = useState(settings?.hiw_step2_title ?? 'Estado Pendente')
-  const [hiwStep2Body, setHiwStep2Body] = useState(settings?.hiw_step2_body ?? 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.')
-  const [hiwStep3Title, setHiwStep3Title] = useState(settings?.hiw_step3_title ?? 'Validação Manual')
-  const [hiwStep3Body, setHiwStep3Body] = useState(settings?.hiw_step3_body ?? 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.')
-  const [hiwStep4Title, setHiwStep4Title] = useState(settings?.hiw_step4_title ?? 'Confirmação')
-  const [hiwStep4Body, setHiwStep4Body] = useState(settings?.hiw_step4_body ?? 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.')
-  const [hiwClosing, setHiwClosing] = useState(settings?.hiw_closing ?? 'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!')
 
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
@@ -116,16 +103,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         email_declined_body: declinedBody,
         email_sent_subject: sentSubject,
         email_sent_body: sentBody,
-        hiw_intro: hiwIntro,
-        hiw_step1_title: hiwStep1Title,
-        hiw_step1_body: hiwStep1Body,
-        hiw_step2_title: hiwStep2Title,
-        hiw_step2_body: hiwStep2Body,
-        hiw_step3_title: hiwStep3Title,
-        hiw_step3_body: hiwStep3Body,
-        hiw_step4_title: hiwStep4Title,
-        hiw_step4_body: hiwStep4Body,
-        hiw_closing: hiwClosing,
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1)
@@ -145,7 +122,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className="space-y-3">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Estado do Site</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Só pode estar um estado ativo de cada vez. O backoffice fica sempre acessível.
           </p>
         </div>
@@ -197,7 +174,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
                 </div>
                 <p
                   className={`text-[11px] leading-snug ${
-                    active && m.value === 'coming_soon' ? 'text-[#D4C4A8]' : 'text-gray-400'
+                    active && m.value === 'coming_soon' ? 'text-[#D4C4A8]' : 'text-gray-600'
                   }`}
                 >
                   {m.desc}
@@ -209,7 +186,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         {mode === 'coming_soon' && (
           <div className="p-4 bg-[#0D0D0D] rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-[#D4C4A8]/60 mb-1.5">
+            <p className="text-[11px] font-semibold tracking-wide uppercase text-[#D4C4A8]/60 mb-1.5">
               O que os visitantes veem
             </p>
             <p className="text-xs text-[#F0E8D8] leading-relaxed">
@@ -227,7 +204,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className={`space-y-5 transition-opacity ${mode === 'paused' ? '' : 'opacity-50'}`}>
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Mensagem de pausa</p>
-          <p className="text-xs text-gray-400">É o que os visitantes veem quando o site está pausado.</p>
+          <p className="text-[13px] text-gray-600">É o que os visitantes veem quando o site está pausado.</p>
         </div>
 
         <div className="space-y-1.5">
@@ -238,7 +215,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-gray-200 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors rounded-sm"
+                className="px-3 py-1.5 text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors rounded-sm"
               >
                 {p.label}
               </button>
@@ -253,7 +230,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         <div className="space-y-1.5">
           <Label className={labelClass}>
-            Mensagem <span className="normal-case text-gray-400">(opcional)</span>
+            Mensagem <span className="normal-case text-gray-600">(opcional)</span>
           </Label>
           <Textarea
             value={message}
@@ -265,7 +242,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
         {(title || message) && (
           <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-1.5">
-            <p className="text-[9px] tracking-widest uppercase text-gray-400">Pré-visualização</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Pré-visualização</p>
             <p className="text-sm font-semibold text-[#0D0D0D] uppercase tracking-wide">{title}</p>
             {message && <p className="text-xs text-gray-500 leading-relaxed">{message}</p>}
           </div>
@@ -278,7 +255,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
       <div className="space-y-6">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Templates de Email</p>
-          <p className="text-xs text-gray-400">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
+          <p className="text-[13px] text-gray-600">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
         </div>
 
         {[
@@ -312,7 +289,7 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
           },
         ].map((t) => (
           <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">{t.label}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">{t.label}</p>
             <div className="space-y-1.5">
               <Label className={labelClass}>Assunto</Label>
               <Input value={t.subject} onChange={(e) => t.onSubject(e.target.value)} className={`${inputClass} h-9`} />
@@ -327,41 +304,18 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
       <Separator className="bg-gray-100" />
 
-      {/* Como Funciona */}
-      <div className="space-y-6">
-        <div>
-          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Como Funciona</p>
-          <p className="text-xs text-gray-400">Texto da página pública explicando o processo de compra.</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Introdução</Label>
-          <Textarea value={hiwIntro} onChange={(e) => setHiwIntro(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
-        </div>
-
-        {[
-          { num: '01', title: hiwStep1Title, onTitle: setHiwStep1Title, body: hiwStep1Body, onBody: setHiwStep1Body },
-          { num: '02', title: hiwStep2Title, onTitle: setHiwStep2Title, body: hiwStep2Body, onBody: setHiwStep2Body },
-          { num: '03', title: hiwStep3Title, onTitle: setHiwStep3Title, body: hiwStep3Body, onBody: setHiwStep3Body },
-          { num: '04', title: hiwStep4Title, onTitle: setHiwStep4Title, body: hiwStep4Body, onBody: setHiwStep4Body },
-        ].map((step) => (
-          <div key={step.num} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
-            <p className="text-[10px] tracking-widest uppercase text-gray-400 font-medium">Passo {step.num}</p>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Título</Label>
-              <Input value={step.title} onChange={(e) => step.onTitle(e.target.value)} className={`${inputClass} h-9`} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Descrição</Label>
-              <Textarea value={step.body} onChange={(e) => step.onBody(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
-            </div>
-          </div>
-        ))}
-
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Nota de fecho</Label>
-          <Textarea value={hiwClosing} onChange={(e) => setHiwClosing(e.target.value)} rows={2} className={`${inputClass} resize-none`} />
-        </div>
+      {/* Como Funciona moved to Textos do Site — kept as a pointer so nobody
+          goes looking for it here. */}
+      <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm">
+        <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Textos das páginas</p>
+        <p className="text-[13px] text-gray-600 leading-relaxed">
+          Os textos da página &ldquo;Como Funciona&rdquo;, da página inicial, do
+          &ldquo;Sobre&rdquo; e do rodapé passaram para a secção{' '}
+          <a href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
+            Textos
+          </a>{' '}
+          no menu lateral.
+        </p>
       </div>
 
       <Button

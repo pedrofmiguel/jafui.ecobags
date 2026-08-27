@@ -11,9 +11,7 @@ import { X, Plus } from 'lucide-react'
 import { rateForWeight, formatWeight } from '@/lib/shipping'
 import type { ProductCategory, ShippingRate } from '@/types'
 
-const inputClass =
-  'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] text-sm'
-const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
+import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
 interface Props {
   initialCategories: ProductCategory[]
@@ -215,7 +213,7 @@ export function ShippingManager({
       <section className="space-y-4">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Tipos de Produto</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             O peso de cada tipo é usado para calcular automaticamente o custo de envio.
           </p>
         </div>
@@ -228,7 +226,7 @@ export function ShippingManager({
           </div>
 
           {categories.length === 0 && (
-            <p className="px-4 py-6 text-sm text-gray-400 text-center">
+            <p className="px-4 py-6 text-sm text-gray-600 text-center">
               Ainda não há tipos de produto.
             </p>
           )}
@@ -261,7 +259,7 @@ export function ShippingManager({
                   {dirty && (
                     <button
                       onClick={() => saveCategory(c)}
-                      className="text-[10px] tracking-widest uppercase bg-[#0D0D0D] text-white px-2.5 py-1.5 rounded-sm hover:bg-[#5C4030] transition-colors"
+                      className="text-[11px] font-semibold tracking-wide uppercase bg-[#0D0D0D] text-white px-2.5 py-1.5 rounded-sm hover:bg-[#5C4030] transition-colors"
                     >
                       Guardar
                     </button>
@@ -269,7 +267,7 @@ export function ShippingManager({
                   <button
                     onClick={() => deleteCategory(c)}
                     aria-label={`Eliminar ${c.name}`}
-                    className="text-gray-300 hover:text-red-500 transition-colors p-1"
+                    className="text-gray-500 hover:text-red-500 transition-colors p-1"
                   >
                     <X size={14} />
                   </button>
@@ -302,7 +300,7 @@ export function ShippingManager({
           </div>
           <button
             type="submit"
-            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
+            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
           >
             <Plus size={12} /> Adicionar
           </button>
@@ -315,7 +313,7 @@ export function ShippingManager({
       <section className="space-y-4">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Tarifas de Envio</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Cada tarifa cobre encomendas até esse peso. Usa-se sempre a tarifa mais barata
             que cobre o peso total.
           </p>
@@ -329,7 +327,7 @@ export function ShippingManager({
           </div>
 
           {rates.length === 0 && (
-            <p className="px-4 py-6 text-sm text-gray-400 text-center">
+            <p className="px-4 py-6 text-sm text-gray-600 text-center">
               Sem tarifas configuradas — o envio terá de ser calculado manualmente.
             </p>
           )}
@@ -352,7 +350,7 @@ export function ShippingManager({
                     }
                     className={`${inputClass} h-9 w-32`}
                   />
-                  <span className="text-xs text-gray-400 tabular-nums">
+                  <span className="text-[13px] text-gray-600 tabular-nums">
                     {formatWeight(parseInt(d.max_weight_g, 10) || 0)}
                   </span>
                 </div>
@@ -370,7 +368,7 @@ export function ShippingManager({
                   {dirty && (
                     <button
                       onClick={() => saveRate(r)}
-                      className="text-[10px] tracking-widest uppercase bg-[#0D0D0D] text-white px-2.5 py-1.5 rounded-sm hover:bg-[#5C4030] transition-colors"
+                      className="text-[11px] font-semibold tracking-wide uppercase bg-[#0D0D0D] text-white px-2.5 py-1.5 rounded-sm hover:bg-[#5C4030] transition-colors"
                     >
                       Guardar
                     </button>
@@ -378,7 +376,7 @@ export function ShippingManager({
                   <button
                     onClick={() => deleteRate(r)}
                     aria-label="Eliminar tarifa"
-                    className="text-gray-300 hover:text-red-500 transition-colors p-1"
+                    className="text-gray-500 hover:text-red-500 transition-colors p-1"
                   >
                     <X size={14} />
                   </button>
@@ -414,7 +412,7 @@ export function ShippingManager({
           </div>
           <button
             type="submit"
-            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[10px] tracking-widest uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
+            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
           >
             <Plus size={12} /> Adicionar
           </button>
@@ -427,7 +425,7 @@ export function ShippingManager({
       <section className="space-y-4">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Peso da Embalagem</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Somado uma vez a cada encomenda (caixa, envelope, papel).
           </p>
         </div>
@@ -445,7 +443,7 @@ export function ShippingManager({
           {packaging !== savedPackaging && (
             <Button
               onClick={savePackaging}
-              className="bg-[#0D0D0D] text-white hover:bg-[#5C4030] tracking-widest uppercase text-[10px] font-medium rounded-sm h-9 px-4"
+              className="bg-[#0D0D0D] text-white hover:bg-[#5C4030] tracking-widest uppercase text-[11px] font-medium rounded-sm h-9 px-4"
             >
               Guardar
             </Button>
@@ -459,7 +457,7 @@ export function ShippingManager({
       <section className="space-y-4">
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Simulador</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-[13px] text-gray-600">
             Experimenta um peso para ver que tarifa se aplica.
           </p>
         </div>
@@ -485,7 +483,7 @@ export function ShippingManager({
                   onClick={() =>
                     setSimWeight(String((parseInt(simWeight, 10) || 0) + c.weight_g))
                   }
-                  className="text-[10px] tracking-wide border border-gray-200 text-gray-500 px-2 py-1 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
+                  className="text-[11px] tracking-wide border border-gray-200 text-gray-500 px-2 py-1 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
                 >
                   + {c.name}
                 </button>
@@ -494,7 +492,7 @@ export function ShippingManager({
                 <button
                   type="button"
                   onClick={() => setSimWeight('')}
-                  className="text-[10px] tracking-wide text-gray-400 px-2 py-1 hover:text-red-500 transition-colors"
+                  className="text-[11px] tracking-wide text-gray-600 px-2 py-1 hover:text-red-500 transition-colors"
                 >
                   Limpar
                 </button>
@@ -509,7 +507,7 @@ export function ShippingManager({
                 <p className="text-sm text-[#0D0D0D] mt-1 tabular-nums">
                   {formatWeight(simTotal)}
                 </p>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-[11px] text-gray-600">
                   artigos + {parseInt(packaging, 10) || 0}g embalagem
                 </p>
               </div>

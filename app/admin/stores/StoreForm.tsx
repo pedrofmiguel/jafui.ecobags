@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { adminInput, adminLabel } from '../adminStyles'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,8 +49,8 @@ export function StoreForm({ store, mode }: StoreFormProps) {
     setLoading(false)
   }
 
-  const inputClass = 'rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] h-10 text-sm text-[#0D0D0D]'
-  const labelClass = 'text-[10px] tracking-widest uppercase text-gray-500'
+  const inputClass = `${adminInput} h-10`
+  const labelClass = adminLabel
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md space-y-4">
@@ -71,7 +72,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
           <Input required type="number" step="any" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="-8.6291" className={inputClass} />
         </div>
       </div>
-      <p className="text-xs text-gray-400">
+      <p className="text-[13px] text-gray-600">
         Dica: clica com o botão direito num local no Google Maps → copiar coordenadas
       </p>
       <div className="space-y-1.5">

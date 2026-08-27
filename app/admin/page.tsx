@@ -44,7 +44,7 @@ export default async function AdminDashboard() {
             <p className={`text-4xl font-bold tabular-nums ${s.urgent ? 'text-amber-600' : 'text-[#0D0D0D]'}`}>
               {s.count}
             </p>
-            <p className={`text-[11px] tracking-widest uppercase mt-2 ${s.urgent ? 'text-amber-500' : 'text-gray-400'}`}>
+            <p className={`text-[11px] tracking-widest uppercase mt-2 ${s.urgent ? 'text-amber-500' : 'text-gray-600'}`}>
               {s.label}
             </p>
           </Link>
