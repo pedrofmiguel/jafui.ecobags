@@ -57,6 +57,9 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
   )
+  const [allTags, setAllTags] = useState<Tag[]>(tags)
+  const [newTag, setNewTag] = useState('')
+  const [addingTag, setAddingTag] = useState(false)
   const [variants, setVariants] = useState<VariantDraft[]>(
     (product?.variants ?? []).map((v) => ({ ...v, image: v.image ?? '' })) as VariantDraft[]
   )
@@ -98,6 +101,68 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     setSelectedTags((prev) =>
       prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
     )
+  }
+
+  /**
+   * Creates a tag without leaving the product form. Tags are global, so this
+   * one stays even if the product is never saved — same as the Tags page.
+   */
+  async function handleAddTag() {
+    // Named tagName/tagSlug on purpose: plain name/slug would shadow the
+    // product's own state and mislead the next person editing this.
+    const tagName = newTag.trim()
+    if (!tagName) return
+
+    const tagSlug = autoSlug(tagName)
+    if (!tagSlug) {
+      toast.error('Esse nome não é válido para uma tag.')
+      return
+    }
+
+    // Already on screen — just select it rather than complaining.
+    const onScreen = allTags.find((t) => t.slug === tagSlug)
+    if (onScreen) {
+      if (!selectedTags.includes(onScreen.id)) toggleTag(onScreen.id)
+      setNewTag('')
+      toast.info(`"${onScreen.name}" já existia — foi selecionada.`)
+      return
+    }
+
+    setAddingTag(true)
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from('tags')
+      .insert({ name: tagName, slug: tagSlug })
+      .select()
+      .single()
+
+    if (error) {
+      // 23505 = the slug exists but was created elsewhere; adopt it.
+      if (error.code === '23505') {
+        const { data: existing } = await supabase
+          .from('tags')
+          .select('*')
+          .eq('slug', tagSlug)
+          .single()
+        if (existing) {
+          setAllTags((prev) => [...prev, existing as Tag])
+          setSelectedTags((prev) => [...prev, (existing as Tag).id])
+          setNewTag('')
+          setAddingTag(false)
+          toast.info(`"${(existing as Tag).name}" já existia — foi selecionada.`)
+          return
+        }
+      }
+      setAddingTag(false)
+      toast.error(`Erro ao criar tag: ${error.message}`)
+      return
+    }
+
+    setAllTags((prev) => [...prev, data as Tag])
+    setSelectedTags((prev) => [...prev, (data as Tag).id])
+    setNewTag('')
+    setAddingTag(false)
+    toast.success(`Tag "${tagName}" criada`)
   }
 
   async function handleVariantImageUpload(variantId: string, e: React.ChangeEvent<HTMLInputElement>) {
@@ -275,7 +340,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
       <div className="space-y-2">
         <Label className={labelClass}>Tags</Label>
         <div className="flex flex-wrap gap-2">
-          {tags.map((tag) => (
+          {allTags.map((tag) => (
             <button
               key={tag.id}
               type="button"
@@ -290,6 +355,34 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
             </button>
           ))}
         </div>
+
+        {/* Inline creation. Enter must be intercepted — this sits inside the
+            product form, so it would otherwise submit the whole product. */}
+        <div className="flex gap-2 pt-1">
+          <Input
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleAddTag()
+              }
+            }}
+            placeholder="Nova tag..."
+            className={`${inputClass} h-9 max-w-56`}
+          />
+          <button
+            type="button"
+            onClick={handleAddTag}
+            disabled={addingTag || !newTag.trim()}
+            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors disabled:opacity-40"
+          >
+            <Plus size={12} /> {addingTag ? 'A criar...' : 'Criar'}
+          </button>
+        </div>
+        <p className="text-xs text-gray-500">
+          A tag fica disponível para todos os produtos.
+        </p>
       </div>
 
       {/* Variants */}
