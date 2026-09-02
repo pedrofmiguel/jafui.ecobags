@@ -58,6 +58,9 @@ const pt = {
     close: 'Fechar',
     prevImage: 'Imagem anterior',
     nextImage: 'Próxima imagem',
+    inCategory: 'Ver categoria',
+    chooseModel: 'Escolha o modelo',
+    emptyCategory: 'Ainda sem produtos nesta categoria.',
   },
   wishlist: {
     title: 'Favoritos',
@@ -80,6 +83,9 @@ const pt = {
     search: 'Pesquisar artigos...',
     noResults: 'Nenhum produto encontrado',
     clearSearch: 'Limpar pesquisa',
+    priceFrom: 'desde',
+    oneModel: 'modelo',
+    manyModels: 'modelos',
   },
   home: {
     eyebrow: 'Porto · Artesanal · Upcycling',
@@ -244,6 +250,9 @@ const en: Dictionary = {
     close: 'Close',
     prevImage: 'Previous image',
     nextImage: 'Next image',
+    inCategory: 'View category',
+    chooseModel: 'Choose a model',
+    emptyCategory: 'Nothing in this category yet.',
   },
   wishlist: {
     title: 'Wishlist',
@@ -266,6 +275,9 @@ const en: Dictionary = {
     search: 'Search items...',
     noResults: 'No products found',
     clearSearch: 'Clear search',
+    priceFrom: 'from',
+    oneModel: 'model',
+    manyModels: 'models',
   },
   home: {
     eyebrow: 'Porto · Handmade · Upcycled',

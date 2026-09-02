@@ -11,20 +11,40 @@ export default async function HomePage() {
   const supabase = await createClient()
   const t = await getT()
 
-  const [{ data: rawProducts }, { data: tags }] = await Promise.all([
+  const [{ data: rawProducts }, { data: tags }, { data: rawChildren }] = await Promise.all([
+    // Only top-level entries appear in the grid. A categoria stands in for
+    // everything filed under it.
     supabase
       .from('products')
       .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*)')
+      .is('parent_id', null)
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
     supabase.from('tags').select('*').order('name'),
+    // Fetched separately and stitched below rather than embedded: a
+    // self-referencing embed needs a PostgREST hint that breaks quietly if
+    // the constraint is ever renamed.
+    supabase
+      .from('products')
+      .select('id, parent_id, name, slug, price, images, description, is_active, is_surprise, created_at')
+      .not('parent_id', 'is', null)
+      .eq('is_active', true),
   ])
+
+  const childrenOf = new Map<string, Product[]>()
+  for (const c of (rawChildren ?? []) as Product[]) {
+    if (!c.parent_id) continue
+    const list = childrenOf.get(c.parent_id) ?? []
+    list.push(c)
+    childrenOf.set(c.parent_id, list)
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const products: Product[] = (rawProducts ?? []).map((p: any) => ({
     ...p,
     tags: p.product_tags?.map((pt: { tags: unknown }) => pt.tags).filter(Boolean) ?? [],
     variants: p.product_variants ?? [],
+    children: childrenOf.get(p.id) ?? [],
   }))
 
   return (

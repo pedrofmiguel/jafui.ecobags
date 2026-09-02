@@ -9,7 +9,8 @@ import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { galleryFor, variantImages as variantGallery } from '@/lib/products'
+import { galleryFor, isBuyable, variantImages as variantGallery } from '@/lib/products'
+import { ProductCard } from './ProductCard'
 import type { Product, ProductVariant } from '@/types'
 
 interface ProductInteractiveProps {
@@ -18,6 +19,11 @@ interface ProductInteractiveProps {
 
 export function ProductInteractive({ product }: ProductInteractiveProps) {
   const { t } = useT()
+  // A categoria that does not sell directly is a container: it keeps its
+  // gallery and description but drops price, variants and add-to-cart.
+  const buyable = isBuyable(product)
+  const children = product.children ?? []
+
   const firstVariant = product.variants?.[0] ?? null
   const fallback = product.images[0] ?? null
 
@@ -170,7 +176,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             <h1 className="text-2xl md:text-3xl font-light tracking-[0.1em] uppercase text-ink">
               {product.name}
             </h1>
-            <p className="text-xl text-ink mt-2">€{finalPrice.toFixed(2)}</p>
+            {buyable && <p className="text-xl text-ink mt-2">€{finalPrice.toFixed(2)}</p>}
           </div>
 
           {product.tags && product.tags.length > 0 && (
@@ -192,7 +198,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           )}
 
           {/* Variant selectors */}
-          {Object.keys(byType).length > 0 && (
+          {buyable && Object.keys(byType).length > 0 && (
             <div className="space-y-4">
               {Object.entries(byType).map(([type, items]) => (
                 <div key={type}>
@@ -241,6 +247,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           )}
 
           {/* Actions */}
+          {buyable && (
           <div className="flex gap-3">
             <Button
               onClick={handleAddToCart}
@@ -257,12 +264,27 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
             </button>
           </div>
+          )}
 
           <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed whitespace-pre-line">
             {t.product.craftNote}
           </p>
         </div>
       </div>
+
+      {/* ── Products inside this categoria ── */}
+      {children.length > 0 && (
+        <div>
+          <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-4">
+            {t.product.chooseModel}
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+            {children.map((c) => (
+              <ProductCard key={c.id} product={c} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── More product images ── */}
       {product.images.length > 0 && (

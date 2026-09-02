@@ -26,22 +26,38 @@ export default async function ProductPage({ params }: PageProps) {
 
   if (!raw) notFound()
 
+  // Fetched separately from the product itself: a self-referencing embed
+  // needs a PostgREST hint that breaks quietly if the constraint is renamed.
+  const [{ data: children }, { data: parent }] = await Promise.all([
+    supabase
+      .from('products')
+      .select('*')
+      .eq('parent_id', raw.id)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false }),
+    raw.parent_id
+      ? supabase.from('products').select('id, name, slug').eq('id', raw.parent_id).single()
+      : Promise.resolve({ data: null }),
+  ])
+
   const product: Product = {
     ...raw,
     tags: (raw.product_tags as Array<{ tags: Tag }> | null)?.map((pt) => pt.tags).filter(Boolean) ?? [],
     variants: raw.product_variants ?? [],
     category: (Array.isArray(raw.category) ? raw.category[0] : raw.category) ?? null,
+    children: (children ?? []) as Product[],
+    parent: (parent as Product) ?? null,
   }
 
   return (
     <div className="bg-[#F0E8D8] min-h-screen">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-[#0D0D0D] transition-colors mb-8"
+          href={product.parent ? `/products/${product.parent.slug}` : '/'}
+          className="inline-flex items-center gap-1 text-[10px] tracking-widest uppercase text-[#5C4030] hover:text-[#0D0D0D] transition-colors mb-8"
         >
           <ChevronLeft size={12} />
-          {t.product.backToShop}
+          {product.parent ? product.parent.name : t.product.backToShop}
         </Link>
 
         <ProductInteractive product={product} />

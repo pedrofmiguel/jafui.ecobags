@@ -18,6 +18,10 @@ interface ProductFormProps {
   product?: Product
   tags: Tag[]
   categories: ProductCategory[]
+  /** Top-level products this one may be filed under. Excludes itself. */
+  parents: Array<{ id: string; name: string }>
+  /** True when this product already holds sub-products, i.e. it is a categoria. */
+  hasChildren?: boolean
   mode: 'create' | 'edit'
 }
 
@@ -43,7 +47,7 @@ function uploadPath(folder: string, file: File): string {
   return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
-export function ProductForm({ product, tags, categories, mode }: ProductFormProps) {
+export function ProductForm({ product, tags, categories, parents, hasChildren = false, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -57,6 +61,8 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   // this just preserves whatever the product already had on save.
   const isSurprise = product?.is_surprise ?? false
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
+  const [parentId, setParentId] = useState(product?.parent_id ?? '')
+  const [sellsDirectly, setSellsDirectly] = useState(product?.sells_directly ?? true)
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
@@ -237,6 +243,11 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
       is_active: isActive,
       is_surprise: isSurprise,
       category_id: categoryId || null,
+      // A product holding sub-products cannot itself sit inside one; the DB
+      // trigger enforces this too, so the select is disabled rather than
+      // letting the save fail with a Postgres error.
+      parent_id: hasChildren ? null : parentId || null,
+      sells_directly: sellsDirectly,
       images,
     }
     let productId = product?.id
@@ -327,6 +338,54 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
           </p>
         </div>
       </div>
+
+      {/* Hierarchy */}
+      <div className="space-y-1.5">
+        <Label className={labelClass}>Categoria</Label>
+        <select
+          value={parentId}
+          onChange={(e) => setParentId(e.target.value)}
+          disabled={hasChildren}
+          className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm disabled:bg-gray-100 disabled:text-gray-500"
+        >
+          <option value="">— Produto solto (sem categoria) —</option>
+          {parents.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {hasChildren ? (
+          <p className="text-[13px] text-gray-600">
+            Este produto é uma <strong>categoria</strong> e já tem produtos dentro,
+            por isso não pode ser colocado dentro de outra.
+          </p>
+        ) : (
+          <p className="text-[13px] text-gray-600">
+            Deixe vazio para um produto solto. Escolha uma categoria para o
+            colocar dentro dela — na loja aparece a categoria, e os produtos
+            dentro dela ao abrir.
+          </p>
+        )}
+      </div>
+
+      {hasChildren && (
+        <div className="space-y-1.5 border border-gray-300 rounded-sm p-4 bg-gray-50">
+          <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sellsDirectly}
+              onChange={(e) => setSellsDirectly(e.target.checked)}
+              className="accent-[#0D0D0D] mt-0.5"
+            />
+            <span>Esta categoria também se vende como produto</span>
+          </label>
+          <p className="text-[13px] text-gray-600">
+            Desligado, a página da categoria só mostra os produtos que estão
+            dentro dela, sem preço nem botão de compra.
+          </p>
+        </div>
+      )}
 
       {/* Flags */}
       <div className="flex gap-6">

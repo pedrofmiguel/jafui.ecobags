@@ -18,7 +18,15 @@ export function ProductGrid({ products, tags }: ProductGridProps) {
   const { t } = useT()
 
   const filtered = useMemo(() => {
-    return products.filter((p) => {
+    // Without a search term the grid shows only top-level entries, so a
+    // categoria stands in for what is filed under it. A search has to reach
+    // inside those categorias too, or a product would become unfindable the
+    // moment it was filed under one.
+    const pool = search
+      ? [...products, ...products.flatMap((p) => p.children ?? [])]
+      : products
+
+    return pool.filter((p) => {
       const matchesSearch =
         !search ||
         p.name.toLowerCase().includes(search.toLowerCase()) ||
