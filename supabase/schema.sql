@@ -7,10 +7,42 @@
 -- Safe to run against an existing database: every statement is
 -- idempotent, so it only fills in what is missing.
 --
--- Two things it cannot do for you, in the dashboard:
---   1. Storage → New bucket → "product-images", Public = ON
---   2. Authentication → Users → Add user (the admin login)
+-- One thing it cannot do for you, in the dashboard:
+--   Authentication → Users → Add user (the admin login)
+--
+-- The product-images bucket and its policies ARE handled below.
 -- ============================================================
+
+
+-- ============================================================
+-- Storage: product-images bucket
+--
+-- Marking a bucket "Public" in the dashboard only grants public READ.
+-- Uploading still needs an explicit insert policy on storage.objects, or
+-- the backoffice fails with "new row violates row-level security policy".
+-- ============================================================
+
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do update set public = true;
+
+-- Anyone may read: product photos are shown on the public shop.
+drop policy if exists "Public read product images" on storage.objects;
+create policy "Public read product images" on storage.objects
+  for select using (bucket_id = 'product-images');
+
+-- Only a signed-in admin may add, replace or remove them.
+drop policy if exists "Admin upload product images" on storage.objects;
+create policy "Admin upload product images" on storage.objects
+  for insert to authenticated with check (bucket_id = 'product-images');
+
+drop policy if exists "Admin update product images" on storage.objects;
+create policy "Admin update product images" on storage.objects
+  for update to authenticated using (bucket_id = 'product-images');
+
+drop policy if exists "Admin delete product images" on storage.objects;
+create policy "Admin delete product images" on storage.objects
+  for delete to authenticated using (bucket_id = 'product-images');
 
 
 -- ============================================================
