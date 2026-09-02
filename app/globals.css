@@ -120,35 +120,3 @@
     @apply font-sans;
   }
 }
-
-/* ── Hero illustration: nodding along to music ───────────────── */
-
-/* Rotates from the neck, with a small lift so it reads as a nod
-   rather than a pivot. Two beats per cycle. */
-@keyframes head-bob {
-  0%   { transform: rotate(-3.5deg) translateY(0); }
-  25%  { transform: rotate(0deg)    translateY(-1.5px); }
-  50%  { transform: rotate(3.5deg)  translateY(0); }
-  75%  { transform: rotate(0deg)    translateY(-1.5px); }
-  100% { transform: rotate(-3.5deg) translateY(0); }
-}
-
-/* The shoulders follow the head, but far less — otherwise the
-   whole figure looks like it is swaying rather than nodding. */
-@keyframes body-sway {
-  0%, 100% { transform: rotate(-0.8deg); }
-  50%      { transform: rotate(0.8deg); }
-}
-
-@keyframes note-float {
-  0%   { opacity: 0; transform: translate(0, 0) rotate(-8deg); }
-  15%  { opacity: 0.75; }
-  70%  { opacity: 0.45; }
-  100% { opacity: 0; transform: translate(6px, -34px) rotate(10deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-figure * {
-    animation: none !important;
-  }
-}
