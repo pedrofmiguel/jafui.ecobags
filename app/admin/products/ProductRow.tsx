@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { CornerDownRight } from 'lucide-react'
+import { CornerDownRight, Star } from 'lucide-react'
 import { DeleteProductButton } from './DeleteProductButton'
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
     name: string
     price: number
     is_active: boolean
+    is_featured?: boolean
   }
   /** 0 for a categoria or a solo product, 1 for a product inside a categoria. */
   depth?: number
@@ -46,6 +47,15 @@ export function ProductRow({ product: p, depth = 0, childCount = 0 }: Props) {
           {childCount > 0 && (
             <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 bg-gray-100 border border-gray-200 rounded-sm px-1.5 py-0.5">
               Categoria · {childCount}
+            </span>
+          )}
+          {p.is_featured && (
+            <span
+              title="Aparece na página inicial"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800 bg-amber-50 border border-amber-300 rounded-sm px-1.5 py-0.5"
+            >
+              <Star size={10} className="fill-amber-800 stroke-amber-800" aria-hidden />
+              Destaque
             </span>
           )}
         </span>
