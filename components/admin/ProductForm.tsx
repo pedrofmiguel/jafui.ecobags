@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { variantImages } from '@/lib/products'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,7 +28,7 @@ interface VariantDraft {
   value: string
   stock: number
   price_modifier: number
-  image: string
+  images: string[]
   /** Overrides the product's type for shipping weight. */
   category_id: string
 }
@@ -67,7 +68,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   const [variants, setVariants] = useState<VariantDraft[]>(
     (product?.variants ?? []).map((v) => ({
       ...v,
-      image: v.image ?? '',
+      images: variantImages(v),
       category_id: v.category_id ?? '',
     })) as VariantDraft[]
   )
@@ -174,23 +175,43 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   }
 
   async function handleVariantImageUpload(variantId: string, e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setUploading(true)
     const supabase = createClient()
-    const path = uploadPath('variants', file)
-    const { error } = await supabase.storage.from('product-images').upload(path, file)
-    if (error) {
-      toast.error(`Erro no upload da imagem: ${error.message}`)
-      return
+    const urls: string[] = []
+    for (const file of Array.from(files)) {
+      const path = uploadPath('variants', file)
+      const { error } = await supabase.storage.from('product-images').upload(path, file)
+      if (error) {
+        toast.error(`Erro no upload da imagem: ${error.message}`)
+      } else {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+        urls.push(data.publicUrl)
+      }
     }
-    const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-    updateVariant(variantId, 'image', data.publicUrl)
+    // Appends, so picking a second batch adds to the gallery instead of
+    // replacing what was already uploaded.
+    setVariants((prev) =>
+      prev.map((v) => (v.id === variantId ? { ...v, images: [...v.images, ...urls] } : v))
+    )
+    setUploading(false)
+    // Lets the same file be picked again after a removal.
+    e.target.value = ''
+  }
+
+  function removeVariantImage(variantId: string, url: string) {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId ? { ...v, images: v.images.filter((i) => i !== url) } : v
+      )
+    )
   }
 
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, image: '', category_id: '' },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, images: [], category_id: '' },
     ])
   }
 
@@ -247,7 +268,10 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
           value: v.value,
           stock: v.stock,
           price_modifier: v.price_modifier,
-          image: v.image,
+          images: v.images,
+          // The legacy singular column is kept in sync so anything still
+          // reading it during the transition shows the lead photo.
+          image: v.images[0] ?? null,
           category_id: v.category_id || null,
         }))
       )
@@ -421,38 +445,42 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
         <Label className={labelClass}>Variantes</Label>
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
-            {/* Image thumbnail */}
-            <label className="flex-shrink-0 cursor-pointer group relative">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagem</p>
-              <div className={`w-14 h-16 overflow-hidden rounded-sm flex items-center justify-center transition-colors relative ${
-                v.image ? 'bg-gray-100' : 'bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D]'
-              }`}>
-                {v.image ? (
-                  <>
+            {/* Variant gallery. The first image leads the product page. */}
+            <div className="flex-shrink-0 w-14">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagens</p>
+              <div className="flex flex-col gap-1">
+                {v.images.map((img) => (
+                  <div key={img} className="relative w-14 h-16 overflow-hidden rounded-sm bg-gray-100">
                     {/* eslint-disable-next-line @next/next/no-img-element -- see note above */}
-                    <img src={v.image} alt="" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                      <Upload size={12} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center gap-1">
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeVariantImage(v.id, img)}
+                      aria-label="Remover imagem"
+                      className="absolute top-0 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-bl-sm"
+                    >
+                      <X size={8} />
+                    </button>
+                  </div>
+                ))}
+                <label className="cursor-pointer group">
+                  <div className="w-14 h-10 bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D] rounded-sm flex flex-col items-center justify-center transition-colors">
                     <Upload size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
                     <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Add</span>
                   </div>
-                )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleVariantImageUpload(v.id, e)}
+                    className="hidden"
+                  />
+                </label>
               </div>
-              {v.image && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.preventDefault(); updateVariant(v.id, 'image', '') }}
-                  className="absolute top-6 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-sm"
-                >
-                  <X size={8} />
-                </button>
+              {v.images.length > 1 && (
+                <p className="text-[9px] text-gray-500 mt-1 leading-tight">A 1.ª é a principal</p>
               )}
-              <input type="file" accept="image/*" onChange={(e) => handleVariantImageUpload(v.id, e)} className="hidden" />
-            </label>
+            </div>
 
             {/* Fields */}
             <div className="flex-1 space-y-2">

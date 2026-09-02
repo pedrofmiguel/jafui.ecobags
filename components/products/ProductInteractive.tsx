@@ -9,6 +9,7 @@ import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { galleryFor, variantImages as variantGallery } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 
 interface ProductInteractiveProps {
@@ -17,18 +18,18 @@ interface ProductInteractiveProps {
 
 export function ProductInteractive({ product }: ProductInteractiveProps) {
   const { t } = useT()
-  const variantImages = (product.variants ?? [])
-    .map((v) => v.image)
-    .filter((img): img is string => !!img)
-
+  const firstVariant = product.variants?.[0] ?? null
   const fallback = product.images[0] ?? null
 
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(firstVariant)
   const [activeImage, setActiveImage] = useState<string | null>(
-    variantImages[0] ?? fallback
+    galleryFor(product, firstVariant)[0] ?? fallback
   )
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
-    product.variants?.[0] ?? null
-  )
+
+  // The strip under the main image is the selected variant's own gallery.
+  // When a variant has no photos the product gallery further down covers it,
+  // so the strip stays hidden rather than repeating those thumbnails.
+  const variantStrip = selectedVariant ? variantGallery(selectedVariant) : []
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   const { addItem: addToCart } = useCartStore()
@@ -53,15 +54,9 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
     }
   }, [lightboxIndex, product.images.length])
 
-  function handleThumbnailClick(img: string) {
-    setActiveImage(img)
-    const match = (product.variants ?? []).find((v) => v.image === img)
-    if (match) setSelectedVariant(match)
-  }
-
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
-    setActiveImage(v.image || fallback)
+    setActiveImage(galleryFor(product, v)[0] ?? fallback)
   }
 
   function handleAddToCart() {
@@ -137,12 +132,12 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           </div>
 
           {/* Variation image thumbnails */}
-          {variantImages.length > 1 && (
+          {variantStrip.length > 1 && (
             <div className="grid grid-cols-5 gap-2">
-              {variantImages.map((img, i) => (
+              {variantStrip.map((img, i) => (
                 <button
                   key={img}
-                  onClick={() => handleThumbnailClick(img)}
+                  onClick={() => setActiveImage(img)}
                   className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-all ${
                     activeImage === img
                       ? 'ring-2 ring-ink ring-offset-1 ring-offset-[#C4B49C]'

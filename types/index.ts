@@ -16,7 +16,10 @@ export interface ProductVariant {
   value: string
   stock: number
   price_modifier: number
+  /** @deprecated Read-only fallback for rows written before galleries. Use images. */
   image?: string
+  /** The variant gallery. Replaces the product gallery while selected. */
+  images?: string[]
   /**
    * The variant's own product type. Takes precedence over the product's for
    * shipping weight, so a collection can hold a porta-chaves and a mochila
@@ -67,9 +70,17 @@ export interface Product {
   is_surprise: boolean
   category_id?: string | null
   created_at: string
+  /** Null for a categoria (top level); set for a produto inside one. */
+  parent_id?: string | null
+  /** A categoria with this unset is a pure container and cannot be bought. */
+  sells_directly?: boolean
   tags?: Tag[]
   variants?: ProductVariant[]
   category?: ProductCategory | null
+  /** Populated on a categoria page. Nesting is capped at one level. */
+  children?: Product[]
+  /** Populated on a produto page, for the breadcrumb back up. */
+  parent?: Product | null
 }
 
 export interface StoreLocation {

@@ -88,6 +88,42 @@ create table if not exists products (
 alter table products
   add column if not exists category_id uuid references product_categories(id) on delete set null;
 
+-- Hierarchy. A "categoria" is just a product that has children, so the whole
+-- existing product flow (form, gallery, tags, slug, page) is reused as-is.
+-- Nesting is capped at one level: categoria -> produto -> variante.
+alter table products
+  add column if not exists parent_id uuid references products(id) on delete cascade;
+
+create index if not exists products_parent_id_idx on products(parent_id);
+
+-- A categoria may also be sold in its own right. Unchecked, it is a pure
+-- container and its page only lists the products underneath it.
+alter table products
+  add column if not exists sells_directly boolean not null default true;
+
+create or replace function enforce_product_depth() returns trigger as $
+begin
+  if new.parent_id is null then
+    return new;
+  end if;
+  if new.parent_id = new.id then
+    raise exception 'Um produto nao pode ser pai de si proprio';
+  end if;
+  if exists (select 1 from products p where p.id = new.parent_id and p.parent_id is not null) then
+    raise exception 'So e suportado um nivel: categoria -> produto';
+  end if;
+  if exists (select 1 from products c where c.parent_id = new.id) then
+    raise exception 'Um produto com sub-produtos nao pode ser colocado dentro de outro';
+  end if;
+  return new;
+end;
+$ language plpgsql;
+
+drop trigger if exists products_depth_guard on products;
+create trigger products_depth_guard
+  before insert or update of parent_id on products
+  for each row execute function enforce_product_depth();
+
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
@@ -108,6 +144,15 @@ alter table product_variants
   add column if not exists category_id uuid references product_categories(id) on delete set null;
 -- "Grupo" is optional in the backoffice, so label must be nullable.
 alter table product_variants alter column label drop not null;
+
+-- A variant carries a gallery of its own. "image" is kept as a read-only
+-- fallback for one release so older rows keep rendering; new writes go to
+-- "images" only.
+alter table product_variants add column if not exists images text[] not null default '{}';
+
+update product_variants
+   set images = array[image]
+ where image is not null and image <> '' and images = '{}';
 
 create table if not exists product_tags (
   product_id uuid not null references products(id) on delete cascade,
