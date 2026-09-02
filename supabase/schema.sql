@@ -1,16 +1,37 @@
 -- ============================================================
--- jafui.ecobags — Supabase Schema
--- Run this in the Supabase SQL editor
+-- jafui.ecobags — database schema
+--
+-- The live source of truth is Supabase itself; this file is the
+-- written record of it, and what you would run to rebuild from zero.
+--
+-- Safe to run against an existing database: every statement is
+-- idempotent, so it only fills in what is missing.
+--
+-- Two things it cannot do for you, in the dashboard:
+--   1. Storage → New bucket → "product-images", Public = ON
+--   2. Authentication → Users → Add user (the admin login)
 -- ============================================================
 
--- Tags
+
+-- ============================================================
+-- Catalogue
+-- ============================================================
+
 create table if not exists tags (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   slug text not null unique
 );
 
--- Products
+-- Product types. weight_g drives the shipping estimate.
+create table if not exists product_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  weight_g int not null check (weight_g > 0),
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -23,26 +44,32 @@ create table if not exists products (
   created_at timestamptz not null default now()
 );
 
--- Product variants (color, size, surprise)
+-- Nullable on purpose: a product without a type falls back to a
+-- default weight rather than blocking the order.
+alter table products
+  add column if not exists category_id uuid references product_categories(id) on delete set null;
+
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
-  type text not null check (type in ('color', 'size', 'surprise')),
-  label text not null,
+  type text not null default 'color',
+  label text,
   value text not null,
   stock int not null default 0,
   price_modifier numeric(10,2) not null default 0,
   is_active boolean not null default true
 );
 
--- Product ↔ Tag join
+alter table product_variants add column if not exists image text;
+-- "Grupo" is optional in the backoffice, so label must be nullable.
+alter table product_variants alter column label drop not null;
+
 create table if not exists product_tags (
   product_id uuid not null references products(id) on delete cascade,
   tag_id uuid not null references tags(id) on delete cascade,
   primary key (product_id, tag_id)
 );
 
--- Store locations (pins on the map)
 create table if not exists store_locations (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -53,35 +80,46 @@ create table if not exists store_locations (
   created_at timestamptz not null default now()
 );
 
--- ============================================================
--- Row Level Security
--- ============================================================
-
-alter table tags enable row level security;
-alter table products enable row level security;
-alter table product_variants enable row level security;
-alter table product_tags enable row level security;
-alter table store_locations enable row level security;
-
--- Public read for all tables
-create policy "Public read tags" on tags for select using (true);
-create policy "Public read products" on products for select using (is_active = true);
-create policy "Public read variants" on product_variants for select using (is_active = true);
-create policy "Public read product_tags" on product_tags for select using (true);
-create policy "Public read store_locations" on store_locations for select using (true);
-
--- Authenticated admin write
-create policy "Admin write tags" on tags for all using (auth.role() = 'authenticated');
-create policy "Admin write products" on products for all using (auth.role() = 'authenticated');
-create policy "Admin write variants" on product_variants for all using (auth.role() = 'authenticated');
-create policy "Admin write product_tags" on product_tags for all using (auth.role() = 'authenticated');
-create policy "Admin write store_locations" on store_locations for all using (auth.role() = 'authenticated');
 
 -- ============================================================
--- Storage: product-images bucket
--- Create manually in Supabase dashboard → Storage → New bucket
--- Name: product-images, Public: true
+-- Shipping
 -- ============================================================
+
+-- Weight brackets. The cheapest bracket covering the order wins.
+create table if not exists shipping_rates (
+  id uuid primary key default gen_random_uuid(),
+  max_weight_g int not null unique check (max_weight_g > 0),
+  price numeric(10,2) not null check (price >= 0),
+  sort_order int not null default 0
+);
+
+
+-- ============================================================
+-- Discounts
+-- ============================================================
+
+-- Codes are stored uppercase and validated server-side. There is
+-- deliberately NO public read policy: the checkout validates through a
+-- service-role route so nobody can enumerate codes from the browser.
+create table if not exists coupons (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  discount_type text not null check (discount_type in ('percent', 'fixed')),
+  discount_value numeric(10,2) not null check (discount_value > 0),
+  min_order_total numeric(10,2) not null default 0,
+  max_uses int,
+  used_count int not null default 0,
+  expires_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- Atomic, so two simultaneous orders cannot both slip past a usage limit.
+create or replace function increment_coupon_use(p_code text)
+returns void language sql security definer as $$
+  update coupons set used_count = used_count + 1 where code = p_code;
+$$;
+
 
 -- ============================================================
 -- Orders
@@ -89,8 +127,7 @@ create policy "Admin write store_locations" on store_locations for all using (au
 
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
-  status text not null default 'pending_approval'
-    check (status in ('pending_approval', 'approved', 'declined', 'paid')),
+  status text not null default 'pending_approval',
   customer_name text not null,
   customer_email text not null,
   customer_phone text,
@@ -99,15 +136,36 @@ create table if not exists orders (
   postal_code text not null,
   notes text,
   total numeric(10,2) not null,
-  stripe_multibanco_intent_id text,
-  stripe_multibanco_entity text,
-  stripe_multibanco_reference text,
-  stripe_multibanco_expires_at timestamptz,
-  stripe_card_session_id text,
-  stripe_card_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table orders
+  add column if not exists shipping_method text not null default 'pickup',
+  add column if not exists shipping_fee numeric(10,2) not null default 0,
+  add column if not exists sent_at timestamptz,
+  add column if not exists coupon_code text,
+  add column if not exists discount_amount numeric(10,2) not null default 0,
+  add column if not exists sumup_checkout_id text,
+  add column if not exists sumup_checkout_url text,
+  add column if not exists sumup_transaction_id text;
+
+-- NOTE: older databases may still carry unused stripe_multibanco_* and
+-- stripe_card_* columns from before the move to SumUp. Nothing reads them;
+-- they are omitted here rather than dropped, so this file stays non-destructive.
+
+-- Rebuilt rather than created, so re-running picks up newly allowed states.
+do $$
+declare c text;
+begin
+  select conname into c from pg_constraint
+  where conrelid = 'orders'::regclass and contype = 'c'
+    and pg_get_constraintdef(oid) like '%status%';
+  if c is not null then execute format('alter table orders drop constraint %I', c); end if;
+end $$;
+
+alter table orders add constraint orders_status_check
+  check (status in ('pending_approval', 'approved', 'declined', 'paid', 'sent'));
 
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
@@ -122,41 +180,181 @@ create table if not exists order_items (
   image text
 );
 
-alter table orders enable row level security;
-alter table order_items enable row level security;
-create policy "Public insert orders" on orders for insert with check (true);
-create policy "Public insert order_items" on order_items for insert with check (true);
-create policy "Admin full access orders" on orders for all using (auth.role() = 'authenticated');
-create policy "Admin full access order_items" on order_items for all using (auth.role() = 'authenticated');
 
--- Email templates on site_settings
+-- ============================================================
+-- Site settings — a single row, id = 1
+-- ============================================================
+
+create table if not exists site_settings (
+  id int primary key,
+  is_paused boolean not null default false,
+  pause_title text default 'Voltamos em breve',
+  pause_message text default '',
+  updated_at timestamptz not null default now()
+);
+
 alter table site_settings
+  -- active | paused | coming_soon. is_paused is kept in sync for anything
+  -- still reading the old flag.
+  add column if not exists site_mode text not null default 'active',
+  add column if not exists shipping_packaging_weight_g int not null default 50,
+  -- Backoffice-editable page copy, shaped { pt: {...}, en: {...} }.
+  -- Nullable: absent means "use the built-in text".
+  add column if not exists copy jsonb,
   add column if not exists email_pending_subject text default 'Recebemos o teu pedido — Jafui Ecobags',
   add column if not exists email_pending_body text default 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
   add column if not exists email_approved_subject text default 'O teu pedido foi aprovado — Jafui Ecobags',
   add column if not exists email_approved_body text default 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
   add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido — Jafui Ecobags',
-  add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.';
+  add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
+  add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem — Jafui Ecobags',
+  add column if not exists email_sent_body text default 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  -- Superseded by site_settings.copy, still read as a fallback so anything
+  -- written before the move to the copy blob is not lost.
+  add column if not exists hiw_intro text,
+  add column if not exists hiw_step1_title text,
+  add column if not exists hiw_step1_body text,
+  add column if not exists hiw_step2_title text,
+  add column if not exists hiw_step2_body text,
+  add column if not exists hiw_step3_title text,
+  add column if not exists hiw_step3_body text,
+  add column if not exists hiw_step4_title text,
+  add column if not exists hiw_step4_body text,
+  add column if not exists hiw_closing text;
 
--- Como Funciona editable content
-alter table site_settings
-  add column if not exists hiw_intro text default 'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.',
-  add column if not exists hiw_step1_title text default 'Escolhe a tua peça',
-  add column if not exists hiw_step1_body text default 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
-  add column if not exists hiw_step2_title text default 'Estado Pendente',
-  add column if not exists hiw_step2_body text default 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.',
-  add column if not exists hiw_step3_title text default 'Validação Manual',
-  add column if not exists hiw_step3_body text default 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.',
-  add column if not exists hiw_step4_title text default 'Confirmação',
-  add column if not exists hiw_step4_body text default 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.',
-  add column if not exists hiw_closing text default 'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!';
+alter table site_settings drop constraint if exists site_settings_site_mode_check;
+alter table site_settings add constraint site_settings_site_mode_check
+  check (site_mode in ('active', 'paused', 'coming_soon'));
+
+-- The app always reads row 1.
+insert into site_settings (id) values (1) on conflict (id) do nothing;
+
 
 -- ============================================================
--- Seed some example tags
+-- Row Level Security
+-- ============================================================
+
+alter table tags                enable row level security;
+alter table products            enable row level security;
+alter table product_variants    enable row level security;
+alter table product_tags        enable row level security;
+alter table store_locations     enable row level security;
+alter table product_categories  enable row level security;
+alter table shipping_rates      enable row level security;
+alter table coupons             enable row level security;
+alter table orders              enable row level security;
+alter table order_items         enable row level security;
+alter table site_settings       enable row level security;
+
+-- ── Public read ─────────────────────────────────────────────
+drop policy if exists "Public read tags" on tags;
+create policy "Public read tags" on tags for select using (true);
+
+drop policy if exists "Public read products" on products;
+create policy "Public read products" on products for select using (is_active = true);
+
+-- Declining an order deactivates that variant, which removes it from the shop.
+drop policy if exists "Public read variants" on product_variants;
+create policy "Public read variants" on product_variants for select using (is_active = true);
+
+drop policy if exists "Public read product_tags" on product_tags;
+create policy "Public read product_tags" on product_tags for select using (true);
+
+drop policy if exists "Public read store_locations" on store_locations;
+create policy "Public read store_locations" on store_locations for select using (true);
+
+drop policy if exists "Public read categories" on product_categories;
+create policy "Public read categories" on product_categories for select using (true);
+
+drop policy if exists "Public read shipping_rates" on shipping_rates;
+create policy "Public read shipping_rates" on shipping_rates for select using (true);
+
+drop policy if exists "Public read site_settings" on site_settings;
+create policy "Public read site_settings" on site_settings for select using (true);
+
+-- ── Public insert (checkout) ────────────────────────────────
+drop policy if exists "Public insert orders" on orders;
+create policy "Public insert orders" on orders for insert with check (true);
+
+drop policy if exists "Public insert order_items" on order_items;
+create policy "Public insert order_items" on order_items for insert with check (true);
+
+-- ── Authenticated admin ─────────────────────────────────────
+drop policy if exists "Admin write tags" on tags;
+create policy "Admin write tags" on tags for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write products" on products;
+create policy "Admin write products" on products for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write variants" on product_variants;
+create policy "Admin write variants" on product_variants for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write product_tags" on product_tags;
+create policy "Admin write product_tags" on product_tags for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write store_locations" on store_locations;
+create policy "Admin write store_locations" on store_locations for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write categories" on product_categories;
+create policy "Admin write categories" on product_categories for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write shipping_rates" on shipping_rates;
+create policy "Admin write shipping_rates" on shipping_rates for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin write site_settings" on site_settings;
+create policy "Admin write site_settings" on site_settings for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin manage coupons" on coupons;
+create policy "Admin manage coupons" on coupons for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin full access orders" on orders;
+create policy "Admin full access orders" on orders for all using (auth.role() = 'authenticated');
+
+drop policy if exists "Admin full access order_items" on order_items;
+create policy "Admin full access order_items" on order_items for all using (auth.role() = 'authenticated');
+
+
+-- ============================================================
+-- Seed data
+--
+-- Only inserted while the table is still empty, so re-running never
+-- overwrites weights or prices tuned in the backoffice.
+-- ============================================================
+
+insert into product_categories (name, weight_g, sort_order)
+select * from (values
+  ('Porta-chaves',             20,  1),
+  ('Porta-óculos',             23,  2),
+  ('Carteira',                 35,  3),
+  ('Estojo',                   60,  4),
+  ('Bolsa cintura pequena',    70,  5),
+  ('Nécessaire',               90,  6),
+  ('Porta-garrafas',          100,  7),
+  ('Capa de livro',           125,  8),
+  ('Bolsa de cintura grande', 145,  9),
+  ('Banana',                  167, 10),
+  ('Tambor',                  180, 11),
+  ('Totebag',                 260, 12),
+  ('Melancia',                265, 13),
+  ('Saco praia',              395, 14),
+  ('Mochila',                 400, 15)
+) as v(name, weight_g, sort_order)
+where not exists (select 1 from product_categories);
+
+-- CTT "2 dias — entrega ao domicílio" wholesale rates plus 23% IVA.
+-- CONFIRM against a real invoice: the CTT fuel surcharge is NOT included.
+insert into shipping_rates (max_weight_g, price, sort_order)
+select * from (values
+  (1000,  3.54, 1),
+  (5000,  3.74, 2),
+  (10000, 4.63, 3),
+  (15000, 5.71, 4),
+  (20000, 6.11, 5)
+) as v(max_weight_g, price, sort_order)
+where not exists (select 1 from shipping_rates);
+
 insert into tags (name, slug) values
-  ('Bags', 'bags'),
-  ('Tote', 'tote'),
+  ('Tote',     'tote'),
   ('Upcycled', 'upcycled'),
-  ('Limited', 'limited'),
-  ('Colourful', 'colourful')
+  ('Limitado', 'limitado')
 on conflict (slug) do nothing;
