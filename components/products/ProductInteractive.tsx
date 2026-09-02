@@ -233,7 +233,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                                 isSelected ? 'text-[#D4C4A8]' : 'text-[#5C4030]'
                               }`}
                             >
-                              {v.price_modifier > 0 ? '+' : ''}€{v.price_modifier.toFixed(2)}
+                              {v.price_modifier < 0 ? '-' : ''}€{Math.abs(v.price_modifier).toFixed(2)}
                             </span>
                           )}
                         </button>
