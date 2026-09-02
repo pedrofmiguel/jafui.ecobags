@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { getT } from '@/lib/i18n/server'
@@ -24,7 +24,10 @@ export default async function ProductPage({ params }: PageProps) {
     .eq('is_active', true)
     .single()
 
-  if (!raw) notFound()
+  // redirect rather than notFound: this streams, and a notFound here would
+  // return a 404 status and only bounce home from the client. A deleted or
+  // deactivated product should be a real server redirect.
+  if (!raw) redirect('/')
 
   // Fetched separately from the product itself: a self-referencing embed
   // needs a PostgREST hint that breaks quietly if the constraint is renamed.
