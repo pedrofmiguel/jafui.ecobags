@@ -19,7 +19,7 @@ export function Footer() {
           <div className="inline-flex items-center justify-center border border-dashed border-[#D4C4A8]/40 px-3 py-1 mb-4">
             <span className="font-black tracking-[0.25em] uppercase text-[#F0E8D8] text-xs">JAFUI</span>
           </div>
-          <p className="text-sm text-[#D4C4A8]/50 leading-relaxed max-w-xs">
+          <p className="text-sm text-[#D4C4A8]/50 leading-relaxed max-w-xs whitespace-pre-line">
             {t.footer.tagline}
           </p>
         </div>

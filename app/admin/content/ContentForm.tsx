@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,6 +31,9 @@ interface ResolvedHowItWorks {
 }
 
 const TAB_LABELS: Record<Locale, string> = { pt: 'Português', en: 'English' }
+
+/** Newlines survive to the page, so Enter is how a break is forced. */
+const ENTER_HELP = 'Carrega Enter onde quiseres partir a linha.'
 
 function Section({
   id,
@@ -118,6 +121,7 @@ export function ContentForm({
   const [copy, setCopy] = useState<LocalisedCopy>(initialCopy)
   const [hiw, setHiw] = useState<Record<Locale, ResolvedHowItWorks>>(initialHowItWorks)
   const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
 
   // Everything below reads and writes the ACTIVE tab's slice, so switching
   // tabs never discards unsaved edits on the other one.
@@ -132,10 +136,12 @@ export function ContentForm({
   const refLabel = isEn ? 'Português' : 'Original'
 
   function set<K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) {
+    setDirty(true)
     setCopy((prev) => ({ ...prev, [tab]: { ...prev[tab], [key]: value } }))
   }
 
   function setAbout(id: string, field: keyof AboutSlideCopy, value: string) {
+    setDirty(true)
     setCopy((prev) => {
       const slice = prev[tab] ?? {}
       return {
@@ -149,6 +155,7 @@ export function ContentForm({
   }
 
   function patchHiw(patch: Partial<ResolvedHowItWorks>) {
+    setDirty(true)
     setHiw((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }))
   }
 
@@ -207,8 +214,16 @@ export function ContentForm({
       toast.error(`Erro ao guardar: ${error.message}`)
       return
     }
+    setDirty(false)
     toast.success('Guardado!', { description: 'As duas versões foram atualizadas.' })
   }
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   const jumpLinks = [
     { id: 'inicial', label: 'Página Inicial' },
@@ -231,9 +246,10 @@ export function ContentForm({
   return (
     <div className="max-w-2xl pb-24">
 
-      {/* Language tabs */}
-      <div className="sticky top-0 z-10 bg-[#F4F4F4] pt-1 pb-3">
-        <div className="flex gap-1 border-b border-gray-200">
+      {/* Language tabs + save, pinned so both stay reachable */}
+      <div className="sticky top-0 z-20 bg-[#F4F4F4] pt-1 pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-200">
+          <div className="flex gap-1">
           {LOCALES.map((l) => (
             <button
               key={l}
@@ -249,6 +265,20 @@ export function ContentForm({
               {TAB_LABELS[l]}
             </button>
           ))}
+          </div>
+
+          <div className="flex items-center gap-3 pb-2">
+            {dirty && (
+              <span className="text-[13px] text-amber-700">Alterações por guardar</span>
+            )}
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-[#0D0D0D] text-white hover:bg-[#5C4030] tracking-widest uppercase text-xs font-medium rounded-sm h-9 px-6"
+            >
+              {saving ? 'A guardar...' : 'Guardar'}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -294,12 +324,16 @@ export function ContentForm({
             value={current.heroTagline ?? ''}
             onChange={(v) => set('heroTagline', v)}
             original={d.home.tagline}
+            rows={2}
+            help={ENTER_HELP}
           />
           <Field
             label="Frase — 2.ª linha"
             value={current.heroTaglineSecond ?? ''}
             onChange={(v) => set('heroTaglineSecond', v)}
             original={d.home.taglineSecond}
+            rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 
@@ -337,7 +371,7 @@ export function ContentForm({
                   original={original.title}
                   originalLabel={refLabel}
                   rows={2}
-                  help="Carrega Enter para partir o título em duas linhas."
+                  help={ENTER_HELP}
                 />
                 {original.body != null && (
                   <Field
@@ -492,6 +526,7 @@ export function ContentForm({
             onChange={(v) => set('productNote', v)}
             original={d.product.craftNote}
             rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 
@@ -521,6 +556,7 @@ export function ContentForm({
             onChange={(v) => set('footerTagline', v)}
             original={d.footer.tagline}
             rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 
