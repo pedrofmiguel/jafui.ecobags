@@ -74,6 +74,8 @@ export interface Product {
   parent_id?: string | null
   /** A categoria with this unset is a pure container and cannot be bought. */
   sells_directly?: boolean
+  /** Ticked to show on the front page. The full catalogue lives on /products. */
+  is_featured?: boolean
   tags?: Tag[]
   variants?: ProductVariant[]
   category?: ProductCategory | null

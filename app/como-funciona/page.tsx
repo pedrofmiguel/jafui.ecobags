@@ -74,7 +74,7 @@ export default async function ComoFuncionaPage() {
 
       {/* CTA */}
       <Link
-        href="/"
+        href="/products"
         className="inline-block border border-[#D4C4A8]/40 text-[#D4C4A8]/70 hover:text-[#F0E8D8] hover:border-[#D4C4A8]/70 text-[11px] tracking-widest uppercase px-8 py-3 transition-colors"
       >
         {s.cta}

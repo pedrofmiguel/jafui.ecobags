@@ -1,35 +1,44 @@
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
-import { ProductGrid } from '@/components/products/ProductGrid'
+import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { getT } from '@/lib/i18n/server'
-import type { Product, Tag } from '@/types'
+import type { Product } from '@/types'
 
 export const revalidate = 60
-
 
 export default async function HomePage() {
   const supabase = await createClient()
   const t = await getT()
 
-  const [{ data: rawProducts }, { data: tags }, { data: rawChildren }] = await Promise.all([
-    // Only top-level entries appear in the grid. A categoria stands in for
-    // everything filed under it.
-    supabase
-      .from('products')
-      .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*)')
-      .is('parent_id', null)
-      .eq('is_active', true)
-      .order('created_at', { ascending: false }),
-    supabase.from('tags').select('*').order('name'),
-    // Fetched separately and stitched below rather than embedded: a
-    // self-referencing embed needs a PostgREST hint that breaks quietly if
-    // the constraint is ever renamed.
-    supabase
-      .from('products')
-      .select('id, parent_id, name, slug, price, images, description, is_active, is_surprise, created_at')
-      .not('parent_id', 'is', null)
-      .eq('is_active', true),
-  ])
+  const { data: rawFeatured } = await supabase
+    .from('products')
+    .select('*, product_variants(*)')
+    .is('parent_id', null)
+    .eq('is_active', true)
+    .eq('is_featured', true)
+    .order('created_at', { ascending: false })
+
+  // Falls back to the most recent entries when nothing is ticked, so the
+  // front page is never blank on a fresh install or after a clear-out.
+  const { data: rawFallback } = (rawFeatured ?? []).length
+    ? { data: null }
+    : await supabase
+        .from('products')
+        .select('*, product_variants(*)')
+        .is('parent_id', null)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(8)
+
+  const top = (rawFeatured?.length ? rawFeatured : rawFallback ?? []) as Product[]
+
+  // Fetched separately and stitched: a self-referencing embed needs a
+  // PostgREST hint that fails silently if the constraint is renamed.
+  const { data: rawChildren } = await supabase
+    .from('products')
+    .select('id, parent_id, price, is_active')
+    .in('parent_id', top.map((p) => p.id).length ? top.map((p) => p.id) : ['00000000-0000-0000-0000-000000000000'])
+    .eq('is_active', true)
 
   const childrenOf = new Map<string, Product[]>()
   for (const c of (rawChildren ?? []) as Product[]) {
@@ -39,11 +48,9 @@ export default async function HomePage() {
     childrenOf.set(c.parent_id, list)
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const products: Product[] = (rawProducts ?? []).map((p: any) => ({
+  const featured: Product[] = top.map((p) => ({
     ...p,
-    tags: p.product_tags?.map((pt: { tags: unknown }) => pt.tags).filter(Boolean) ?? [],
-    variants: p.product_variants ?? [],
+    variants: p.variants ?? [],
     children: childrenOf.get(p.id) ?? [],
   }))
 
@@ -85,13 +92,13 @@ export default async function HomePage() {
       </section>
 
 
-      {/* ── Product grid ────────────────────────────────── */}
+      {/* ── Featured ────────────────────────────────────── */}
       <div
         className="bg-[#F0E8D8]"
         style={{ animation: 'fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.65s both' }}
       >
         <div className="max-w-6xl mx-auto px-4 pt-12 pb-24">
-          <ProductGrid products={products} tags={(tags as Tag[]) ?? []} />
+          <FeaturedGrid products={featured} />
         </div>
       </div>
     </>

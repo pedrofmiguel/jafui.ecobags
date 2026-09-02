@@ -35,7 +35,7 @@ export function Navbar() {
   const wishCount = mounted ? wishlistTotal() : 0
 
   const links = [
-    { href: '/', label: t.nav.shop },
+    { href: '/products', label: t.nav.shop },
     { href: '/about', label: t.nav.about },
     { href: '/como-funciona', label: t.nav.howItWorks },
     { href: '/where-to-find', label: t.nav.whereToFind },

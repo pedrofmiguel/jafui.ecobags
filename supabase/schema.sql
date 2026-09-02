@@ -101,6 +101,14 @@ create index if not exists products_parent_id_idx on products(parent_id);
 alter table products
   add column if not exists sells_directly boolean not null default true;
 
+-- The front page shows only what is ticked here; the full catalogue lives
+-- on /products.
+alter table products
+  add column if not exists is_featured boolean not null default false;
+
+create index if not exists products_is_featured_idx
+  on products(is_featured) where is_featured;
+
 create or replace function enforce_product_depth() returns trigger as $
 begin
   if new.parent_id is null then

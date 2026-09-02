@@ -34,7 +34,7 @@ export default function WishlistPage() {
           <Heart size={32} className="mx-auto text-[#A89880] mb-4" />
           <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">{t.wishlist.title}</h1>
           <p className="text-sm text-[#8C7D67] mb-8">{t.wishlist.empty}</p>
-          <Link href="/">
+          <Link href="/products">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
               {t.wishlist.explore}
             </Button>

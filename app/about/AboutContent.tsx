@@ -382,7 +382,7 @@ function SlideContent({ s }: { s: SectionDef }) {
       ) : null}
       {s.cta && (
         <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
-          <Link href="/" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors">
+          <Link href="/products" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors">
             Ver Loja
           </Link>
           <Link href="/contactos" className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors">

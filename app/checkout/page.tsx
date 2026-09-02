@@ -201,7 +201,7 @@ export default function CheckoutPage() {
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-6">{t.checkout.emptyTitle}</h1>
           <p className="text-sm text-[#8C7D67] mb-8">{t.checkout.emptyBody}</p>
-          <Link href="/">
+          <Link href="/products">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
               {t.checkout.shopNow}
             </Button>
@@ -228,7 +228,7 @@ export default function CheckoutPage() {
             {t.checkout.receivedBody}<br />
             {t.checkout.receivedBodySecond}
           </p>
-          <Link href="/">
+          <Link href="/products">
             <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
               {t.checkout.keepShopping}
             </Button>

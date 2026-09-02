@@ -21,7 +21,7 @@ export default async function OrderConfirmedPage() {
         {t.orderConfirmed.body}
       </p>
       <Link
-        href="/"
+        href="/products"
         className="inline-block bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors"
       >
         {t.orderConfirmed.cta}

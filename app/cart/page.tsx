@@ -18,7 +18,7 @@ export default function CartPage() {
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.cart.emptyLabel}</p>
         <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">{t.cart.title}</h1>
         <p className="text-sm text-[#8C7D67] mb-8">{t.cart.emptyLong}</p>
-        <Link href="/">
+        <Link href="/products">
           <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
             {t.cart.continueShopping}
           </Button>

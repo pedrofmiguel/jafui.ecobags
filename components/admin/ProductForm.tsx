@@ -63,6 +63,7 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
   const [parentId, setParentId] = useState(product?.parent_id ?? '')
   const [sellsDirectly, setSellsDirectly] = useState(product?.sells_directly ?? true)
+  const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false)
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
@@ -248,6 +249,7 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
       // letting the save fail with a Postgres error.
       parent_id: hasChildren ? null : parentId || null,
       sells_directly: sellsDirectly,
+      is_featured: isFeatured,
       images,
     }
     let productId = product?.id
@@ -388,11 +390,21 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
       )}
 
       {/* Flags */}
-      <div className="flex gap-6">
+      <div className="flex flex-col gap-3">
         <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-[#0D0D0D]" />
           Ativo (visível na loja)
         </label>
+        <div>
+          <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+            <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="accent-[#0D0D0D]" />
+            Destaque na página inicial
+          </label>
+          <p className="text-[13px] text-gray-600 mt-1">
+            A página inicial mostra apenas os destaques. Todos os produtos
+            continuam visíveis em Loja.
+          </p>
+        </div>
         {/* FEATURE ON HOLD: surpresa flag
         <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
           <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-[#0D0D0D]" />
