@@ -15,6 +15,7 @@ import {
   type LocalisedCopy,
   type SiteCopy,
   type AboutSlideCopy,
+  type AboutCardCopy,
   type HowItWorksStep,
 } from '@/lib/copy'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
@@ -154,6 +155,30 @@ export function ContentForm({
     })
   }
 
+  function setAboutCard(
+    id: string,
+    index: number,
+    field: keyof AboutCardCopy,
+    value: string,
+    total: number
+  ) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      // Overrides are positional, so pad to full length rather than leaving holes.
+      const cards: AboutCardCopy[] = Array.from(
+        { length: total },
+        (_, i) => slide.cards?.[i] ?? {}
+      )
+      cards[index] = { ...cards[index], [field]: value }
+      return {
+        ...prev,
+        [tab]: { ...slice, about: { ...slice.about, [id]: { ...slide, cards } } },
+      }
+    })
+  }
+
   function patchHiw(patch: Partial<ResolvedHowItWorks>) {
     setDirty(true)
     setHiw((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }))
@@ -226,6 +251,7 @@ export function ContentForm({
   }, [dirty])
 
   const jumpLinks = [
+    { id: 'menu', label: 'Menu' },
     { id: 'inicial', label: 'Página Inicial' },
     { id: 'sobre', label: 'Sobre' },
     { id: 'como-funciona', label: 'Como Funciona' },
@@ -308,8 +334,22 @@ export function ContentForm({
       <div className="space-y-12">
 
         <Section
-          id="inicial"
+          id="menu"
           number={1}
+          title="Nomes das Páginas"
+          where="Como cada página aparece no menu do topo e no rodapé."
+        >
+          <Field label="Loja" value={current.navShop ?? ''} onChange={(v) => set('navShop', v)} original={d.nav.shop} />
+          <Field label="Sobre" value={current.navAbout ?? ''} onChange={(v) => set('navAbout', v)} original={d.nav.about} />
+          <Field label="Como Funciona" value={current.navHowItWorks ?? ''} onChange={(v) => set('navHowItWorks', v)} original={d.nav.howItWorks} />
+          <Field label="Onde Encontrar" value={current.navWhereToFind ?? ''} onChange={(v) => set('navWhereToFind', v)} original={d.nav.whereToFind} />
+          <Field label="Contactos" value={current.navContact ?? ''} onChange={(v) => set('navContact', v)} original={d.nav.contact} />
+          <Field label="Favoritos" value={current.navWishlist ?? ''} onChange={(v) => set('navWishlist', v)} original={d.nav.wishlist} />
+        </Section>
+
+        <Section
+          id="inicial"
+          number={2}
           title="Página Inicial"
           where="O que aparece por cima dos produtos, na entrada do site."
         >
@@ -337,7 +377,7 @@ export function ContentForm({
           />
         </Section>
 
-        <Section id="sobre" number={2} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
+        <Section id="sobre" number={3} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
           {ABOUT_SLIDES.map((slide) => {
             const original = SECTIONS.find((s) => s.id === slide.id)
             if (!original) return null
@@ -383,6 +423,43 @@ export function ContentForm({
                     rows={4}
                   />
                 )}
+
+                {original.cards && original.cards.length > 0 && (
+                  <div className="space-y-3 pt-1">
+                    <p className="text-[13px] font-semibold text-gray-700">
+                      Cartões ({original.cards.length})
+                    </p>
+                    {original.cards.map((card, i) => (
+                      <div
+                        key={i}
+                        className="p-3 bg-gray-50 border border-gray-200 rounded-sm space-y-3"
+                      >
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                          Cartão {i + 1}
+                        </p>
+                        <Field
+                          label="Título"
+                          value={slideCopy.cards?.[i]?.title ?? ''}
+                          onChange={(v) =>
+                            setAboutCard(slide.id, i, 'title', v, original.cards!.length)
+                          }
+                          original={card.title}
+                          originalLabel={refLabel}
+                        />
+                        <Field
+                          label="Texto"
+                          value={slideCopy.cards?.[i]?.body ?? ''}
+                          onChange={(v) =>
+                            setAboutCard(slide.id, i, 'body', v, original.cards!.length)
+                          }
+                          original={card.body}
+                          originalLabel={refLabel}
+                          rows={3}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )
           })}
@@ -390,7 +467,7 @@ export function ContentForm({
 
         <Section
           id="como-funciona"
-          number={3}
+          number={4}
           title="Página &ldquo;Como Funciona&rdquo;"
           where={hiwWhere}
         >
@@ -516,7 +593,7 @@ export function ContentForm({
 
         <Section
           id="produto"
-          number={4}
+          number={5}
           title="Página de Produto"
           where="A nota que aparece por baixo do botão de compra, em todos os produtos."
         >
@@ -532,7 +609,7 @@ export function ContentForm({
 
         <Section
           id="contactos"
-          number={5}
+          number={6}
           title="Contactos"
           where="Ao lado do formulário de contacto."
         >
@@ -546,7 +623,7 @@ export function ContentForm({
 
         <Section
           id="rodape"
-          number={6}
+          number={7}
           title="Rodapé"
           where="No fundo de todas as páginas do site."
         >
@@ -562,7 +639,7 @@ export function ContentForm({
 
         <Section
           id="em-breve"
-          number={7}
+          number={8}
           title="Ecrã &ldquo;Em Breve&rdquo;"
           where='Só aparece quando pões o site em modo "Em breve", nas Definições.'
         >

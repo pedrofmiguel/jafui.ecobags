@@ -1,10 +1,17 @@
 import type { Dictionary, Locale } from '@/lib/i18n/dictionaries'
 
+/** One card inside a Sobre slide. Matched by position; icon stays in code. */
+export interface AboutCardCopy {
+  title?: string
+  body?: string
+}
+
 /** Per-slide overrides for the Sobre page, keyed by the slide's `id`. */
 export interface AboutSlideCopy {
   label?: string
   title?: string
   body?: string
+  cards?: AboutCardCopy[]
 }
 
 /**
@@ -53,6 +60,12 @@ export function normaliseCopy(raw: unknown): LocalisedCopy {
 }
 
 export interface SiteCopy {
+  navShop?: string
+  navAbout?: string
+  navHowItWorks?: string
+  navWhereToFind?: string
+  navContact?: string
+  navWishlist?: string
   heroEyebrow?: string
   heroTagline?: string
   heroTaglineSecond?: string
@@ -163,6 +176,15 @@ export function applyCopy(
 
   return {
     ...dict,
+    nav: {
+      ...dict.nav,
+      shop: pick(copy.navShop, dict.nav.shop),
+      about: pick(copy.navAbout, dict.nav.about),
+      howItWorks: pick(copy.navHowItWorks, dict.nav.howItWorks),
+      whereToFind: pick(copy.navWhereToFind, dict.nav.whereToFind),
+      contact: pick(copy.navContact, dict.nav.contact),
+      wishlist: pick(copy.navWishlist, dict.nav.wishlist),
+    },
     home: {
       ...dict.home,
       eyebrow: pick(copy.heroEyebrow, dict.home.eyebrow),
@@ -207,10 +229,10 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   { id: 'intro', name: '1 — Abertura', hint: 'Sem corpo de texto' },
   { id: 'essencia', name: '2 — A Nossa Essência' },
   { id: 'paixao', name: '3 — Paixão pela Transformação' },
-  { id: 'tecidos', name: '4 — De onde vêm os tecidos?', hint: 'Os 3 cartões não são editáveis' },
+  { id: 'tecidos', name: '4 — De onde vêm os tecidos?', hint: 'Os ícones dos cartões não são editáveis' },
   { id: 'unico', name: '5 — Único e Artesanal', hint: 'O número 100% não é editável' },
   { id: 'criamos', name: '6 — O Que Criamos', hint: 'A lista de produtos não é editável' },
-  { id: 'filosofia', name: '7 — Desperdício Zero', hint: 'Os 2 cartões não são editáveis' },
+  { id: 'filosofia', name: '7 — Desperdício Zero', hint: 'Os ícones dos cartões não são editáveis' },
   { id: 'nome', name: '8 — Porquê "Já Fui"?' },
   { id: 'impacto', name: '9 — Impacto' },
   { id: 'cta', name: '10 — Chamada final', hint: 'Os botões não são editáveis' },

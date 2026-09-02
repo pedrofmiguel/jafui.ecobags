@@ -405,7 +405,8 @@ export function AboutContent({
   /** Per-slide Portuguese overrides from the backoffice, keyed by slide id. */
   copy?: Record<string, AboutSlideCopy>
 }) {
-  // Layouts, cards, lists and stats stay in code — only the wording is editable.
+  // Layouts, icons, lists and stats stay in code — only wording is editable.
+  // Card overrides are matched by position against the ones defined above.
   const sections: SectionDef[] = SECTIONS.map((s) => {
     const o = copy[s.id]
     if (!o) return s
@@ -414,6 +415,11 @@ export function AboutContent({
       label: o.label?.trim() || s.label,
       title: o.title?.trim() || s.title,
       body: o.body?.trim() || s.body,
+      cards: s.cards?.map((card, i) => ({
+        ...card,
+        title: o.cards?.[i]?.title?.trim() || card.title,
+        body: o.cards?.[i]?.body?.trim() || card.body,
+      })),
     }
   })
 
