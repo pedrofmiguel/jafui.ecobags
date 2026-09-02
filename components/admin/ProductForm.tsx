@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
-import type { Product, Tag, ProductCategory } from '@/types'
+import type { Product, Tag, TagType, ProductCategory } from '@/types'
+import { TAG_TYPE_LABELS } from '@/app/admin/tags/TagManager'
 import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/adminStyles'
 
 interface ProductFormProps {
@@ -27,6 +28,8 @@ interface VariantDraft {
   stock: number
   price_modifier: number
   image: string
+  /** Overrides the product's type for shipping weight. */
+  category_id: string
 }
 
 /**
@@ -59,9 +62,14 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   )
   const [allTags, setAllTags] = useState<Tag[]>(tags)
   const [newTag, setNewTag] = useState('')
+  const [newTagType, setNewTagType] = useState<TagType>('product_type')
   const [addingTag, setAddingTag] = useState(false)
   const [variants, setVariants] = useState<VariantDraft[]>(
-    (product?.variants ?? []).map((v) => ({ ...v, image: v.image ?? '' })) as VariantDraft[]
+    (product?.variants ?? []).map((v) => ({
+      ...v,
+      image: v.image ?? '',
+      category_id: v.category_id ?? '',
+    })) as VariantDraft[]
   )
 
   function autoSlug(n: string) {
@@ -132,7 +140,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     const supabase = createClient()
     const { data, error } = await supabase
       .from('tags')
-      .insert({ name: tagName, slug: tagSlug })
+      .insert({ name: tagName, slug: tagSlug, type: newTagType })
       .select()
       .single()
 
@@ -182,7 +190,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, image: '' },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, image: '', category_id: '' },
     ])
   }
 
@@ -240,6 +248,7 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
           stock: v.stock,
           price_modifier: v.price_modifier,
           image: v.image,
+          category_id: v.category_id || null,
         }))
       )
     }
@@ -339,21 +348,34 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
       {/* Tags */}
       <div className="space-y-2">
         <Label className={labelClass}>Tags</Label>
-        <div className="flex flex-wrap gap-2">
-          {allTags.map((tag) => (
-            <button
-              key={tag.id}
-              type="button"
-              onClick={() => toggleTag(tag.id)}
-              className={`px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors ${
-                selectedTags.includes(tag.id)
-                  ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
-                  : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
-              }`}
-            >
-              {tag.name}
-            </button>
-          ))}
+        <div className="space-y-3">
+          {(['collection', 'product_type'] as TagType[]).map((group) => {
+            const inGroup = allTags.filter((t) => (t.type ?? 'product_type') === group)
+            if (inGroup.length === 0) return null
+            return (
+              <div key={group} className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                  {TAG_TYPE_LABELS[group]}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {inGroup.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors ${
+                        selectedTags.includes(tag.id)
+                          ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
+                          : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         {/* Inline creation. Enter must be intercepted — this sits inside the
@@ -371,6 +393,15 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
             placeholder="Nova tag..."
             className={`${inputClass} h-9 max-w-56`}
           />
+          <select
+            value={newTagType}
+            onChange={(e) => setNewTagType(e.target.value as TagType)}
+            aria-label="Tipo da nova tag"
+            className="h-9 px-2 text-sm bg-white border border-gray-400 text-[#0D0D0D] rounded-sm"
+          >
+            <option value="product_type">{TAG_TYPE_LABELS.product_type}</option>
+            <option value="collection">{TAG_TYPE_LABELS.collection}</option>
+          </select>
           <button
             type="button"
             onClick={handleAddTag}
@@ -426,15 +457,24 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
             {/* Fields */}
             <div className="flex-1 space-y-2">
               <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
+                {/* Replaces the old single-option "Tipo" select, which did
+                    nothing since Surpresa went on hold. This one decides the
+                    variant's shipping weight. */}
                 <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Tipo</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                    Tipo de Produto
+                  </p>
                   <select
-                    value={v.type}
-                    onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
+                    value={v.category_id}
+                    onChange={(e) => updateVariant(v.id, 'category_id', e.target.value)}
                     className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
                   >
-                    <option value="color">Variação</option>
-                    {/* FEATURE ON HOLD: <option value="surprise">Surpresa</option> */}
+                    <option value="">— usar o do produto —</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.weight_g}g)
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-1">

@@ -45,7 +45,12 @@ export default function CheckoutPage() {
       supabase.from('shipping_rates').select('*').order('max_weight_g'),
       supabase.from('site_settings').select('shipping_packaging_weight_g').eq('id', 1).single(),
       productIds.length > 0
-        ? supabase.from('products').select('id, category:product_categories(weight_g)').in('id', productIds)
+        ? supabase
+            .from('products')
+            .select(
+              'id, category:product_categories(weight_g), product_variants(id, category:product_categories(weight_g))'
+            )
+            .in('id', productIds)
         : Promise.resolve({ data: [] }),
     ]).then(([ratesRes, settingsRes, productsRes]) => {
       if (ratesRes.data) setRates(ratesRes.data as ShippingRate[])
@@ -53,11 +58,23 @@ export default function CheckoutPage() {
       const pkg = settingsRes.data?.shipping_packaging_weight_g
       if (typeof pkg === 'number') setPackagingWeight(pkg)
 
+      // Keyed by variant id where the variant carries its own type, and by
+      // product id as the fallback for items bought without a variant.
       const weights: Record<string, number> = {}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const weightOf = (row: any) => {
+        const c = Array.isArray(row?.category) ? row.category[0] : row?.category
+        return c?.weight_g ? Number(c.weight_g) : undefined
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const p of (productsRes.data ?? []) as any[]) {
-        const category = Array.isArray(p.category) ? p.category[0] : p.category
-        if (category?.weight_g) weights[p.id] = Number(category.weight_g)
+        const productWeight = weightOf(p)
+        if (productWeight) weights[p.id] = productWeight
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        for (const v of (p.product_variants ?? []) as any[]) {
+          const variantWeight = weightOf(v)
+          if (variantWeight) weights[v.id] = variantWeight
+        }
       }
       setDbWeights(weights)
     })
@@ -68,7 +85,10 @@ export default function CheckoutPage() {
   const estimate = estimateShipping(
     toWeighedItems(items).map((item, i) => ({
       ...item,
-      weight_g: dbWeights[items[i].product_id] ?? item.weight_g,
+      weight_g:
+        (items[i].variant?.id ? dbWeights[items[i].variant!.id] : undefined) ??
+        dbWeights[items[i].product_id] ??
+        item.weight_g,
     })),
     rates,
     packagingWeight

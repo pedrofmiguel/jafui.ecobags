@@ -55,6 +55,13 @@ create table if not exists tags (
   slug text not null unique
 );
 
+-- Collections are curated groupings ("Verão 25"); product types describe the
+-- object ("Totebag"). Existing rows default to product_type.
+alter table tags add column if not exists type text not null default 'product_type';
+alter table tags drop constraint if exists tags_type_check;
+alter table tags add constraint tags_type_check
+  check (type in ('collection', 'product_type'));
+
 -- Product types. weight_g drives the shipping estimate.
 create table if not exists product_categories (
   id uuid primary key default gen_random_uuid(),
@@ -93,6 +100,12 @@ create table if not exists product_variants (
 );
 
 alter table product_variants add column if not exists image text;
+
+-- A variant's own product type. Takes precedence over the product's when
+-- resolving shipping weight, so one collection can hold a 20g porta-chaves
+-- and a 400g mochila and each is costed correctly.
+alter table product_variants
+  add column if not exists category_id uuid references product_categories(id) on delete set null;
 -- "Grupo" is optional in the backoffice, so label must be nullable.
 alter table product_variants alter column label drop not null;
 
@@ -369,7 +382,10 @@ select * from (values
   ('Totebag',                 260, 12),
   ('Melancia',                265, 13),
   ('Saco praia',              395, 14),
-  ('Mochila',                 400, 15)
+  ('Mochila',                 400, 15),
+  -- A container rather than an object. Its weight is never used while the
+  -- variants carry their own types, which is the point of collections.
+  ('Coleção',                   1, 99)
 ) as v(name, weight_g, sort_order)
 where not exists (select 1 from product_categories);
 

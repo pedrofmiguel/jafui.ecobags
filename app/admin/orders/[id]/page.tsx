@@ -28,23 +28,42 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   const [{ data: rates }, { data: weighedProducts }, { data: settings }] = await Promise.all([
     supabase.from('shipping_rates').select('*').order('max_weight_g'),
     productIds.length > 0
-      ? supabase.from('products').select('id, category:product_categories(weight_g)').in('id', productIds)
+      ? supabase
+          .from('products')
+          .select(
+            'id, category:product_categories(weight_g), product_variants(id, category:product_categories(weight_g))'
+          )
+          .in('id', productIds)
       : Promise.resolve({ data: [] }),
     supabase.from('site_settings').select('shipping_packaging_weight_g').eq('id', 1).single(),
   ])
 
   // Supabase may type the joined relation as an object or a single-element array.
-  const weightByProduct = new Map<string, number>()
+  // Keyed by variant id where present, product id otherwise.
+  const weightById = new Map<string, number>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const weightOf = (row: any) => {
+    const c = Array.isArray(row?.category) ? row.category[0] : row?.category
+    return c?.weight_g ? Number(c.weight_g) : undefined
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const p of (weighedProducts ?? []) as any[]) {
-    const category = Array.isArray(p.category) ? p.category[0] : p.category
-    if (category?.weight_g) weightByProduct.set(p.id, Number(category.weight_g))
+    const pw = weightOf(p)
+    if (pw) weightById.set(p.id, pw)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const v of (p.product_variants ?? []) as any[]) {
+      const vw = weightOf(v)
+      if (vw) weightById.set(v.id, vw)
+    }
   }
 
   const suggested = estimateShipping(
     items.map((i) => ({
       quantity: i.quantity,
-      weight_g: i.product_id ? weightByProduct.get(i.product_id) : undefined,
+      // Variant type wins, exactly as it does at checkout.
+      weight_g:
+        (i.variant_id ? weightById.get(i.variant_id) : undefined) ??
+        (i.product_id ? weightById.get(i.product_id) : undefined),
     })),
     (rates ?? []) as ShippingRate[],
     settings?.shipping_packaging_weight_g ?? DEFAULT_PACKAGING_WEIGHT_G

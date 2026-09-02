@@ -75,6 +75,8 @@ const pt = {
   },
   shop: {
     all: 'Todos',
+    collections: 'Coleções',
+    productTypes: 'Tipo',
     search: 'Pesquisar artigos...',
     noResults: 'Nenhum produto encontrado',
     clearSearch: 'Limpar pesquisa',
@@ -259,6 +261,8 @@ const en: Dictionary = {
   },
   shop: {
     all: 'All',
+    collections: 'Collections',
+    productTypes: 'Type',
     search: 'Search items...',
     noResults: 'No products found',
     clearSearch: 'Clear search',

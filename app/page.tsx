@@ -14,7 +14,7 @@ export default async function HomePage() {
   const [{ data: rawProducts }, { data: tags }] = await Promise.all([
     supabase
       .from('products')
-      .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*)')
+      .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*)')
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
     supabase.from('tags').select('*').order('name'),

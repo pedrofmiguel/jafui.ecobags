@@ -1,7 +1,11 @@
+/** Collections are curated groupings; product types describe the object. */
+export type TagType = 'collection' | 'product_type'
+
 export interface Tag {
   id: string
   name: string
   slug: string
+  type: TagType
 }
 
 export interface ProductVariant {
@@ -13,6 +17,13 @@ export interface ProductVariant {
   stock: number
   price_modifier: number
   image?: string
+  /**
+   * The variant's own product type. Takes precedence over the product's for
+   * shipping weight, so a collection can hold a porta-chaves and a mochila
+   * and each is costed correctly.
+   */
+  category_id?: string | null
+  category?: ProductCategory | null
 }
 
 export interface ProductCategory {

@@ -14,7 +14,7 @@ export default async function EditProductPage({ params }: PageProps) {
   const [{ data: raw }, { data: tags }, { data: categories }] = await Promise.all([
     supabase
       .from('products')
-      .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*)')
+      .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*, category:product_categories(*))')
       .eq('id', id)
       .single(),
     supabase.from('tags').select('*').order('name'),

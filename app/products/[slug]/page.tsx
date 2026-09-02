@@ -19,7 +19,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   const { data: raw } = await supabase
     .from('products')
-    .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*), category:product_categories(*)')
+    .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*, category:product_categories(*)), category:product_categories(*)')
     .eq('slug', slug)
     .eq('is_active', true)
     .single()

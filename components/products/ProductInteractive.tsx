@@ -73,7 +73,9 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
       image: activeImage ?? '',
       slug: product.slug,
       quantity: 1,
-      weight_g: product.category?.weight_g,
+      // Variant type wins: a collection can hold a 20g porta-chaves and a
+      // 400g mochila, and each must be costed on its own weight.
+      weight_g: selectedVariant?.category?.weight_g ?? product.category?.weight_g,
       variant: selectedVariant
         ? {
             id: selectedVariant.id,
