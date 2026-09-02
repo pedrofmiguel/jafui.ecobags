@@ -201,7 +201,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             <div className="space-y-4">
               {Object.entries(byType).map(([type, items]) => (
                 <div key={type}>
-                  <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-2">
+                  <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-2">
                     {items[0]?.label || ''}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -213,17 +213,26 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                           key={v.id}
                           onClick={() => !outOfStock && handleVariantChange(v)}
                           disabled={outOfStock}
-                          className={`relative px-3 py-1.5 text-xs border transition-colors ${
+                          aria-pressed={isSelected}
+                          // border-2 on every state so selecting one does not
+                          // shift the row by a pixel.
+                          className={`relative px-4 py-2.5 text-sm font-medium border-2 transition-colors ${
                             isSelected
                               ? 'bg-ink text-[#F7F3EE] border-ink'
                               : outOfStock
-                              ? 'opacity-30 cursor-not-allowed border-[#A89880] text-ink'
-                              : 'border-[#A89880] text-ink hover:border-ink'
+                              ? 'cursor-not-allowed border-[#C4B49C] text-[#8C7D67] line-through'
+                              : 'border-[#8C7D67] text-ink hover:border-ink hover:bg-[#E4D8C4]'
                           }`}
                         >
                           {v.value}
                           {v.price_modifier !== 0 && (
-                            <span className="ml-1 text-[#8C7D67]">
+                            // Flips with selection. A single fixed colour was
+                            // unreadable on one state or the other.
+                            <span
+                              className={`ml-1.5 ${
+                                isSelected ? 'text-[#D4C4A8]' : 'text-[#5C4030]'
+                              }`}
+                            >
                               {v.price_modifier > 0 ? '+' : ''}€{v.price_modifier.toFixed(2)}
                             </span>
                           )}
