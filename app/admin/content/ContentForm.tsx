@@ -32,6 +32,9 @@ interface ResolvedHowItWorks {
 
 const TAB_LABELS: Record<Locale, string> = { pt: 'Português', en: 'English' }
 
+/** Newlines survive to the page, so Enter is how a break is forced. */
+const ENTER_HELP = 'Carrega Enter onde quiseres partir a linha.'
+
 function Section({
   id,
   number,
@@ -294,12 +297,16 @@ export function ContentForm({
             value={current.heroTagline ?? ''}
             onChange={(v) => set('heroTagline', v)}
             original={d.home.tagline}
+            rows={2}
+            help={ENTER_HELP}
           />
           <Field
             label="Frase — 2.ª linha"
             value={current.heroTaglineSecond ?? ''}
             onChange={(v) => set('heroTaglineSecond', v)}
             original={d.home.taglineSecond}
+            rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 
@@ -337,7 +344,7 @@ export function ContentForm({
                   original={original.title}
                   originalLabel={refLabel}
                   rows={2}
-                  help="Carrega Enter para partir o título em duas linhas."
+                  help={ENTER_HELP}
                 />
                 {original.body != null && (
                   <Field
@@ -492,6 +499,7 @@ export function ContentForm({
             onChange={(v) => set('productNote', v)}
             original={d.product.craftNote}
             rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 
@@ -521,6 +529,7 @@ export function ContentForm({
             onChange={(v) => set('footerTagline', v)}
             original={d.footer.tagline}
             rows={3}
+            help={ENTER_HELP}
           />
         </Section>
 

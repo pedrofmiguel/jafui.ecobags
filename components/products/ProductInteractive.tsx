@@ -252,7 +252,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             </button>
           </div>
 
-          <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed">
+          <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed whitespace-pre-line">
             {t.product.craftNote}
           </p>
         </div>

@@ -313,7 +313,7 @@ function SlideContent({ s }: { s: SectionDef }) {
         </span>
         <div className="text-center md:text-left max-w-xs">
           {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: labelColor }}>{s.label}</p>}
-          <h2 className="text-2xl md:text-3xl font-light tracking-[0.08em] mb-4" style={{ color: ink }}>{s.title}</h2>
+          <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] mb-4" style={{ color: ink }}>{s.title}</h2>
           {s.body && <p className="text-sm leading-relaxed" style={{ color: muted }}>{s.body}</p>}
         </div>
       </div>
@@ -325,7 +325,7 @@ function SlideContent({ s }: { s: SectionDef }) {
     return (
       <div className="flex flex-col items-center">
         {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
+        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
         <div className="grid grid-cols-2 gap-x-10 gap-y-2.5">
           {s.items.map((item) => (
             <p key={item} className="text-xs tracking-wider flex items-center gap-2" style={{ color: muted }}>
@@ -343,7 +343,7 @@ function SlideContent({ s }: { s: SectionDef }) {
     return (
       <div className="flex flex-col items-center text-center max-w-md">
         {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-6" style={{ color: '#A89880' }}>{s.label}</p>}
-        <h2 className="text-xl md:text-2xl font-light tracking-widest mb-8" style={{ color: '#F7F3EE' }}>{s.title}</h2>
+        <h2 className="whitespace-pre-line text-xl md:text-2xl font-light tracking-widest mb-8" style={{ color: '#F7F3EE' }}>{s.title}</h2>
         <p className="text-base md:text-lg font-light italic leading-relaxed" style={{ color: '#A89880' }}>
           &ldquo;{s.body}&rdquo;
         </p>
