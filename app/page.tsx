@@ -57,7 +57,7 @@ export default async function HomePage() {
 
         {/* Description */}
         <p
-          className="mt-12 text-sm tracking-[0.18em] text-[#D4C4A8]/60 text-center max-w-xs leading-relaxed select-none"
+          className="mt-12 text-sm tracking-[0.18em] text-[#D4C4A8]/60 text-center max-w-md text-balance leading-relaxed select-none"
           style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s both' }}
         >
           {t.home.tagline}<br />{t.home.taglineSecond}
