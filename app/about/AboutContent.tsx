@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { AboutSlideCopy } from '@/lib/copy'
 
@@ -236,7 +236,7 @@ function VineLeft({ progress }: { progress: number }) {
   return (
     <div className="fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
       <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={LEFT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
+        <path d={LEFT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} />
         {LEFT_LEAVES.map((leaf, i) => (
           <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
         ))}
@@ -250,7 +250,7 @@ function VineRight({ progress }: { progress: number }) {
   return (
     <div className="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
       <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={RIGHT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
+        <path d={RIGHT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} />
         {RIGHT_LEAVES.map((leaf, i) => (
           <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
         ))}
@@ -399,9 +399,6 @@ function SlideContent({ s }: { s: SectionDef }) {
 
 // ─── Main component ───────────────────────────────────────────
 
-const FADE_OUT_MS = 320
-const FADE_IN_MS = 420
-
 export function AboutContent({
   copy = {},
 }: {
@@ -426,124 +423,92 @@ export function AboutContent({
     }
   })
 
-  const [current, setCurrent] = useState(0)
-  const [visible, setVisible] = useState(true)
-  const busy = useRef(false)
-  const touchStartY = useRef<number | null>(null)
-
-  const goTo = useCallback((idx: number) => {
-    if (busy.current) return
-    const next = Math.max(0, Math.min(SECTIONS.length - 1, idx))
-    if (next === current) return
-    busy.current = true
-    setVisible(false)
-    setTimeout(() => {
-      setCurrent(next)
-      setVisible(true)
-      setTimeout(() => { busy.current = false }, FADE_IN_MS)
-    }, FADE_OUT_MS)
-  }, [current])
-
-  const advance = useCallback((dir: 1 | -1) => goTo(current + dir), [current, goTo])
+  // The vines used to grow one step per slide. With ordinary scrolling they
+  // follow the scrollbar instead, which is what they always looked like they
+  // were doing.
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
-    let last = 0
-    function onWheel(e: WheelEvent) {
-      e.preventDefault()
-      const now = Date.now()
-      if (now - last < FADE_OUT_MS + FADE_IN_MS + 100) return
-      last = now
-      advance(e.deltaY > 0 ? 1 : -1)
+    let frame = 0
+    function measure() {
+      frame = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
     }
-    window.addEventListener('wheel', onWheel, { passive: false })
-    return () => window.removeEventListener('wheel', onWheel)
-  }, [advance])
-
-  useEffect(() => {
-    function onTouchStart(e: TouchEvent) { touchStartY.current = e.touches[0].clientY }
-    function onTouchEnd(e: TouchEvent) {
-      if (touchStartY.current === null) return
-      const delta = touchStartY.current - e.changedTouches[0].clientY
-      if (Math.abs(delta) < 50) return
-      advance(delta > 0 ? 1 : -1)
-      touchStartY.current = null
+    // rAF-coalesced: scroll fires far more often than we need to repaint.
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(measure)
     }
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
     return () => {
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (frame) cancelAnimationFrame(frame)
     }
-  }, [advance])
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') advance(1)
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') advance(-1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [advance])
-
-  // Content comes from the merged array; the SECTIONS.length references
-  // elsewhere are unaffected since map() preserves length.
-  const s = sections[current]
-  const progress = SECTIONS.length > 1 ? current / (SECTIONS.length - 1) : 0
-  const isWide = s.layout === 'cards3' || s.layout === 'cards2' || s.layout === 'list' || s.layout === 'stat'
+  }, [])
 
   return (
     <>
       <VineLeft progress={progress} />
       <VineRight progress={progress} />
 
-      <div
-        className="h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center relative select-none"
-        style={{
-          backgroundColor: s.bg,
-          transition: `background-color ${FADE_OUT_MS}ms ease`,
-          paddingLeft: isWide ? '2rem' : '2rem',
-          paddingRight: isWide ? '2rem' : '2rem',
-        }}
-      >
-        {/* Fading content wrapper */}
-        <div
-          className={isWide ? 'w-full flex justify-center' : 'flex flex-col items-center'}
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(10px)',
-            transition: visible
-              ? `opacity ${FADE_IN_MS}ms ease, transform ${FADE_IN_MS}ms ease`
-              : `opacity ${FADE_OUT_MS}ms ease, transform ${FADE_OUT_MS}ms ease`,
-          }}
-        >
-          <SlideContent s={s} />
-        </div>
+      {sections.map((s, i) => {
+        const isWide =
+          s.layout === "cards3" ||
+          s.layout === "cards2" ||
+          s.layout === "list" ||
+          s.layout === "stat"
 
-        {/* Scroll indicator */}
-        {current < SECTIONS.length - 1 && (
-          <div
-            className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-            style={{ opacity: visible ? 1 : 0, transition: `opacity ${FADE_IN_MS}ms ease` }}
+        return (
+          <section
+            key={s.id}
+            id={s.id}
+            // Only the first band fills the screen, so the page opens like a
+            // hero and then reads as one continuous document.
+            className={[
+              "flex flex-col items-center justify-center relative px-8 scroll-mt-14",
+              i === 0
+                ? "min-h-[calc(100svh-3.5rem)] py-24"
+                : "py-24 md:py-32",
+            ].join(" ")}
+            style={{ backgroundColor: s.bg }}
           >
-            <p className={`text-[9px] tracking-[0.4em] uppercase ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}>
-              Faz scroll
-            </p>
-            <svg viewBox="0 0 10 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className={`w-2.5 h-3.5 animate-bounce ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`} aria-hidden="true">
-              <line x1="5" y1="0" x2="5" y2="10" />
-              <polyline points="1,6 5,10 9,6" />
-            </svg>
-          </div>
-        )}
+            <div className={isWide ? "w-full flex justify-center" : "flex flex-col items-center"}>
+              <SlideContent s={s} />
+            </div>
 
-        {/* Slide counter */}
-        <div className={`absolute bottom-8 right-8 text-[9px] tracking-[0.25em] tabular-nums ${s.dark ? 'text-[#A89880]/50' : 'text-[#A89880]/40'}`}>
-          {String(current + 1).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
-        </div>
-
-        {/* Tap zones (mobile) */}
-        <button onClick={() => advance(-1)} disabled={current === 0} className="absolute left-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Anterior" />
-        <button onClick={() => advance(1)} disabled={current === SECTIONS.length - 1} className="absolute right-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Próximo" />
-      </div>
+            {/* Only on the opening band, where there is genuinely something
+                below the fold to hint at. */}
+            {i === 0 && sections.length > 1 && (
+              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+                <p
+                  className={`text-[9px] tracking-[0.4em] uppercase ${
+                    s.dark ? "text-[#A89880]/60" : "text-[#A89880]/50"
+                  }`}
+                >
+                  Faz scroll
+                </p>
+                <svg
+                  viewBox="0 0 10 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`w-2.5 h-3.5 animate-bounce ${
+                    s.dark ? "text-[#A89880]/60" : "text-[#A89880]/50"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <line x1="5" y1="0" x2="5" y2="10" />
+                  <polyline points="1,6 5,10 9,6" />
+                </svg>
+              </div>
+            )}
+          </section>
+        )
+      })}
     </>
   )
 }
