@@ -61,7 +61,10 @@ export default async function HomePage() {
 
         {/* Small metadata row */}
         <p
-          className="text-[10px] tracking-[0.55em] uppercase text-[#D4C4A8]/50 mb-10 select-none"
+          // text-center is not optional here: this string is editable from the
+          // backoffice, so it has to wrap gracefully at any length. The tighter
+          // tracking below sm keeps the default copy on one line at 360px.
+          className="text-[10px] tracking-[0.3em] sm:tracking-[0.55em] uppercase text-[#D4C4A8]/50 mb-10 select-none text-center"
           style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.05s both' }}
         >
           {t.home.eyebrow}

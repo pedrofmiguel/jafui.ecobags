@@ -356,16 +356,19 @@ function SlideContent({ s }: { s: SectionDef }) {
   return (
     <div className="flex flex-col items-center">
       {s.label && (
-        <p className="text-[10px] tracking-[0.4em] uppercase mb-4" style={{ color: labelColor }}>
+        <p className="text-[10px] tracking-[0.4em] uppercase mb-4 text-center" style={{ color: labelColor }}>
           {s.label}
         </p>
       )}
       <h2
         className={[
           'whitespace-pre-line text-center leading-tight mb-6',
+          // One step smaller at base. These titles carry line breaks the
+          // client authored against a desktop width; at the old size the first
+          // segment no longer fit on a phone and wrapped, orphaning a word.
           s.dark
-            ? 'text-2xl md:text-3xl font-light tracking-wide italic'
-            : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
+            ? 'text-xl sm:text-2xl md:text-3xl font-light tracking-wide italic'
+            : 'text-2xl sm:text-3xl md:text-4xl font-light tracking-[0.08em]',
         ].join(' ')}
         style={{ color: ink }}
       >
