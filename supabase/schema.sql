@@ -331,6 +331,7 @@ alter table product_tags        enable row level security;
 alter table store_locations     enable row level security;
 alter table product_categories  enable row level security;
 alter table shipping_rates      enable row level security;
+alter table collections         enable row level security;
 alter table coupons             enable row level security;
 alter table orders              enable row level security;
 alter table order_items         enable row level security;
