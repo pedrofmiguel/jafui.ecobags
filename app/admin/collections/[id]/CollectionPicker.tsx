@@ -15,19 +15,19 @@ interface PickerProduct {
 }
 
 interface Props {
-  categoryId: string
+  collectionId: string
   products: PickerProduct[]
 }
 
 /**
- * Tap a photo to put it in the categoria, tap again to take it out.
+ * Tap a photo to put it in the coleção, tap again to take it out.
  *
  * There is deliberately no save button. For someone who is not confident with
  * computers, "I tapped it and it changed" is far easier to trust than "I
  * tapped it and now I must remember to save"; a forgotten save is silent data
  * loss, whereas a failed write here reverts the tile in front of her.
  */
-export function CategoryPicker({ categoryId, products }: Props) {
+export function CollectionPicker({ collectionId, products }: Props) {
   const router = useRouter()
   const [inside, setInside] = useState<Set<string>>(
     () => new Set(products.filter((p) => p.inside).map((p) => p.id))
@@ -50,7 +50,7 @@ export function CategoryPicker({ categoryId, products }: Props) {
     const supabase = createClient()
     const { error } = await supabase
       .from('products')
-      .update({ parent_id: wasInside ? null : categoryId })
+      .update({ collection_id: wasInside ? null : collectionId })
       .eq('id', id)
 
     setPending((prev) => {
@@ -83,7 +83,7 @@ export function CategoryPicker({ categoryId, products }: Props) {
         </p>
         <p className="text-[13px] text-gray-600 mb-5 max-w-sm mx-auto leading-relaxed">
           Crie primeiro os produtos em <strong>Produtos</strong>, e depois volte
-          a esta página para os juntar nesta categoria.
+          a esta página para os juntar nesta coleção.
         </p>
         <Link
           href="/admin/products/new"
@@ -99,7 +99,7 @@ export function CategoryPicker({ categoryId, products }: Props) {
     <div>
       <div className="flex items-baseline justify-between gap-4 mb-4">
         <p className="text-base font-semibold text-[#0D0D0D]">
-          Toque nos produtos desta categoria
+          Toque nos produtos desta coleção
         </p>
         <p className="text-[13px] text-gray-600 whitespace-nowrap">
           {inside.size === 0
@@ -157,7 +157,7 @@ export function CategoryPicker({ categoryId, products }: Props) {
       </div>
 
       <p className="text-[13px] text-gray-600 mt-5 leading-relaxed max-w-xl">
-        As alterações são guardadas automaticamente. Na loja, esta categoria
+        As alterações são guardadas automaticamente. Na loja, esta coleção
         aparece como um só cartão, e estes produtos aparecem quando o cliente a
         abre.
       </p>

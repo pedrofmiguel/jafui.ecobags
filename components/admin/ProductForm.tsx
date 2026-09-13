@@ -10,20 +10,15 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { Plus, X, Upload } from 'lucide-react'
-import type { Product, Tag, TagType, ProductCategory } from '@/types'
-import { TAG_TYPE_LABELS } from '@/app/admin/tags/TagManager'
+import type { Product, Tag, ProductCategory } from '@/types'
 import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/adminStyles'
 
 interface ProductFormProps {
   product?: Product
   tags: Tag[]
   categories: ProductCategory[]
-  /** Top-level products this one may be filed under. Excludes itself. */
-  parents: Array<{ id: string; name: string }>
-  /** Products that may be placed inside this one. Empty while creating. */
-  candidates: Array<{ id: string; name: string }>
-  /** Products already inside this one, as currently saved. */
-  initialChildIds: string[]
+  /** Coleções this product may be placed in. */
+  collections: Array<{ id: string; name: string }>
   mode: 'create' | 'edit'
 }
 
@@ -49,7 +44,7 @@ function uploadPath(folder: string, file: File): string {
   return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
-export function ProductForm({ product, tags, categories, parents, candidates, initialChildIds, mode }: ProductFormProps) {
+export function ProductForm({ product, tags, categories, collections, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -63,22 +58,14 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
   // this just preserves whatever the product already had on save.
   const isSurprise = product?.is_surprise ?? false
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
-  const [parentId, setParentId] = useState(product?.parent_id ?? '')
-  const [sellsDirectly, setSellsDirectly] = useState(product?.sells_directly ?? true)
+  const [collectionId, setCollectionId] = useState(product?.collection_id ?? '')
   const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false)
-  const [childIds, setChildIds] = useState<string[]>(initialChildIds)
-  // Derived, not a prop: the "vende como produto" box and the Categoria lock
-  // have to react the moment she ticks something, not after a save and reload.
-  // The saved flag counts too, so a categoria created from the Categorias
-  // screen still reads as one here before anything is filed inside it.
-  const hasChildren = (product?.is_category ?? false) || childIds.length > 0
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
   )
   const [allTags, setAllTags] = useState<Tag[]>(tags)
   const [newTag, setNewTag] = useState('')
-  const [newTagType, setNewTagType] = useState<TagType>('product_type')
   const [addingTag, setAddingTag] = useState(false)
   const [variants, setVariants] = useState<VariantDraft[]>(
     (product?.variants ?? []).map((v) => ({
@@ -156,7 +143,7 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
     const supabase = createClient()
     const { data, error } = await supabase
       .from('tags')
-      .insert({ name: tagName, slug: tagSlug, type: newTagType })
+      .insert({ name: tagName, slug: tagSlug, type: 'product_type' })
       .select()
       .single()
 
@@ -255,11 +242,7 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
       // A product holding sub-products cannot itself sit inside one; the DB
       // trigger enforces this too, so the select is disabled rather than
       // letting the save fail with a Postgres error.
-      parent_id: hasChildren ? null : parentId || null,
-      sells_directly: sellsDirectly,
-      // Promotes a plain product the moment it gains children, and preserves
-      // the flag on a categoria that is still empty.
-      is_category: hasChildren,
+      collection_id: collectionId || null,
       is_featured: isFeatured,
       images,
     }
@@ -271,20 +254,6 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
       productId = data.id
     } else {
       const { error } = await supabase.from('products').update(productData).eq('id', productId!)
-      if (error) { toast.error(error.message); setLoading(false); return }
-    }
-
-    // Re-parent in both directions. The removals matter as much as the
-    // additions: a product unticked here would otherwise stay inside the
-    // categoria forever, with nothing in the UI still showing it.
-    const addedChildren = childIds.filter((cid) => !initialChildIds.includes(cid))
-    const removedChildren = initialChildIds.filter((cid) => !childIds.includes(cid))
-    if (addedChildren.length > 0) {
-      const { error } = await supabase.from('products').update({ parent_id: productId! }).in('id', addedChildren)
-      if (error) { toast.error(error.message); setLoading(false); return }
-    }
-    if (removedChildren.length > 0) {
-      const { error } = await supabase.from('products').update({ parent_id: null }).in('id', removedChildren)
       if (error) { toast.error(error.message); setLoading(false); return }
     }
 
@@ -366,101 +335,26 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
         </div>
       </div>
 
-      {/* Hierarchy */}
+      {/* Coleção */}
       <div className="space-y-1.5">
-        <Label className={labelClass}>Categoria</Label>
+        <Label className={labelClass}>Coleção</Label>
         <select
-          value={parentId}
-          onChange={(e) => setParentId(e.target.value)}
-          disabled={hasChildren}
-          className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm disabled:bg-gray-100 disabled:text-gray-500"
+          value={collectionId}
+          onChange={(e) => setCollectionId(e.target.value)}
+          className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
         >
-          <option value="">— Produto solto (sem categoria) —</option>
-          {parents.map((c) => (
+          <option value="">— Sem coleção —</option>
+          {collections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </select>
-        {hasChildren ? (
-          <p className="text-[13px] text-gray-600">
-            Este produto é uma <strong>categoria</strong> e já tem produtos dentro,
-            por isso não pode ser colocado dentro de outra.
-          </p>
-        ) : (
-          <p className="text-[13px] text-gray-600">
-            Deixe vazio para um produto solto. Escolha uma categoria para o
-            colocar dentro dela — na loja aparece a categoria, e os produtos
-            dentro dela ao abrir.
-          </p>
-        )}
+        <p className="text-[13px] text-gray-600">
+          Também pode juntar produtos a uma coleção em <strong>Coleções</strong>,
+          escolhendo pelas fotografias.
+        </p>
       </div>
-
-      {/* The inverse of the select above. Without this she can only build a
-          categoria by opening every other product and pointing each one up,
-          which is backwards from how she thinks about it. */}
-      {mode === "edit" && (
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Produtos nesta categoria</Label>
-          {parentId ? (
-            <p className="text-[13px] text-gray-600">
-              Este produto está dentro de <strong>outra categoria</strong>, por isso
-              não pode ter produtos dentro dele — só existe um nível.
-            </p>
-          ) : candidates.length === 0 ? (
-            <p className="text-[13px] text-gray-600">
-              Ainda não há produtos soltos para colocar aqui. Crie os produtos
-              primeiro e depois volte a esta página para os agrupar.
-            </p>
-          ) : (
-            <>
-              <div className="max-h-56 overflow-y-auto border border-gray-300 rounded-sm bg-white divide-y divide-gray-100">
-                {candidates.map((c) => (
-                  <label
-                    key={c.id}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-[#0D0D0D] cursor-pointer hover:bg-gray-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={childIds.includes(c.id)}
-                      onChange={(e) =>
-                        setChildIds((prev) =>
-                          e.target.checked ? [...prev, c.id] : prev.filter((x) => x !== c.id)
-                        )
-                      }
-                      className="accent-[#0D0D0D]"
-                    />
-                    {c.name}
-                  </label>
-                ))}
-              </div>
-              <p className="text-[13px] text-gray-600">
-                {childIds.length === 0
-                  ? "Escolha os produtos que pertencem a esta categoria. Assim que escolher o primeiro, este produto passa a ser uma categoria na loja."
-                  : childIds.length + " produto(s) nesta categoria. Na loja aparece a categoria, e estes produtos ao abri-la."}
-              </p>
-            </>
-          )}
-        </div>
-      )}
-
-      {hasChildren && (
-        <div className="space-y-1.5 border border-gray-300 rounded-sm p-4 bg-gray-50">
-          <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={sellsDirectly}
-              onChange={(e) => setSellsDirectly(e.target.checked)}
-              className="accent-[#0D0D0D] mt-0.5"
-            />
-            <span>Esta categoria também se vende como produto</span>
-          </label>
-          <p className="text-[13px] text-gray-600">
-            Desligado, a página da categoria só mostra os produtos que estão
-            dentro dela, sem preço nem botão de compra.
-          </p>
-        </div>
-      )}
 
       {/* Flags */}
       <div className="flex flex-col gap-3">
@@ -516,34 +410,22 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
       {/* Tags */}
       <div className="space-y-2">
         <Label className={labelClass}>Tags</Label>
-        <div className="space-y-3">
-          {(['collection', 'product_type'] as TagType[]).map((group) => {
-            const inGroup = allTags.filter((t) => (t.type ?? 'product_type') === group)
-            if (inGroup.length === 0) return null
-            return (
-              <div key={group} className="space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
-                  {TAG_TYPE_LABELS[group]}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {inGroup.map((tag) => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors ${
-                        selectedTags.includes(tag.id)
-                          ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
-                          : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
+        <div className="flex flex-wrap gap-2">
+          {allTags.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => toggleTag(tag.id)}
+              className={[
+                'px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors',
+                selectedTags.includes(tag.id)
+                  ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
+                  : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]',
+              ].join(' ')}
+            >
+              {tag.name}
+            </button>
+          ))}
         </div>
 
         {/* Inline creation. Enter must be intercepted — this sits inside the
@@ -561,15 +443,6 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
             placeholder="Nova tag..."
             className={`${inputClass} h-9 max-w-56`}
           />
-          <select
-            value={newTagType}
-            onChange={(e) => setNewTagType(e.target.value as TagType)}
-            aria-label="Tipo da nova tag"
-            className="h-9 px-2 text-sm bg-white border border-gray-400 text-[#0D0D0D] rounded-sm"
-          >
-            <option value="product_type">{TAG_TYPE_LABELS.product_type}</option>
-            <option value="collection">{TAG_TYPE_LABELS.collection}</option>
-          </select>
           <button
             type="button"
             onClick={handleAddTag}

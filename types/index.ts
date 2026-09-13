@@ -1,5 +1,8 @@
-/** Collections are curated groupings; product types describe the object. */
-export type TagType = 'collection' | 'product_type'
+/**
+ * Tags describe the object itself. Curated groupings are Coleções now — a
+ * first-class table rather than a second meaning layered onto tags.
+ */
+export type TagType = 'product_type'
 
 export interface Tag {
   id: string
@@ -70,25 +73,37 @@ export interface Product {
   is_surprise: boolean
   category_id?: string | null
   created_at: string
-  /** Null for a categoria (top level); set for a produto inside one. */
-  parent_id?: string | null
-  /** A categoria with this unset is a pure container and cannot be bought. */
-  sells_directly?: boolean
   /** Ticked to show on the front page. The full catalogue lives on /products. */
   is_featured?: boolean
-  /**
-   * Marks this product as a categoria. Explicit rather than inferred from the
-   * child count, so one created before anything is filed inside it still
-   * behaves, and is listed, as a categoria.
-   */
-  is_category?: boolean
+  /** The coleção this product sits in, if any. */
+  collection_id?: string | null
   tags?: Tag[]
   variants?: ProductVariant[]
+  /** Shipping weight bracket. Nothing to do with the coleção. */
   category?: ProductCategory | null
-  /** Populated on a categoria page. Nesting is capped at one level. */
-  children?: Product[]
-  /** Populated on a produto page, for the breadcrumb back up. */
-  parent?: Product | null
+  /** Populated on a product page, for the breadcrumb back to its coleção. */
+  collection?: Collection | null
+}
+
+/**
+ * A curated grouping of products — "Coleção Lava".
+ *
+ * Never sold, which is exactly why it is not a product: no price, no stock,
+ * no weight, no variants. Keeping it out of the products table means no
+ * query that means "things a customer can buy" has to remember to exclude it.
+ */
+export interface Collection {
+  id: string
+  name: string
+  slug: string
+  description?: string | null
+  image?: string | null
+  is_active: boolean
+  is_featured: boolean
+  sort_order: number
+  created_at?: string
+  /** Populated on listing pages. */
+  products?: Product[]
 }
 
 export interface StoreLocation {

@@ -13,14 +13,14 @@ import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/
 /** Kept at module scope: Date.now() and Math.random() trip react-hooks/purity. */
 function uploadPath(file: File): string {
   const ext = file.name.split('.').pop()
-  return `categories/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+  return `collections/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
 function autoSlug(n: string) {
   return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
-export function NewCategoryForm() {
+export function NewCollectionForm() {
   const router = useRouter()
   const [name, setName] = useState('')
   const [image, setImage] = useState<string | null>(null)
@@ -51,51 +51,48 @@ export function NewCategoryForm() {
     setSaving(true)
     const supabase = createClient()
 
-    // Everything a categoria needs is derived. She is never shown a slug, a
-    // price or a weight, because none of them mean anything for a container.
+    // No price, stock or weight: a coleção is never sold, which is the whole
+    // reason it is not a product.
     const base = {
       name: name.trim(),
       description: '',
-      price: 0,
+      image,
       is_active: true,
-      is_category: true,
-      // A container by default. She can still turn this on later from
-      // Produtos if the categoria is also sold in its own right.
-      sells_directly: false,
-      images: image ? [image] : [],
+      is_featured: false,
+      sort_order: 0,
     }
 
-    let slug = autoSlug(name) || 'categoria'
-    let { data, error } = await supabase.from('products').insert({ ...base, slug }).select('id').single()
+    let slug = autoSlug(name) || 'colecao'
+    let { data, error } = await supabase.from('collections').insert({ ...base, slug }).select('id').single()
 
     // 23505 is a unique violation, which here means the slug is taken.
     // Retry once with a suffix rather than showing her a Postgres error.
     if (error?.code === '23505') {
       slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`
-      ;({ data, error } = await supabase.from('products').insert({ ...base, slug }).select('id').single())
+      ;({ data, error } = await supabase.from('collections').insert({ ...base, slug }).select('id').single())
     }
 
     if (error || !data) {
-      toast.error(error?.message ?? 'Não foi possível criar a categoria.')
+      toast.error(error?.message ?? 'Não foi possível criar a coleção.')
       setSaving(false)
       return
     }
 
-    toast.success('Categoria criada!')
+    toast.success('Coleção criada!')
     // Straight to the picker, so creating and filling are one continuous act.
-    router.push(`/admin/categories/${data.id}`)
+    router.push(`/admin/collections/${data.id}`)
     router.refresh()
   }
 
   return (
     <form onSubmit={handleSubmit} className="max-w-lg space-y-6">
       <div className="space-y-1.5">
-        <Label className={labelClass}>Nome da categoria *</Label>
+        <Label className={labelClass}>Nome da coleção *</Label>
         <Input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Ex. Coleção Hera"
+          placeholder="Ex. Coleção Lava"
           className={`${inputClass} h-11`}
         />
       </div>
@@ -127,7 +124,7 @@ export function NewCategoryForm() {
           </label>
         )}
         <p className="text-[13px] text-gray-600">
-          É a imagem que representa a categoria na loja.
+          É a imagem que representa a coleção na loja.
         </p>
       </div>
 

@@ -88,19 +88,6 @@ create table if not exists products (
 alter table products
   add column if not exists category_id uuid references product_categories(id) on delete set null;
 
--- Hierarchy. A "categoria" is just a product that has children, so the whole
--- existing product flow (form, gallery, tags, slug, page) is reused as-is.
--- Nesting is capped at one level: categoria -> produto -> variante.
-alter table products
-  add column if not exists parent_id uuid references products(id) on delete cascade;
-
-create index if not exists products_parent_id_idx on products(parent_id);
-
--- A categoria may also be sold in its own right. Unchecked, it is a pure
--- container and its page only lists the products underneath it.
-alter table products
-  add column if not exists sells_directly boolean not null default true;
-
 -- The front page shows only what is ticked here; the full catalogue lives
 -- on /products.
 alter table products
@@ -109,41 +96,33 @@ alter table products
 create index if not exists products_is_featured_idx
   on products(is_featured) where is_featured;
 
--- Marks a product as a categoria. Explicit rather than inferred from the
--- child count, so an empty categoria is still a categoria.
+
+-- ============================================================
+-- Colecoes
+--
+-- A curated grouping, "Colecao Lava". Never sold, so it is not a
+-- product: no price, no stock, no weight, no variants.
+-- ============================================================
+
+create table if not exists collections (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  description text,
+  image text,
+  is_active boolean not null default true,
+  is_featured boolean not null default false,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- Distinct from products.category_id, which is the shipping WEIGHT bracket.
 alter table products
-  add column if not exists is_category boolean not null default false;
+  add column if not exists collection_id uuid references collections(id) on delete set null;
 
-update products
-   set is_category = true
- where is_category = false
-   and id in (select parent_id from products where parent_id is not null);
+create index if not exists products_collection_id_idx on products(collection_id);
 
-create index if not exists products_is_category_idx
-  on products(is_category) where is_category;
 
-create or replace function enforce_product_depth() returns trigger as $
-begin
-  if new.parent_id is null then
-    return new;
-  end if;
-  if new.parent_id = new.id then
-    raise exception 'Um produto nao pode ser pai de si proprio';
-  end if;
-  if exists (select 1 from products p where p.id = new.parent_id and p.parent_id is not null) then
-    raise exception 'So e suportado um nivel: categoria -> produto';
-  end if;
-  if exists (select 1 from products c where c.parent_id = new.id) then
-    raise exception 'Um produto com sub-produtos nao pode ser colocado dentro de outro';
-  end if;
-  return new;
-end;
-$ language plpgsql;
-
-drop trigger if exists products_depth_guard on products;
-create trigger products_depth_guard
-  before insert or update of parent_id on products
-  for each row execute function enforce_product_depth();
 
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
@@ -380,6 +359,12 @@ create policy "Public read categories" on product_categories for select using (t
 drop policy if exists "Public read shipping_rates" on shipping_rates;
 create policy "Public read shipping_rates" on shipping_rates for select using (true);
 
+drop policy if exists "Public read collections" on collections;
+create policy "Public read collections" on collections for select using (is_active = true);
+
+drop policy if exists "Admin write collections" on collections;
+create policy "Admin write collections" on collections for all using (auth.role() = 'authenticated');
+
 drop policy if exists "Public read site_settings" on site_settings;
 create policy "Public read site_settings" on site_settings for select using (true);
 
@@ -448,10 +433,7 @@ select * from (values
   ('Totebag',                 260, 12),
   ('Melancia',                265, 13),
   ('Saco praia',              395, 14),
-  ('Mochila',                 400, 15),
-  -- A container rather than an object. Its weight is never used while the
-  -- variants carry their own types, which is the point of collections.
-  ('Coleção',                   1, 99)
+  ('Mochila',                 400, 15)
 ) as v(name, weight_g, sort_order)
 where not exists (select 1 from product_categories);
 

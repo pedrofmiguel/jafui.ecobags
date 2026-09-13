@@ -1,4 +1,5 @@
-import type { Product, ProductVariant } from '@/types'
+import type { ProductVariant } from '@/types'
+import type { Product } from '@/types'
 
 /**
  * A variant's gallery, tolerating rows written before galleries existed.
@@ -22,35 +23,13 @@ export function galleryFor(
 }
 
 /**
- * Whether this product is a categoria.
+ * Cheapest active product in a coleção, for the "desde €X" on its card.
  *
- * The flag wins. The child-count fallback keeps rows written before the flag
- * existed working, and is the reason the backfill in the migration is not
- * load-bearing.
+ * Null when the coleção is empty, which is the caller's cue that there is
+ * nothing to show a price for — a coleção has no price of its own, because
+ * it is never sold.
  */
-export function isCategory(product: Product): boolean {
-  if (product.is_category) return true
-  return (product.children?.length ?? 0) > 0
-}
-
-/**
- * Whether the add-to-cart should render. A categoria can opt out of being
- * sold directly, in which case its page only lists what is underneath it.
- */
-export function isBuyable(product: Product): boolean {
-  if (!isCategory(product)) return true
-  return product.sells_directly !== false
-}
-
-/**
- * Headline price for a categoria: the cheapest thing a shopper can actually
- * buy on it. Falls back to the categoria's own price when it sells directly
- * but has no children cheaper than itself.
- */
-export function priceFrom(product: Product): number {
-  const candidates = (product.children ?? [])
-    .filter((c) => c.is_active)
-    .map((c) => c.price)
-  if (isBuyable(product)) candidates.push(product.price)
-  return candidates.length ? Math.min(...candidates) : product.price
+export function priceFrom(products: Array<{ price: number; is_active: boolean }>): number | null {
+  const prices = products.filter((p) => p.is_active).map((p) => p.price)
+  return prices.length ? Math.min(...prices) : null
 }

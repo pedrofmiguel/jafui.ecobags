@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { CornerDownRight, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 import { DeleteProductButton } from './DeleteProductButton'
 
 interface Props {
@@ -14,14 +14,10 @@ interface Props {
     price: number
     is_active: boolean
     is_featured?: boolean
-    is_category?: boolean
   }
-  /** 0 for a categoria or a solo product, 1 for a product inside a categoria. */
-  depth?: number
-  childCount?: number
 }
 
-export function ProductRow({ product: p, depth = 0, childCount = 0 }: Props) {
+export function ProductRow({ product: p }: Props) {
   const router = useRouter()
   const [toggling, setToggling] = useState(false)
 
@@ -40,16 +36,8 @@ export function ProductRow({ product: p, depth = 0, childCount = 0 }: Props) {
       className="cursor-pointer hover:bg-gray-50/60 transition-colors"
     >
       <td className="px-4 py-3.5 text-[#0D0D0D] font-medium text-sm">
-        <span className="flex items-center gap-2" style={{ paddingLeft: depth * 20 }}>
-          {depth > 0 && (
-            <CornerDownRight size={13} className="text-gray-400 flex-shrink-0" aria-hidden />
-          )}
+        <span className="flex items-center gap-2">
           <span>{p.name}</span>
-          {(childCount > 0 || p.is_category) && (
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 bg-gray-100 border border-gray-200 rounded-sm px-1.5 py-0.5">
-              {childCount > 0 ? "Categoria · " + childCount : "Categoria · vazia"}
-            </span>
-          )}
           {p.is_featured && (
             <span
               title="Aparece na página inicial"

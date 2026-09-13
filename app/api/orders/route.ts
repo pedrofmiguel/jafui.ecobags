@@ -60,22 +60,11 @@ export async function POST(req: NextRequest) {
     const productIds = [...new Set(items.map((i) => i.product_id))]
     const { data: products } = await supabase
       .from('products')
-      .select('id, price, sells_directly, variants:product_variants(id, price_modifier, stock, is_active)')
+      .select('id, price, variants:product_variants(id, price_modifier, stock, is_active)')
       .in('id', productIds)
 
     if (!products) return NextResponse.json({ error: 'Could not validate products' }, { status: 500 })
 
-    // A categoria that does not sell directly has no add-to-cart in the shop,
-    // but its id is guessable. Fails closed: an order naming one is refused
-    // rather than charged for a container.
-    const { data: parentRows, error: parentError } = await supabase
-      .from('products')
-      .select('parent_id')
-      .in('parent_id', productIds)
-    if (parentError) {
-      return NextResponse.json({ error: 'Could not validate products' }, { status: 500 })
-    }
-    const hasChildren = new Set((parentRows ?? []).map((r) => r.parent_id as string))
 
     const productMap = Object.fromEntries(products.map((p) => [p.id, p]))
 
@@ -94,9 +83,6 @@ export async function POST(req: NextRequest) {
     for (const item of items) {
       const product = productMap[item.product_id]
       if (!product) return NextResponse.json({ error: `Product not found: ${item.product_id}` }, { status: 400 })
-      if (hasChildren.has(item.product_id) && product.sells_directly === false) {
-        return NextResponse.json({ error: `Product not available: ${item.product_id}` }, { status: 400 })
-      }
 
       let price = Number(product.price)
       // Filled in later from the full product fetch, once names are known.

@@ -7,17 +7,11 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-interface Row {
-  id: string
-  name: string
-  parent_id: string | null
-}
-
 export default async function EditProductPage({ params }: PageProps) {
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: raw }, { data: tags }, { data: categories }, { data: rows }] =
+  const [{ data: raw }, { data: tags }, { data: categories }, { data: collections }] =
     await Promise.all([
       supabase
         .from('products')
@@ -26,34 +20,10 @@ export default async function EditProductPage({ params }: PageProps) {
         .single(),
       supabase.from('tags').select('*').order('name'),
       supabase.from('product_categories').select('*').order('sort_order'),
-      // One pass over every product. Both directions of the hierarchy are
-      // derived from it below, which is cheaper and more consistent than
-      // asking the database the same question twice.
-      supabase.from('products').select('id, name, parent_id').order('name'),
+      supabase.from('collections').select('id, name').order('name'),
     ])
 
   if (!raw) notFound()
-
-  const all = (rows ?? []) as Row[]
-  const holdsChildren = new Set(
-    all.filter((p) => p.parent_id).map((p) => p.parent_id as string)
-  )
-
-  // Categorias this product could be filed under.
-  const parents = all.filter((p) => p.parent_id === null && p.id !== id)
-
-  // Products already inside this one.
-  const children = all.filter((p) => p.parent_id === id)
-
-  // What she may add to this categoria: not itself, not already inside a
-  // different categoria (so she cannot silently steal one), and not a
-  // categoria itself, since nesting is capped at one level.
-  const candidates = all.filter(
-    (p) =>
-      p.id !== id &&
-      (p.parent_id === null || p.parent_id === id) &&
-      !holdsChildren.has(p.id)
-  )
 
   const product: Product = {
     ...raw,
@@ -70,9 +40,7 @@ export default async function EditProductPage({ params }: PageProps) {
         product={product}
         tags={tags ?? []}
         categories={categories ?? []}
-        parents={parents}
-        candidates={candidates}
-        initialChildIds={children.map((c) => c.id)}
+        collections={collections ?? []}
         mode="edit"
       />
     </div>

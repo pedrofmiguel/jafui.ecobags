@@ -2,20 +2,22 @@
 
 import { useState, useMemo } from 'react'
 import { ProductCard } from './ProductCard'
+import { CollectionCard } from './CollectionCard'
+import { priceFrom } from '@/lib/products'
 import { CategoryFilter } from './CategoryFilter'
 import { SearchBar } from './SearchBar'
 import { useT } from '@/components/i18n/I18nProvider'
-import type { Product, Tag } from '@/types'
+import type { Collection, Product, Tag } from '@/types'
 
 interface ProductGridProps {
-  /** Flattened and buyable: loose products plus those inside categorias. */
+  /** Every buyable product, including those inside coleções. */
   products: Product[]
-  /** Categorias, shown as a row above the catalogue. */
-  categories?: Product[]
+  /** Coleções, shown as a row above the catalogue, with their products loaded. */
+  collections?: Collection[]
   tags: Tag[]
 }
 
-export function ProductGrid({ products, categories = [], tags }: ProductGridProps) {
+export function ProductGrid({ products, collections = [], tags }: ProductGridProps) {
   const [search, setSearch] = useState('')
   const [activeTag, setActiveTag] = useState<string | null>(null)
   const { t } = useT()
@@ -34,9 +36,9 @@ export function ProductGrid({ products, categories = [], tags }: ProductGridProp
     })
   }, [products, search, activeTag])
 
-  // The categoria row is a browsing aid, not a result set. Once someone is
+  // The coleção row is a browsing aid, not a result set. Once someone is
   // searching or filtering it would just be noise beside the matches.
-  const showCategories = categories.length > 0 && !search && !activeTag
+  const showCollections = collections.length > 0 && !search && !activeTag
 
   return (
     <div>
@@ -47,14 +49,19 @@ export function ProductGrid({ products, categories = [], tags }: ProductGridProp
         </div>
       </div>
 
-      {showCategories && (
+      {showCollections && (
         <div className="mb-14">
           <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-4">
-            {t.shop.categoriesTitle}
+            {t.shop.collectionsTitle}
           </p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
-            {categories.map((c) => (
-              <ProductCard key={c.id} product={c} />
+            {collections.map((c) => (
+              <CollectionCard
+                key={c.id}
+                collection={c}
+                from={priceFrom(c.products ?? [])}
+                count={c.products?.length ?? 0}
+              />
             ))}
           </div>
         </div>
@@ -66,7 +73,7 @@ export function ProductGrid({ products, categories = [], tags }: ProductGridProp
         </div>
       ) : (
         <div>
-          {showCategories && (
+          {showCollections && (
             <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-4">
               {t.shop.allProducts}
             </p>

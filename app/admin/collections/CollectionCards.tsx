@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Plus, ImageOff } from 'lucide-react'
 
-interface CategoryCard {
+interface CollectionCard {
   id: string
   name: string
   cover: string | null
@@ -13,21 +13,21 @@ interface CategoryCard {
 
 /**
  * Deliberately photo-led. The person using this thinks in pictures of her
- * bags, not in rows of product names, so the picture is the control and the
- * name is the caption.
+ * bags, not in rows of names, so the picture is the control and the name is
+ * the caption.
  */
-export function CategoryCards({ categories }: { categories: CategoryCard[] }) {
+export function CollectionCards({ collections }: { collections: CollectionCard[] }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-      {categories.map((c) => (
+      {collections.map((c) => (
         <Link
           key={c.id}
-          href={`/admin/categories/${c.id}`}
+          href={`/admin/collections/${c.id}`}
           className="group block border border-gray-300 rounded-sm bg-white overflow-hidden hover:border-[#0D0D0D] transition-colors"
         >
           <div className="relative aspect-[4/3] bg-gray-100 flex items-center justify-center">
             {c.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL, not a build-time asset
+              // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
               <img src={c.cover} alt="" className="w-full h-full object-cover" />
             ) : (
               <ImageOff size={22} className="text-gray-400" aria-hidden />
@@ -58,14 +58,14 @@ export function CategoryCards({ categories }: { categories: CategoryCard[] }) {
         </Link>
       ))}
 
-      {/* Same size and shape as a category card, so it reads as "one more of
+      {/* Same size and shape as a collection card, so it reads as "one more of
           these" rather than as a button she has to go looking for. */}
       <Link
-        href="/admin/categories/new"
+        href="/admin/collections/new"
         className="flex flex-col items-center justify-center gap-2 min-h-[200px] border-2 border-dashed border-gray-400 rounded-sm text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D] hover:bg-gray-50 transition-colors"
       >
         <Plus size={26} aria-hidden />
-        <span className="text-sm font-semibold">Nova Categoria</span>
+        <span className="text-sm font-semibold">Nova Coleção</span>
       </Link>
     </div>
   )

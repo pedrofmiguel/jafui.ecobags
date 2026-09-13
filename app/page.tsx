@@ -2,7 +2,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { getT } from '@/lib/i18n/server'
-import type { Product } from '@/types'
+import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
 
@@ -13,49 +13,56 @@ export default async function HomePage() {
   const { data: rawFeatured } = await supabase
     .from('products')
     .select('*, product_variants(*)')
-    .is('parent_id', null)
     .eq('is_active', true)
     .eq('is_featured', true)
     .order('created_at', { ascending: false })
 
-  // Falls back to the most recent entries when nothing is ticked, so the
+  // Falls back to the most recent products when nothing is ticked, so the
   // front page is never blank on a fresh install or after a clear-out.
   const { data: rawFallback } = (rawFeatured ?? []).length
     ? { data: null }
     : await supabase
         .from('products')
         .select('*, product_variants(*)')
-        .is('parent_id', null)
         .eq('is_active', true)
         .order('created_at', { ascending: false })
         .limit(8)
 
-  const top = (rawFeatured?.length ? rawFeatured : rawFallback ?? []) as Product[]
+  const featured = ((rawFeatured?.length ? rawFeatured : rawFallback ?? []) as Product[]).map(
+    (p) => ({ ...p, variants: p.variants ?? [] })
+  )
 
-  // Fetched separately and stitched: a self-referencing embed needs a
-  // PostgREST hint that fails silently if the constraint is renamed.
-  const { data: rawChildren } = await supabase
-    .from('products')
-    .select('id, parent_id, price, is_active')
-    .in('parent_id', top.map((p) => p.id).length ? top.map((p) => p.id) : ['00000000-0000-0000-0000-000000000000'])
+  const { data: rawCollections } = await supabase
+    .from('collections')
+    .select('*')
     .eq('is_active', true)
+    .eq('is_featured', true)
+    .order('sort_order')
+    .order('name')
 
-  const childrenOf = new Map<string, Product[]>()
-  for (const c of (rawChildren ?? []) as Product[]) {
-    if (!c.parent_id) continue
-    const list = childrenOf.get(c.parent_id) ?? []
-    list.push(c)
-    childrenOf.set(c.parent_id, list)
+  // Stitched rather than embedded: a PostgREST embed needs a hint that fails
+  // silently if the constraint is ever renamed.
+  const collectionIds = (rawCollections ?? []).map((c) => c.id)
+  const { data: colProducts } = collectionIds.length
+    ? await supabase
+        .from('products')
+        .select('id, collection_id, price, is_active')
+        .in('collection_id', collectionIds)
+        .eq('is_active', true)
+    : { data: [] }
+
+  const byCollection = new Map<string, Product[]>()
+  for (const cp of (colProducts ?? []) as Product[]) {
+    if (!cp.collection_id) continue
+    const list = byCollection.get(cp.collection_id) ?? []
+    list.push(cp)
+    byCollection.set(cp.collection_id, list)
   }
 
-  const featured: Product[] = top
-    .map((p) => ({
-      ...p,
-      variants: p.variants ?? [],
-      children: childrenOf.get(p.id) ?? [],
-    }))
-    // An empty categoria has nothing to show and would render "desde EUR 0.00".
-    .filter((p) => !(p.is_category === true && (p.children?.length ?? 0) === 0))
+  // An empty coleção has nothing to browse into.
+  const collections: Collection[] = ((rawCollections ?? []) as Collection[])
+    .map((c) => ({ ...c, products: byCollection.get(c.id) ?? [] }))
+    .filter((c) => (c.products?.length ?? 0) > 0)
 
   return (
     <>
@@ -104,7 +111,7 @@ export default async function HomePage() {
         style={{ animation: 'fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.65s both' }}
       >
         <div className="max-w-6xl mx-auto px-4 pt-12 pb-24">
-          <FeaturedGrid products={featured} />
+          <FeaturedGrid products={featured} collections={collections} />
         </div>
       </div>
     </>

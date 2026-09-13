@@ -3,11 +3,10 @@ import { ProductForm } from '@/components/admin/ProductForm'
 
 export default async function NewProductPage() {
   const supabase = await createClient()
-  const [{ data: tags }, { data: categories }, { data: parents }] = await Promise.all([
+  const [{ data: tags }, { data: categories }, { data: collections }] = await Promise.all([
     supabase.from('tags').select('*').order('name'),
     supabase.from('product_categories').select('*').order('sort_order'),
-    // Only top-level products can be a categoria — nesting is one level deep.
-    supabase.from('products').select('id, name').is('parent_id', null).order('name'),
+    supabase.from('collections').select('id, name').order('name'),
   ])
 
   return (
@@ -16,10 +15,7 @@ export default async function NewProductPage() {
       <ProductForm
         tags={tags ?? []}
         categories={categories ?? []}
-        parents={parents ?? []}
-        // Nothing can be filed inside a product that does not exist yet.
-        candidates={[]}
-        initialChildIds={[]}
+        collections={collections ?? []}
         mode="create"
       />
     </div>
