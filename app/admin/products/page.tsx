@@ -10,6 +10,7 @@ interface Row {
   is_active: boolean
   is_surprise: boolean
   is_featured: boolean
+  is_category: boolean
   parent_id: string | null
   created_at: string
 }
@@ -18,7 +19,7 @@ export default async function AdminProductsPage() {
   const supabase = await createClient()
   const { data: products } = await supabase
     .from('products')
-    .select('id, name, slug, price, is_active, is_surprise, is_featured, parent_id, created_at')
+    .select('id, name, slug, price, is_active, is_surprise, is_featured, is_category, parent_id, created_at')
     .order('created_at', { ascending: false })
 
   const all = (products ?? []) as Row[]

@@ -48,11 +48,14 @@ export default async function HomePage() {
     childrenOf.set(c.parent_id, list)
   }
 
-  const featured: Product[] = top.map((p) => ({
-    ...p,
-    variants: p.variants ?? [],
-    children: childrenOf.get(p.id) ?? [],
-  }))
+  const featured: Product[] = top
+    .map((p) => ({
+      ...p,
+      variants: p.variants ?? [],
+      children: childrenOf.get(p.id) ?? [],
+    }))
+    // An empty categoria has nothing to show and would render "desde EUR 0.00".
+    .filter((p) => !(p.is_category === true && (p.children?.length ?? 0) === 0))
 
   return (
     <>

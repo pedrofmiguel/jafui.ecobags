@@ -32,13 +32,18 @@ export default async function ProductsPage() {
     childrenOf.set(p.parent_id, list)
   }
 
+  // The flag, or the child count for rows written before it existed.
+  const isCat = (p: Product) => p.is_category === true || childrenOf.has(p.id)
+
+  // An empty categoria is hidden from the shop. There is nothing to browse
+  // into, and that is the state every categoria is in the moment it is made.
   const categories = all
-    .filter((p) => childrenOf.has(p.id))
+    .filter((p) => isCat(p) && (childrenOf.get(p.id)?.length ?? 0) > 0)
     .map((p) => ({ ...p, children: childrenOf.get(p.id) ?? [] }))
 
   // Everything that is not itself a categoria, flattened: loose products and
   // the products filed inside categorias, side by side.
-  const products = all.filter((p) => !childrenOf.has(p.id))
+  const products = all.filter((p) => !isCat(p))
 
   return (
     <div className="bg-[#F0E8D8] min-h-screen">

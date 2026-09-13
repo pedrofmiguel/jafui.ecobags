@@ -14,6 +14,7 @@ interface Props {
     price: number
     is_active: boolean
     is_featured?: boolean
+    is_category?: boolean
   }
   /** 0 for a categoria or a solo product, 1 for a product inside a categoria. */
   depth?: number
@@ -44,9 +45,9 @@ export function ProductRow({ product: p, depth = 0, childCount = 0 }: Props) {
             <CornerDownRight size={13} className="text-gray-400 flex-shrink-0" aria-hidden />
           )}
           <span>{p.name}</span>
-          {childCount > 0 && (
+          {(childCount > 0 || p.is_category) && (
             <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 bg-gray-100 border border-gray-200 rounded-sm px-1.5 py-0.5">
-              Categoria · {childCount}
+              {childCount > 0 ? "Categoria · " + childCount : "Categoria · vazia"}
             </span>
           )}
           {p.is_featured && (
