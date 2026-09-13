@@ -1,8 +1,14 @@
 -- ============================================================
 -- Purge the catalogue and test transactions.
 --
--- Run on DEV, verify with the check query, then run the identical
--- file on PROD. Safe while the site is not yet live. NOT reversible.
+-- ORDER MATTERS:
+--   1. Run supabase/schema.sql first, on the same database. It is
+--      idempotent and creates anything that drifted out of existence.
+--   2. Then run this file.
+--   3. Verify with the last query here.
+-- Do the whole sequence on DEV, confirm, then repeat on PROD.
+--
+-- Safe while the site is not yet live. NOT reversible.
 --
 -- WHAT SURVIVES, on purpose:
 --   site_settings      - every text she edited under Textos, PT and EN
@@ -12,40 +18,62 @@
 -- Optional blocks at the bottom clear those too, if that is what you want.
 -- ============================================================
 
-begin;
 
--- 1. Orders first. order_items cascades from orders, so it needs no
---    statement of its own.
-delete from orders;
+-- ── 0. Which expected tables are missing? ────────────────────
+-- Run this on BOTH databases before anything else. Anything listed
+-- here does not exist, and whatever feature uses it is broken.
+select t as missing_table
+from unnest(array[
+  'tags','product_categories','products','product_variants','product_tags',
+  'store_locations','shipping_rates','coupons','orders','order_items',
+  'site_settings'
+]) as t
+where to_regclass('public.' || t) is null;
 
--- 2. Catalogue. product_variants and product_tags both cascade from
---    products, and products.parent_id cascades too, so removing a
---    categoria takes everything filed under it. Listed explicitly anyway
---    so the intent is readable and each row count is visible.
-delete from product_tags;
-delete from product_variants;
-delete from products;
 
--- 3. Taxonomy and promos.
-delete from tags;
-delete from coupons;
+-- ── 1. The purge ─────────────────────────────────────────────
+-- Skips any table that does not exist rather than aborting the whole
+-- transaction, because these two databases have drifted apart before.
+-- Order is deliberate; the cascades would cover it, but the row counts
+-- stay readable this way.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'orders',            -- order_items cascades from this
+    'product_tags',
+    'product_variants',
+    'products',          -- parent_id cascades, so categorias take their children
+    'tags',
+    'coupons'
+  ]
+  loop
+    if to_regclass('public.' || t) is null then
+      raise notice 'skipped %: table does not exist', t;
+    else
+      execute format('delete from public.%I', t);
+      raise notice 'cleared %', t;
+    end if;
+  end loop;
+end $$;
 
-commit;
 
--- ── Check ────────────────────────────────────────────────────
--- The first seven should be 0; the kept_ columns should not be.
+-- ── 2. Verify ────────────────────────────────────────────────
+-- The first six should be 0. The kept_ ones should not be.
+-- Tolerates missing tables: anything absent simply does not appear.
 select
-  (select count(*) from products)           as products,
-  (select count(*) from product_variants)   as variants,
-  (select count(*) from product_tags)       as product_tags,
-  (select count(*) from tags)               as tags,
-  (select count(*) from orders)             as orders,
-  (select count(*) from order_items)        as order_items,
-  (select count(*) from coupons)            as coupons,
-  (select count(*) from product_categories) as kept_weight_categories,
-  (select count(*) from shipping_rates)     as kept_shipping_rates,
-  (select count(*) from store_locations)    as kept_store_locations,
-  (select count(*) from site_settings)      as kept_settings;
+  t as table_name,
+  (xpath(
+     '/row/c/text()',
+     query_to_xml(format('select count(*) as c from public.%I', t), false, true, '')
+   ))[1]::text::bigint as rows
+from unnest(array[
+  'products','product_variants','product_tags','tags','orders','order_items',
+  'coupons','product_categories','shipping_rates','store_locations','site_settings'
+]) as t
+where to_regclass('public.' || t) is not null
+order by 1;
 
 
 -- ============================================================
