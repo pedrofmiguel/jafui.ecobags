@@ -7,8 +7,6 @@ import type { Collection } from '@/types'
 
 interface CollectionCardProps {
   collection: Collection
-  /** Cheapest active product in it, or null when it holds nothing yet. */
-  from: number | null
   count: number
 }
 
@@ -16,7 +14,7 @@ interface CollectionCardProps {
  * Same silhouette as a ProductCard so the two sit together in one grid, but
  * with no wishlist heart: a coleção is not a thing you can save or buy.
  */
-export function CollectionCard({ collection, from, count }: CollectionCardProps) {
+export function CollectionCard({ collection, count }: CollectionCardProps) {
   const { t } = useT()
 
   return (
@@ -46,11 +44,6 @@ export function CollectionCard({ collection, from, count }: CollectionCardProps)
         <p className="text-[11px] tracking-widest uppercase text-[#0D0D0D] font-black truncate">
           {collection.name}
         </p>
-        {from !== null && (
-          <p className="text-[11px] tracking-wide text-[#0D0D0D]/60 flex-shrink-0">
-            <span className="mr-1">{t.shop.priceFrom}</span>€{from.toFixed(2)}
-          </p>
-        )}
       </div>
     </Link>
   )

@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { ProductCard } from './ProductCard'
 import { CollectionCard } from './CollectionCard'
-import { priceFrom } from '@/lib/products'
 import { useT } from '@/components/i18n/I18nProvider'
 import type { Collection, Product } from '@/types'
 
@@ -35,7 +34,6 @@ export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) 
           <CollectionCard
             key={c.id}
             collection={c}
-            from={priceFrom(c.products ?? [])}
             count={c.products?.length ?? 0}
           />
         ))}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { slugify } from '@/lib/slug'
 import { variantImages } from '@/lib/products'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -75,13 +76,9 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     })) as VariantDraft[]
   )
 
-  function autoSlug(n: string) {
-    return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  }
-
   function handleNameChange(n: string) {
     setName(n)
-    if (mode === 'create') setSlug(autoSlug(n))
+    if (mode === 'create') setSlug(slugify(n))
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -124,7 +121,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     const tagName = newTag.trim()
     if (!tagName) return
 
-    const tagSlug = autoSlug(tagName)
+    const tagSlug = slugify(tagName)
     if (!tagSlug) {
       toast.error('Esse nome não é válido para uma tag.')
       return

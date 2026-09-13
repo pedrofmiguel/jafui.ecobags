@@ -3,7 +3,6 @@
 import { useState, useMemo } from 'react'
 import { ProductCard } from './ProductCard'
 import { CollectionCard } from './CollectionCard'
-import { priceFrom } from '@/lib/products'
 import { CategoryFilter } from './CategoryFilter'
 import { SearchBar } from './SearchBar'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -59,7 +58,6 @@ export function ProductGrid({ products, collections = [], tags }: ProductGridPro
               <CollectionCard
                 key={c.id}
                 collection={c}
-                from={priceFrom(c.products ?? [])}
                 count={c.products?.length ?? 0}
               />
             ))}

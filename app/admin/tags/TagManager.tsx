@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { slugify } from '@/lib/slug'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -13,10 +14,6 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
 
-  function autoSlug(n: string) {
-    return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  }
-
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
@@ -24,7 +21,7 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('tags')
-      .insert({ name: name.trim(), slug: autoSlug(name.trim()), type: 'product_type' })
+      .insert({ name: name.trim(), slug: slugify(name.trim()), type: 'product_type' })
       .select()
       .single()
     if (error) {

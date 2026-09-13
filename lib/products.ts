@@ -21,15 +21,3 @@ export function galleryFor(
   const own = variant ? variantImages(variant) : []
   return own.length ? own : product.images
 }
-
-/**
- * Cheapest active product in a coleção, for the "desde €X" on its card.
- *
- * Null when the coleção is empty, which is the caller's cue that there is
- * nothing to show a price for — a coleção has no price of its own, because
- * it is never sold.
- */
-export function priceFrom(products: Array<{ price: number; is_active: boolean }>): number | null {
-  const prices = products.filter((p) => p.is_active).map((p) => p.price)
-  return prices.length ? Math.min(...prices) : null
-}

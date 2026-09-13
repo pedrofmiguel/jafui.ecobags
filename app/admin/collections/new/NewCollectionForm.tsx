@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { slugify } from '@/lib/slug'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,10 +15,6 @@ import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/
 function uploadPath(file: File): string {
   const ext = file.name.split('.').pop()
   return `collections/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-}
-
-function autoSlug(n: string) {
-  return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
 export function NewCollectionForm() {
@@ -62,7 +59,7 @@ export function NewCollectionForm() {
       sort_order: 0,
     }
 
-    let slug = autoSlug(name) || 'colecao'
+    let slug = slugify(name) || 'colecao'
     let { data, error } = await supabase.from('collections').insert({ ...base, slug }).select('id').single()
 
     // 23505 is a unique violation, which here means the slug is taken.
