@@ -10,28 +10,8 @@ export default async function HomePage() {
   const supabase = await createClient()
   const t = await getT()
 
-  const { data: rawFeatured } = await supabase
-    .from('products')
-    .select('*, product_variants(*)')
-    .eq('is_active', true)
-    .eq('is_featured', true)
-    .order('created_at', { ascending: false })
-
-  // Falls back to the most recent products when nothing is ticked, so the
-  // front page is never blank on a fresh install or after a clear-out.
-  const { data: rawFallback } = (rawFeatured ?? []).length
-    ? { data: null }
-    : await supabase
-        .from('products')
-        .select('*, product_variants(*)')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(8)
-
-  const featured = ((rawFeatured?.length ? rawFeatured : rawFallback ?? []) as Product[]).map(
-    (p) => ({ ...p, variants: p.variants ?? [] })
-  )
-
+  // Coleções first, because whether we fall back to recent products depends
+  // on whether anything at all is featured - including them.
   const { data: rawCollections } = await supabase
     .from('collections')
     .select('*')
@@ -63,6 +43,31 @@ export default async function HomePage() {
   const collections: Collection[] = ((rawCollections ?? []) as Collection[])
     .map((c) => ({ ...c, products: byCollection.get(c.id) ?? [] }))
     .filter((c) => (c.products?.length ?? 0) > 0)
+
+  const { data: rawFeatured } = await supabase
+    .from('products')
+    .select('*, product_variants(*)')
+    .eq('is_active', true)
+    .eq('is_featured', true)
+    .order('created_at', { ascending: false })
+
+  // The fallback exists so the front page is never blank on a fresh install.
+  // It must only fire when NOTHING is featured: if she has picked coleções and
+  // deliberately picked no products, filling the page with recent products is
+  // the opposite of what she asked for.
+  const nothingFeatured = collections.length === 0 && (rawFeatured ?? []).length === 0
+  const { data: rawFallback } = nothingFeatured
+    ? await supabase
+        .from('products')
+        .select('*, product_variants(*)')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(8)
+    : { data: null }
+
+  const featured = ((rawFeatured?.length ? rawFeatured : rawFallback ?? []) as Product[]).map(
+    (p) => ({ ...p, variants: p.variants ?? [] })
+  )
 
   return (
     <>

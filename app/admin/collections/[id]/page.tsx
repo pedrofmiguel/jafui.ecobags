@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { CollectionPicker } from './CollectionPicker'
+import { EditCollectionForm } from './EditCollectionForm'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -20,7 +21,7 @@ export default async function CollectionDetailPage({ params }: PageProps) {
   const supabase = await createClient()
 
   const [{ data: collection }, { data: rows }] = await Promise.all([
-    supabase.from('collections').select('id, name, image').eq('id', id).single(),
+    supabase.from('collections').select('*').eq('id', id).single(),
     supabase.from('products').select('id, name, images, collection_id').order('name'),
   ])
 
@@ -47,15 +48,9 @@ export default async function CollectionDetailPage({ params }: PageProps) {
         Coleções
       </Link>
 
-      <div className="flex items-start gap-4 mb-8">
-        <div className="w-20 h-16 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
-          {collection.image && (
-            // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-            <img src={collection.image} alt="" className="w-full h-full object-cover" />
-          )}
-        </div>
-        <h1 className="text-xl font-semibold text-[#0D0D0D]">{collection.name}</h1>
-      </div>
+      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">{collection.name}</h1>
+
+      <EditCollectionForm collection={collection} />
 
       <CollectionPicker collectionId={collection.id} products={products} />
     </div>
