@@ -109,6 +109,19 @@ alter table products
 create index if not exists products_is_featured_idx
   on products(is_featured) where is_featured;
 
+-- Marks a product as a categoria. Explicit rather than inferred from the
+-- child count, so an empty categoria is still a categoria.
+alter table products
+  add column if not exists is_category boolean not null default false;
+
+update products
+   set is_category = true
+ where is_category = false
+   and id in (select parent_id from products where parent_id is not null);
+
+create index if not exists products_is_category_idx
+  on products(is_category) where is_category;
+
 create or replace function enforce_product_depth() returns trigger as $
 begin
   if new.parent_id is null then

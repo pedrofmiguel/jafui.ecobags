@@ -21,8 +21,15 @@ export function galleryFor(
   return own.length ? own : product.images
 }
 
-/** A categoria is any product holding children. */
+/**
+ * Whether this product is a categoria.
+ *
+ * The flag wins. The child-count fallback keeps rows written before the flag
+ * existed working, and is the reason the backfill in the migration is not
+ * load-bearing.
+ */
 export function isCategory(product: Product): boolean {
+  if (product.is_category) return true
   return (product.children?.length ?? 0) > 0
 }
 

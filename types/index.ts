@@ -76,6 +76,12 @@ export interface Product {
   sells_directly?: boolean
   /** Ticked to show on the front page. The full catalogue lives on /products. */
   is_featured?: boolean
+  /**
+   * Marks this product as a categoria. Explicit rather than inferred from the
+   * child count, so one created before anything is filed inside it still
+   * behaves, and is listed, as a categoria.
+   */
+  is_category?: boolean
   tags?: Tag[]
   variants?: ProductVariant[]
   category?: ProductCategory | null

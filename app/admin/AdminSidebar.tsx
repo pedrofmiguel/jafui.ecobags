@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Painel', exact: true },
   { href: '/admin/orders', label: 'Encomendas' },
   { href: '/admin/products', label: 'Produtos' },
+  { href: '/admin/categories', label: 'Categorias' },
   { href: '/admin/shipping', label: 'Envios' },
   { href: '/admin/coupons', label: 'Descontos' },
   { href: '/admin/content', label: 'Textos' },

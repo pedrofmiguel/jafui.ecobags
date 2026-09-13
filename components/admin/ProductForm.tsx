@@ -69,7 +69,9 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
   const [childIds, setChildIds] = useState<string[]>(initialChildIds)
   // Derived, not a prop: the "vende como produto" box and the Categoria lock
   // have to react the moment she ticks something, not after a save and reload.
-  const hasChildren = childIds.length > 0
+  // The saved flag counts too, so a categoria created from the Categorias
+  // screen still reads as one here before anything is filed inside it.
+  const hasChildren = (product?.is_category ?? false) || childIds.length > 0
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
@@ -255,6 +257,9 @@ export function ProductForm({ product, tags, categories, parents, candidates, in
       // letting the save fail with a Postgres error.
       parent_id: hasChildren ? null : parentId || null,
       sells_directly: sellsDirectly,
+      // Promotes a plain product the moment it gains children, and preserves
+      // the flag on a categoria that is still empty.
+      is_category: hasChildren,
       is_featured: isFeatured,
       images,
     }
