@@ -17,6 +17,9 @@ export default async function NewProductPage() {
         tags={tags ?? []}
         categories={categories ?? []}
         parents={parents ?? []}
+        // Nothing can be filed inside a product that does not exist yet.
+        candidates={[]}
+        initialChildIds={[]}
         mode="create"
       />
     </div>

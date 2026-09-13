@@ -20,8 +20,10 @@ interface ProductFormProps {
   categories: ProductCategory[]
   /** Top-level products this one may be filed under. Excludes itself. */
   parents: Array<{ id: string; name: string }>
-  /** True when this product already holds sub-products, i.e. it is a categoria. */
-  hasChildren?: boolean
+  /** Products that may be placed inside this one. Empty while creating. */
+  candidates: Array<{ id: string; name: string }>
+  /** Products already inside this one, as currently saved. */
+  initialChildIds: string[]
   mode: 'create' | 'edit'
 }
 
@@ -47,7 +49,7 @@ function uploadPath(folder: string, file: File): string {
   return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
-export function ProductForm({ product, tags, categories, parents, hasChildren = false, mode }: ProductFormProps) {
+export function ProductForm({ product, tags, categories, parents, candidates, initialChildIds, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -64,6 +66,10 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
   const [parentId, setParentId] = useState(product?.parent_id ?? '')
   const [sellsDirectly, setSellsDirectly] = useState(product?.sells_directly ?? true)
   const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false)
+  const [childIds, setChildIds] = useState<string[]>(initialChildIds)
+  // Derived, not a prop: the "vende como produto" box and the Categoria lock
+  // have to react the moment she ticks something, not after a save and reload.
+  const hasChildren = childIds.length > 0
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
@@ -263,6 +269,20 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
       if (error) { toast.error(error.message); setLoading(false); return }
     }
 
+    // Re-parent in both directions. The removals matter as much as the
+    // additions: a product unticked here would otherwise stay inside the
+    // categoria forever, with nothing in the UI still showing it.
+    const addedChildren = childIds.filter((cid) => !initialChildIds.includes(cid))
+    const removedChildren = initialChildIds.filter((cid) => !childIds.includes(cid))
+    if (addedChildren.length > 0) {
+      const { error } = await supabase.from('products').update({ parent_id: productId! }).in('id', addedChildren)
+      if (error) { toast.error(error.message); setLoading(false); return }
+    }
+    if (removedChildren.length > 0) {
+      const { error } = await supabase.from('products').update({ parent_id: null }).in('id', removedChildren)
+      if (error) { toast.error(error.message); setLoading(false); return }
+    }
+
     await supabase.from('product_tags').delete().eq('product_id', productId!)
     if (selectedTags.length > 0) {
       await supabase.from('product_tags').insert(selectedTags.map((tag_id) => ({ product_id: productId!, tag_id })))
@@ -370,6 +390,54 @@ export function ProductForm({ product, tags, categories, parents, hasChildren = 
           </p>
         )}
       </div>
+
+      {/* The inverse of the select above. Without this she can only build a
+          categoria by opening every other product and pointing each one up,
+          which is backwards from how she thinks about it. */}
+      {mode === "edit" && (
+        <div className="space-y-1.5">
+          <Label className={labelClass}>Produtos nesta categoria</Label>
+          {parentId ? (
+            <p className="text-[13px] text-gray-600">
+              Este produto está dentro de <strong>outra categoria</strong>, por isso
+              não pode ter produtos dentro dele — só existe um nível.
+            </p>
+          ) : candidates.length === 0 ? (
+            <p className="text-[13px] text-gray-600">
+              Ainda não há produtos soltos para colocar aqui. Crie os produtos
+              primeiro e depois volte a esta página para os agrupar.
+            </p>
+          ) : (
+            <>
+              <div className="max-h-56 overflow-y-auto border border-gray-300 rounded-sm bg-white divide-y divide-gray-100">
+                {candidates.map((c) => (
+                  <label
+                    key={c.id}
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-[#0D0D0D] cursor-pointer hover:bg-gray-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={childIds.includes(c.id)}
+                      onChange={(e) =>
+                        setChildIds((prev) =>
+                          e.target.checked ? [...prev, c.id] : prev.filter((x) => x !== c.id)
+                        )
+                      }
+                      className="accent-[#0D0D0D]"
+                    />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-[13px] text-gray-600">
+                {childIds.length === 0
+                  ? "Escolha os produtos que pertencem a esta categoria. Assim que escolher o primeiro, este produto passa a ser uma categoria na loja."
+                  : childIds.length + " produto(s) nesta categoria. Na loja aparece a categoria, e estes produtos ao abri-la."}
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       {hasChildren && (
         <div className="space-y-1.5 border border-gray-300 rounded-sm p-4 bg-gray-50">
