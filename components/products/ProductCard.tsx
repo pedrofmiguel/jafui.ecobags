@@ -54,13 +54,18 @@ export function ProductCard({ product }: ProductCardProps) {
           onClick={toggleWishlist}
           aria-label={wished ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
           className={[
-            'absolute top-2 right-2 w-7 h-7 flex items-center justify-center transition-colors',
+            'group/wish absolute top-2 right-2 w-7 h-7 flex items-center justify-center transition-colors',
             wished ? 'bg-[#F0E8D8]' : 'bg-[#0D0D0D]/60 hover:bg-[#F0E8D8]',
           ].join(' ')}
         >
           <Heart
             size={13}
-            className={wished ? 'fill-[#0D0D0D] stroke-[#0D0D0D]' : 'stroke-[#F0E8D8]'}
+            className={[
+              'transition-colors',
+              wished
+                ? 'fill-[#0D0D0D] stroke-[#0D0D0D]'
+                : 'stroke-[#F0E8D8] group-hover/wish:stroke-[#0D0D0D]',
+            ].join(' ')}
           />
         </button>
 

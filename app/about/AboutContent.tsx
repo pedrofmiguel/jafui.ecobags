@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
-type Layout = 'overlay' | 'bleed' | 'statement' | 'gallery' | 'cta'
+type Layout = 'patchwork' | 'bleed' | 'statement' | 'gallery' | 'cta'
 
 interface CardDef {
   title: string
@@ -54,11 +55,26 @@ const stock = (seed: string, w = 1400, h = 1700) =>
 export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
-    layout: 'overlay',
+    layout: 'patchwork',
     label: 'Atelier Já Fui',
     title: 'Damos uma nova vida\naos *tecidos*',
     body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
-    image: stock('atelier', 2400, 1300),
+    // Twelve swatches around a 3x2 type block on a 6x3 grid. Smaller tiles
+    // read as a quilt; larger ones just read as a photo grid.
+    images: [
+      stock('sw-1', 600, 600),
+      stock('sw-2', 600, 600),
+      stock('sw-3', 600, 600),
+      stock('sw-4', 600, 600),
+      stock('sw-5', 600, 600),
+      stock('sw-6', 600, 600),
+      stock('sw-7', 600, 600),
+      stock('sw-8', 600, 600),
+      stock('sw-9', 600, 600),
+      stock('sw-10', 600, 600),
+      stock('sw-11', 600, 600),
+      stock('sw-12', 600, 600),
+    ],
   },
   {
     id: 'essencia',
@@ -333,25 +349,60 @@ function Photo({ src, priority = false }: { src: string; priority?: boolean }) {
 
 // ─── Sections ────────────────────────────────────────────────
 
+function Patchwork({ s }: { s: SectionDef }) {
+  // useSyncExternalStore under the hood, so the reveal starts on mount
+  // without setting state from an effect body.
+  const mounted = useIsMounted()
+  const tiles = s.images ?? []
+
+  return (
+    <section id={s.id} className="grid grid-cols-3 md:grid-cols-6">
+      {/* The type is a cell of the quilt, lower-left, so swatches wrap around
+          it rather than sitting under a banner. */}
+      <div
+        className="col-span-3 md:row-span-2 md:col-start-1 md:row-start-2 flex items-center px-6 md:px-8 lg:px-10 py-12 md:py-8"
+        style={{ backgroundColor: PAPER }}
+      >
+        <div>
+          {s.label && <Eyebrow>{s.label}</Eyebrow>}
+          <Display text={s.title} className="text-[2.1rem] md:text-[2.9rem] mb-5" />
+          <Prose text={s.body} className="text-[16px]" />
+        </div>
+      </div>
+
+      {tiles.map((src, i) => (
+        <div
+          key={src}
+          className="relative aspect-square overflow-hidden bg-[#E3D8C8] transition-opacity duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+          style={{ opacity: mounted ? 1 : 0, transitionDelay: mounted ? i * 22 + 'ms' : '0ms' }}
+        >
+          {/* The settle runs on the image inside a clipped cell. Scaling the
+              cell itself would open gaps between tiles mid-animation. */}
+          <Image
+            src={src}
+            alt=""
+            fill
+            priority={i < 6}
+            sizes="(max-width: 768px) 33vw, 17vw"
+            className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+            style={{ transform: mounted ? 'none' : 'scale(1.06)', transitionDelay: mounted ? i * 22 + 'ms' : '0ms' }}
+          />
+        </div>
+      ))}
+    </section>
+  )
+}
+
 function Section({ s }: { s: SectionDef }) {
   // ── Opening: wide photograph with the statement sitting on it ──
-  if (s.layout === 'overlay') {
-    return (
-      <section id={s.id} className="relative min-h-[78svh] flex items-end overflow-hidden">
-        {s.image && <Photo src={s.image} priority />}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1408]/85 via-[#1A1408]/35 to-transparent" />
-        <Reveal className="relative w-full px-6 md:px-14 lg:px-20 pb-16 md:pb-24">
-          <div className="max-w-2xl">
-            {s.label && <Eyebrow tone="rgba(249,246,241,0.7)">{s.label}</Eyebrow>}
-            <Display text={s.title} className="text-[2.6rem] md:text-[4.25rem] mb-6" tone={PAPER} />
-            <Prose text={s.body} tone="rgba(249,246,241,0.85)" className="max-w-md" />
-          </div>
-        </Reveal>
-      </section>
-    )
+  // The brand makes one thing out of fabric fragments, so the page opens as a
+  // quilt rather than one big photograph. It also means no single image has to
+  // carry the page.
+  if (s.layout === 'patchwork') {
+    return <Patchwork s={s} />
   }
 
-  // ── Statement: a breath between the photographs ──
+  // A breath between the photographs.
   if (s.layout === 'statement') {
     return (
       <section id={s.id} className="py-28 md:py-44 px-6">
