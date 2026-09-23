@@ -12,6 +12,10 @@ export interface AboutSlideCopy {
   title?: string
   body?: string
   cards?: AboutCardCopy[]
+  /** Photograph beside or behind this section. Empty falls back to the placeholder. */
+  image?: string
+  /** Only used by the gallery section, which shows several at once. */
+  images?: string[]
 }
 
 /**
@@ -235,5 +239,6 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   { id: 'filosofia', name: '7 — Desperdício Zero', hint: 'Os ícones dos cartões não são editáveis' },
   { id: 'nome', name: '8 — Porquê "Já Fui"?' },
   { id: 'impacto', name: '9 — Impacto' },
-  { id: 'cta', name: '10 — Chamada final', hint: 'Os botões não são editáveis' },
+  { id: 'marca', name: '10 — A marca no mundo', hint: 'Galeria de fotografias: mercados, pessoas a usar as peças' },
+  { id: 'cta', name: '11 — Chamada final', hint: 'Os botões não são editáveis' },
 ]

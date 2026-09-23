@@ -1,12 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
 type IconName = 'sofa' | 'house' | 'leaf' | 'scissors' | 'layers'
+
+type Layout =
+  | 'hero'
+  | 'split'
+  | 'cards3'
+  | 'cards2'
+  | 'stat'
+  | 'list'
+  | 'quote'
+  | 'gallery'
+  | 'cta'
 
 interface CardDef {
   icon: IconName
@@ -21,12 +33,28 @@ interface SectionDef {
   label?: string
   title: string
   body?: string
-  cta?: boolean
-  layout?: 'default' | 'cards3' | 'cards2' | 'stat' | 'list' | 'quote'
+  layout: Layout
   cards?: CardDef[]
   items?: string[]
   stat?: string
+  /** Photograph beside or behind the section. */
+  image?: string
+  /** Gallery only. */
+  images?: string[]
+  /** Split sections alternate sides down the page. */
+  flip?: boolean
 }
+
+// ─── Placeholder photography ─────────────────────────────────
+
+/**
+ * TEMPORARY stand-ins so the layout can be judged before the real photographs
+ * exist. picsum.photos is a third-party placeholder service — every one of
+ * these is meant to be replaced with an actual atelier photo, either here or
+ * from Textos once the backoffice image fields land.
+ */
+const stock = (seed: string, w = 1400, h = 1050) =>
+  `https://picsum.photos/seed/jafui-${seed}/${w}/${h}`
 
 // ─── Data ────────────────────────────────────────────────────
 
@@ -34,30 +62,39 @@ interface SectionDef {
 export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
-    bg: '#F7F3EE',
+    bg: '#2C2416',
+    dark: true,
+    layout: 'hero',
     label: 'Atelier Já Fui',
     title: 'Damos uma nova vida\naos tecidos',
+    image: stock('atelier', 2000, 1200),
   },
   {
     id: 'essencia',
-    bg: '#EDE5D8',
+    bg: '#F7F3EE',
+    layout: 'split',
     label: 'A Nossa Essência',
     title: 'A Nossa Essência',
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.',
+    image: stock('essencia'),
   },
   {
     id: 'paixao',
-    bg: '#F7F3EE',
+    bg: '#EDE5D8',
+    layout: 'split',
+    flip: true,
     label: 'Paixão pela Transformação',
     title: 'Paixão pela\nTransformação',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
+    image: stock('costura'),
   },
   {
     id: 'tecidos',
-    bg: '#EDE5D8',
+    bg: '#F7F3EE',
     layout: 'cards3',
     label: 'Os Materiais',
     title: 'De onde vêm\nos tecidos?',
+    image: stock('tecidos', 2000, 900),
     cards: [
       {
         icon: 'sofa',
@@ -78,19 +115,22 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'unico',
-    bg: '#F7F3EE',
+    bg: '#EDE5D8',
     layout: 'stat',
     label: 'Cada Peça',
     title: 'Único e Artesanal',
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
+    image: stock('unico'),
   },
   {
     id: 'criamos',
-    bg: '#EDE5D8',
+    bg: '#F7F3EE',
     layout: 'list',
+    flip: true,
     label: 'O Que Criamos',
     title: 'O Que Criamos',
+    image: stock('pecas'),
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -106,7 +146,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'filosofia',
-    bg: '#F7F3EE',
+    bg: '#EDE5D8',
     layout: 'cards2',
     label: 'Filosofia',
     title: 'Desperdício Zero',
@@ -131,18 +171,37 @@ export const SECTIONS: SectionDef[] = [
     label: 'Porquê Já Fui',
     title: 'Porquê "Já Fui"?',
     body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
+    image: stock('retalhos', 2000, 1100),
   },
   {
     id: 'impacto',
     bg: '#F7F3EE',
+    layout: 'split',
     label: 'Impacto',
     title: 'Impacto na\nEconomia Circular',
     body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
+    image: stock('impacto'),
+  },
+  {
+    id: 'marca',
+    bg: '#EDE5D8',
+    layout: 'gallery',
+    label: 'A Marca',
+    title: 'A Já Fui no mundo',
+    body: 'Mercados, feiras e as pessoas que levam estas peças consigo.',
+    images: [
+      stock('mercado-1', 900, 900),
+      stock('mercado-2', 900, 900),
+      stock('pessoas-1', 900, 900),
+      stock('pessoas-2', 900, 900),
+      stock('feira-1', 900, 900),
+      stock('feira-2', 900, 900),
+    ],
   },
   {
     id: 'cta',
-    bg: '#EDE5D8',
-    cta: true,
+    bg: '#F7F3EE',
+    layout: 'cta',
     label: 'Porto, Portugal',
     title: 'Vamos dar uma\nnova vida?',
     body: 'Visita-nos e dá uma nova história a estas peças!',
@@ -191,7 +250,6 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
       <line x1="8.12" y1="8.12" x2="12" y2="12" />
     </svg>
   )
-  // layers
   return (
     <svg {...base}>
       <polygon points="12 2 2 7 12 12 22 7 12 2" />
@@ -201,212 +259,277 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
   )
 }
 
-// ─── Vine SVG paths ───────────────────────────────────────────
+// ─── Reveal on scroll ────────────────────────────────────────
 
-const STEM_LENGTH = 1700
+/**
+ * Fades and lifts its children the first time they enter the viewport.
+ *
+ * The transition lives in a class rather than the inline style so
+ * motion-reduce can switch it off — an inline transition would win over the
+ * media query. Only opacity and transform are inline, and state is set from
+ * the observer callback rather than the effect body, which keeps
+ * react-hooks/set-state-in-effect quiet.
+ */
+function Reveal({
+  children,
+  delay = 0,
+  className = '',
+}: {
+  children: React.ReactNode
+  delay?: number
+  className?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState(false)
 
-const LEFT_STEM =
-  'M 45 0 C 25 82 60 158 34 238 C 12 312 54 388 28 468 C 8 542 50 618 22 698 C 2 772 44 848 18 928 C 8 968 26 992 36 1000'
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setShown(true)
+            io.disconnect()
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
-const LEFT_LEAVES = [
-  { d: 'M 34 238 C 6 224 -5 207 4 192 C 12 179 30 185 34 210 Z', at: 0.15 },
-  { d: 'M 34 238 C 62 224 73 207 64 192 C 56 179 38 185 34 210 Z', at: 0.19 },
-  { d: 'M 28 468 C 0 454 -11 437 -2 422 C 6 409 24 415 28 440 Z', at: 0.35 },
-  { d: 'M 22 698 C -6 684 -17 667 -8 652 C 0 639 18 645 22 670 Z', at: 0.52 },
-  { d: 'M 22 698 C 50 684 61 667 52 652 C 44 639 26 645 22 670 Z', at: 0.56 },
-  { d: 'M 18 928 C -10 914 -21 897 -12 882 C -4 869 14 875 18 900 Z', at: 0.82 },
-  { d: 'M 18 928 C 46 914 57 897 48 882 C 40 869 22 875 18 900 Z', at: 0.86 },
-]
-
-const RIGHT_STEM =
-  'M 25 0 C 45 82 10 158 36 238 C 58 312 16 388 42 468 C 62 542 20 618 48 698 C 68 772 26 848 52 928 C 62 968 44 992 34 1000'
-
-const RIGHT_LEAVES = [
-  { d: 'M 36 238 C 64 224 75 207 66 192 C 58 179 40 185 36 210 Z', at: 0.15 },
-  { d: 'M 36 238 C 8 224 -3 207 6 192 C 14 179 32 185 36 210 Z', at: 0.19 },
-  { d: 'M 42 468 C 70 454 81 437 72 422 C 64 409 46 415 42 440 Z', at: 0.35 },
-  { d: 'M 48 698 C 76 684 87 667 78 652 C 70 639 52 645 48 670 Z', at: 0.52 },
-  { d: 'M 48 698 C 20 684 9 667 18 652 C 26 639 44 645 48 670 Z', at: 0.56 },
-  { d: 'M 52 928 C 80 914 91 897 82 882 C 74 869 56 875 52 900 Z', at: 0.82 },
-  { d: 'M 52 928 C 24 914 13 897 22 882 C 30 869 48 875 52 900 Z', at: 0.86 },
-]
-
-function VineLeft({ progress }: { progress: number }) {
-  const offset = STEM_LENGTH * (1 - progress)
   return (
-    <div className="fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
-      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={LEFT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} />
-        {LEFT_LEAVES.map((leaf, i) => (
-          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
-        ))}
-      </svg>
+    <div
+      ref={ref}
+      className={`transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${className}`}
+      style={{
+        opacity: shown ? 1 : 0,
+        transform: shown ? 'none' : 'translateY(24px)',
+        transitionDelay: `${delay}ms`,
+      }}
+    >
+      {children}
     </div>
   )
 }
 
-function VineRight({ progress }: { progress: number }) {
-  const offset = STEM_LENGTH * (1 - progress)
+// ─── Pieces ──────────────────────────────────────────────────
+
+function Eyebrow({ children, color }: { children: React.ReactNode; color: string }) {
   return (
-    <div className="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
-      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={RIGHT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} />
-        {RIGHT_LEAVES.map((leaf, i) => (
-          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
-        ))}
-      </svg>
+    <p className="text-[11px] font-semibold tracking-[0.35em] uppercase mb-4" style={{ color }}>
+      {children}
+    </p>
+  )
+}
+
+function Photo({ src, alt, ratio }: { src: string; alt: string; ratio: string }) {
+  return (
+    <div className={`relative w-full ${ratio} overflow-hidden bg-[#D5C5B0]`}>
+      <Image src={src} alt={alt} fill className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" />
     </div>
   )
 }
 
-// ─── Slide content ────────────────────────────────────────────
+// ─── Section renderer ────────────────────────────────────────
 
-function SlideContent({ s }: { s: SectionDef }) {
-  const muted = s.dark ? '#A89880' : '#8C7D67'
+function Section({ s }: { s: SectionDef }) {
   const ink = s.dark ? '#F7F3EE' : '#2C2416'
-  const labelColor = s.dark ? '#A89880' : '#8C7D67'
+  const muted = s.dark ? '#A89880' : '#8C7D67'
+  const accent = s.dark ? '#A89880' : '#5C4030'
+  const paragraphs = (s.body ?? '').split('\n\n').filter(Boolean)
 
-  // ── Cards 3 ──
-  if (s.layout === 'cards3' && s.cards) {
+  // ── Hero: full-bleed photograph, everything else sits on top ──
+  if (s.layout === 'hero') {
     return (
-      <div className="flex flex-col items-center w-full max-w-2xl">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-          {s.cards.map((card) => (
-            <div key={card.title} className="border p-5" style={{ borderColor: s.dark ? 'rgba(168,152,128,0.2)' : 'rgba(168,152,128,0.3)', background: s.dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.5)' }}>
-              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
-              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
-              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <section id={s.id} className="relative min-h-[70svh] flex items-center justify-center overflow-hidden">
+        {s.image && (
+          <Image src={s.image} alt="" fill priority className="object-cover" sizes="100vw" />
+        )}
+        <div className="absolute inset-0 bg-[#1A1408]/55" />
+        <Reveal className="relative px-6 text-center">
+          {s.label && <Eyebrow color="#D4C4A8">{s.label}</Eyebrow>}
+          <h1 className="whitespace-pre-line text-3xl md:text-5xl font-light tracking-[0.08em] leading-tight text-[#F7F3EE] text-balance">
+            {s.title}
+          </h1>
+        </Reveal>
+      </section>
     )
   }
 
-  // ── Cards 2 ──
-  if (s.layout === 'cards2' && s.cards) {
-    return (
-      <div className="flex flex-col items-center w-full max-w-lg">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-          {s.cards.map((card) => (
-            <div key={card.title} className="border p-6" style={{ borderColor: 'rgba(168,152,128,0.3)', background: 'rgba(255,255,255,0.5)' }}>
-              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
-              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
-              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── Stat ──
-  if (s.layout === 'stat' && s.stat) {
-    return (
-      <div className="flex flex-col md:flex-row items-center gap-6 md:gap-14">
-        <span className="font-black leading-none tracking-tight" style={{ fontSize: 'clamp(4.5rem, 16vw, 9rem)', color: ink }}>
-          {s.stat}
-        </span>
-        <div className="text-center md:text-left max-w-xs">
-          {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: labelColor }}>{s.label}</p>}
-          <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] mb-4" style={{ color: ink }}>{s.title}</h2>
-          {s.body && <p className="text-sm leading-relaxed" style={{ color: muted }}>{s.body}</p>}
-        </div>
-      </div>
-    )
-  }
-
-  // ── List ──
-  if (s.layout === 'list' && s.items) {
-    return (
-      <div className="flex flex-col items-center">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-2 gap-x-10 gap-y-2.5">
-          {s.items.map((item) => (
-            <p key={item} className="text-xs tracking-wider flex items-center gap-2" style={{ color: muted }}>
-              <span className="w-1 h-1 rounded-full flex-shrink-0" style={{ background: muted }} />
-              {item}
-            </p>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── Quote (dark slide) ──
+  // ── Quote: full-bleed photograph behind a single statement ──
   if (s.layout === 'quote') {
     return (
-      <div className="flex flex-col items-center text-center max-w-md">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-6" style={{ color: '#A89880' }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-xl md:text-2xl font-light tracking-widest mb-8" style={{ color: '#F7F3EE' }}>{s.title}</h2>
-        <p className="text-base md:text-lg font-light italic leading-relaxed" style={{ color: '#A89880' }}>
-          &ldquo;{s.body}&rdquo;
-        </p>
-      </div>
+      <section id={s.id} className="relative py-32 md:py-40 flex items-center justify-center overflow-hidden">
+        {s.image && <Image src={s.image} alt="" fill className="object-cover" sizes="100vw" />}
+        <div className="absolute inset-0 bg-[#1A1408]/75" />
+        <Reveal className="relative px-6 max-w-2xl text-center">
+          {s.label && <Eyebrow color="#A89880">{s.label}</Eyebrow>}
+          <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-wide italic text-[#F7F3EE] mb-6 text-balance">
+            {s.title}
+          </h2>
+          {paragraphs.map((p, i) => (
+            <p key={i} className="text-base md:text-lg leading-relaxed text-[#D4C4A8]">{p}</p>
+          ))}
+        </Reveal>
+      </section>
     )
   }
 
-  // ── Default ──
-  const paragraphs = s.body?.split('\n\n') ?? []
-  return (
-    <div className="flex flex-col items-center">
-      {s.label && (
-        <p className="text-[10px] tracking-[0.4em] uppercase mb-4 text-center" style={{ color: labelColor }}>
-          {s.label}
-        </p>
-      )}
-      <h2
-        className={[
-          'whitespace-pre-line text-center leading-tight mb-6',
-          // One step smaller at base. These titles carry line breaks the
-          // client authored against a desktop width; at the old size the first
-          // segment no longer fit on a phone and wrapped, orphaning a word.
-          s.dark
-            ? 'text-xl sm:text-2xl md:text-3xl font-light tracking-wide italic'
-            : 'text-2xl sm:text-3xl md:text-4xl font-light tracking-[0.08em]',
-        ].join(' ')}
-        style={{ color: ink }}
-      >
+  // ── Gallery: the brand out in the world ──
+  if (s.layout === 'gallery') {
+    return (
+      <section id={s.id} className="py-24 md:py-32 px-6" style={{ backgroundColor: s.bg }}>
+        <div className="max-w-6xl mx-auto">
+          <Reveal className="text-center mb-12 max-w-xl mx-auto">
+            {s.label && <Eyebrow color={accent}>{s.label}</Eyebrow>}
+            <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] mb-4 text-balance" style={{ color: ink }}>
+              {s.title}
+            </h2>
+            {paragraphs.map((p, i) => (
+              <p key={i} className="text-sm leading-relaxed" style={{ color: muted }}>{p}</p>
+            ))}
+          </Reveal>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {(s.images ?? []).map((src, i) => (
+              <Reveal key={src} delay={i * 70}>
+                <Photo src={src} alt="" ratio="aspect-square" />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  // ── Cards, with a wide photograph above them ──
+  if (s.layout === 'cards3' || s.layout === 'cards2') {
+    const cols = s.layout === 'cards3' ? 'md:grid-cols-3' : 'md:grid-cols-2'
+    return (
+      <section id={s.id} className="py-24 md:py-32 px-6" style={{ backgroundColor: s.bg }}>
+        <div className="max-w-6xl mx-auto">
+          {s.image && (
+            <Reveal className="mb-14">
+              <Photo src={s.image} alt="" ratio="aspect-[21/9]" />
+            </Reveal>
+          )}
+          <Reveal className="text-center mb-12">
+            {s.label && <Eyebrow color={accent}>{s.label}</Eyebrow>}
+            <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-balance" style={{ color: ink }}>
+              {s.title}
+            </h2>
+          </Reveal>
+          <div className={`grid grid-cols-1 ${cols} gap-6 max-w-4xl mx-auto`}>
+            {(s.cards ?? []).map((card, i) => (
+              <Reveal key={card.title} delay={i * 110}>
+                <div className="h-full border border-[#A89880]/35 p-7">
+                  <span style={{ color: accent }}><Icon name={card.icon} className="w-6 h-6 mb-4" /></span>
+                  <p className="text-[12px] font-semibold tracking-[0.2em] uppercase mb-2" style={{ color: ink }}>
+                    {card.title}
+                  </p>
+                  <p className="text-sm leading-relaxed" style={{ color: muted }}>{card.body}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  // ── Final call ──
+  if (s.layout === 'cta') {
+    return (
+      <section id={s.id} className="py-28 md:py-36 px-6" style={{ backgroundColor: s.bg }}>
+        <Reveal className="max-w-xl mx-auto text-center">
+          {s.label && <Eyebrow color={accent}>{s.label}</Eyebrow>}
+          <h2 className="whitespace-pre-line text-2xl md:text-4xl font-light tracking-[0.08em] mb-5 text-balance" style={{ color: ink }}>
+            {s.title}
+          </h2>
+          {paragraphs.map((p, i) => (
+            <p key={i} className="text-sm leading-relaxed mb-8" style={{ color: muted }}>{p}</p>
+          ))}
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
+            <Link href="/products" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3.5 hover:bg-[#8C7D67] transition-colors">
+              Ver Loja
+            </Link>
+            <Link href="/contactos" className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3.5 hover:bg-ink hover:text-[#F7F3EE] transition-colors">
+              Falar Connosco
+            </Link>
+          </div>
+        </Reveal>
+      </section>
+    )
+  }
+
+  // ── Split: photograph one side, words the other. Alternates down the page. ──
+  const text = (
+    <Reveal delay={90} className="max-w-md">
+      {s.label && <Eyebrow color={accent}>{s.label}</Eyebrow>}
+      <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] mb-5 leading-tight text-balance" style={{ color: ink }}>
         {s.title}
       </h2>
-      {paragraphs.length > 1 ? (
-        <div className="space-y-4 text-center max-w-sm">
-          {paragraphs.map((p, i) => (
-            <p key={i} className="text-sm leading-relaxed" style={{ color: muted }}>{p}</p>
-          ))}
-        </div>
-      ) : s.body ? (
-        <p className="text-sm leading-relaxed text-center max-w-sm" style={{ color: muted }}>{s.body}</p>
-      ) : null}
-      {s.cta && (
-        <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
-          <Link href="/products" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors">
-            Ver Loja
-          </Link>
-          <Link href="/contactos" className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors">
-            Falar Connosco
-          </Link>
-        </div>
+
+      {s.layout === 'stat' && s.stat && (
+        <p className="text-5xl md:text-6xl font-light tracking-tight mb-5" style={{ color: accent }}>
+          {s.stat}
+        </p>
       )}
-    </div>
+
+      {paragraphs.map((p, i) => (
+        <p key={i} className="text-sm md:text-base leading-relaxed mb-4" style={{ color: muted }}>{p}</p>
+      ))}
+
+      {s.layout === 'list' && s.items && (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-6">
+          {s.items.map((item) => (
+            <li key={item} className="text-sm flex items-start gap-2" style={{ color: muted }}>
+              <span aria-hidden style={{ color: accent }}>—</span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Reveal>
+  )
+
+  const photo = s.image ? (
+    <Reveal>
+      <Photo src={s.image} alt="" ratio="aspect-[4/5]" />
+    </Reveal>
+  ) : null
+
+  return (
+    <section id={s.id} className="py-24 md:py-32 px-6" style={{ backgroundColor: s.bg }}>
+      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-20 items-center">
+        {s.flip ? (
+          <>
+            {photo}
+            <div className="md:justify-self-end">{text}</div>
+          </>
+        ) : (
+          <>
+            <div className="md:order-2">{photo}</div>
+            <div className="md:order-1">{text}</div>
+          </>
+        )}
+      </div>
+    </section>
   )
 }
 
-// ─── Main component ───────────────────────────────────────────
+// ─── Main ────────────────────────────────────────────────────
 
 export function AboutContent({
   copy = {},
 }: {
-  /** Per-slide Portuguese overrides from the backoffice, keyed by slide id. */
+  /** Per-section overrides from the backoffice, keyed by section id. */
   copy?: Record<string, AboutSlideCopy>
 }) {
-  // Layouts, icons, lists and stats stay in code — only wording is editable.
-  // Card overrides are matched by position against the ones defined above.
+  // Layouts, icons, lists and the stat stay in code — only wording and
+  // photographs are editable. Card overrides match by position.
   const sections: SectionDef[] = SECTIONS.map((s) => {
     const o = copy[s.id]
     if (!o) return s
@@ -415,6 +538,8 @@ export function AboutContent({
       label: o.label?.trim() || s.label,
       title: o.title?.trim() || s.title,
       body: o.body?.trim() || s.body,
+      image: o.image?.trim() || s.image,
+      images: o.images?.length ? o.images : s.images,
       cards: s.cards?.map((card, i) => ({
         ...card,
         title: o.cards?.[i]?.title?.trim() || card.title,
@@ -423,92 +548,11 @@ export function AboutContent({
     }
   })
 
-  // The vines used to grow one step per slide. With ordinary scrolling they
-  // follow the scrollbar instead, which is what they always looked like they
-  // were doing.
-  const [progress, setProgress] = useState(0)
-
-  useEffect(() => {
-    let frame = 0
-    function measure() {
-      frame = 0
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
-    }
-    // rAF-coalesced: scroll fires far more often than we need to repaint.
-    function onScroll() {
-      if (!frame) frame = requestAnimationFrame(measure)
-    }
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll, { passive: true })
-    return () => {
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-      if (frame) cancelAnimationFrame(frame)
-    }
-  }, [])
-
   return (
     <>
-      <VineLeft progress={progress} />
-      <VineRight progress={progress} />
-
-      {sections.map((s, i) => {
-        const isWide =
-          s.layout === "cards3" ||
-          s.layout === "cards2" ||
-          s.layout === "list" ||
-          s.layout === "stat"
-
-        return (
-          <section
-            key={s.id}
-            id={s.id}
-            // Only the first band fills the screen, so the page opens like a
-            // hero and then reads as one continuous document.
-            className={[
-              "flex flex-col items-center justify-center relative px-8 scroll-mt-14",
-              i === 0
-                ? "min-h-[calc(100svh-3.5rem)] py-24"
-                : "py-24 md:py-32",
-            ].join(" ")}
-            style={{ backgroundColor: s.bg }}
-          >
-            <div className={isWide ? "w-full flex justify-center" : "flex flex-col items-center"}>
-              <SlideContent s={s} />
-            </div>
-
-            {/* Only on the opening band, where there is genuinely something
-                below the fold to hint at. */}
-            {i === 0 && sections.length > 1 && (
-              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-                <p
-                  className={`text-[9px] tracking-[0.4em] uppercase ${
-                    s.dark ? "text-[#A89880]/60" : "text-[#A89880]/50"
-                  }`}
-                >
-                  Faz scroll
-                </p>
-                <svg
-                  viewBox="0 0 10 14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`w-2.5 h-3.5 animate-bounce ${
-                    s.dark ? "text-[#A89880]/60" : "text-[#A89880]/50"
-                  }`}
-                  aria-hidden="true"
-                >
-                  <line x1="5" y1="0" x2="5" y2="10" />
-                  <polyline points="1,6 5,10 9,6" />
-                </svg>
-              </div>
-            )}
-          </section>
-        )
-      })}
+      {sections.map((s) => (
+        <Section key={s.id} s={s} />
+      ))}
     </>
   )
 }
