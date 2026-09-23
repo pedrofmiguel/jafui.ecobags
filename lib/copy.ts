@@ -230,7 +230,11 @@ export function aboutCopyFor(
  * without importing a client component.
  */
 export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = [
-  { id: 'intro', name: '1 — Abertura', hint: 'Sem corpo de texto' },
+  {
+    id: 'intro',
+    name: '1 — Abertura',
+    hint: 'Nos títulos, o que estiver entre asteriscos aparece em itálico. Ex: "Damos uma nova vida aos *tecidos*"',
+  },
   { id: 'essencia', name: '2 — A Nossa Essência' },
   { id: 'paixao', name: '3 — Paixão pela Transformação' },
   { id: 'tecidos', name: '4 — De onde vêm os tecidos?', hint: 'Três blocos de texto: título e descrição de cada um' },

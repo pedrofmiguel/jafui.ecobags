@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, Cormorant_Garamond, EB_Garamond } from 'next/font/google'
 import './globals.css'
 import { ConditionalShell } from '@/components/layout/ConditionalShell'
 import { PauseWatcher } from '@/components/layout/PauseWatcher'
@@ -16,6 +16,22 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+})
+
+// Display serif for headings. Italics are loaded because the two-tone
+// heading treatment ("A Nossa *Essência*") depends on them.
+const cormorant = Cormorant_Garamond({
+  variable: '--font-cormorant',
+  subsets: ['latin'],
+  weight: ['300', '400', '500'],
+  style: ['normal', 'italic'],
+})
+
+// Text serif. Cormorant is too delicate at body sizes.
+const ebGaramond = EB_Garamond({
+  variable: '--font-eb-garamond',
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
 })
 
 export const metadata: Metadata = {
@@ -41,7 +57,7 @@ export default async function RootLayout({
   const [locale, dictionary] = await Promise.all([getLocale(), getT()])
 
   return (
-    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${ebGaramond.variable} antialiased`}>
       <body className="min-h-screen flex flex-col bg-[#0D0D0D] text-[#F0E8D8]">
         <I18nProvider locale={locale} dictionary={dictionary}>
           <ConditionalShell>{children}</ConditionalShell>

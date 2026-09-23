@@ -7,18 +7,11 @@ import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
-type Layout = 'opening' | 'compose' | 'materials' | 'twin' | 'quote' | 'gallery' | 'cta'
+type Layout = 'overlay' | 'bleed' | 'statement' | 'gallery' | 'cta'
 
 interface CardDef {
   title: string
   body: string
-}
-
-interface Placed {
-  src: string
-  /** Column span and vertical offset on the 12-col canvas. */
-  place: string
-  ratio: string
 }
 
 interface SectionDef {
@@ -27,16 +20,16 @@ interface SectionDef {
   layout: Layout
   label?: string
   body?: string
+  /** Small underlined link under the heading, rather than a button. */
+  linkLabel?: string
+  linkHref?: string
   cards?: CardDef[]
   items?: string[]
   stat?: string
   image?: string
   images?: string[]
-  /** Where the words sit. Deliberately irregular from section to section. */
-  textPlace?: string
-  /** Where the photograph sits, and how tall it is. */
-  imagePlace?: string
-  ratio?: string
+  /** Puts the photograph on the right instead of the left. */
+  flip?: boolean
 }
 
 // ─── Placeholder photography ─────────────────────────────────
@@ -46,47 +39,50 @@ interface SectionDef {
  * photographs exist. picsum.photos is a third-party placeholder service —
  * every one of these is meant to be replaced with an actual atelier photo.
  */
-const stock = (seed: string, w = 1200, h = 1500) =>
+const stock = (seed: string, w = 1400, h = 1700) =>
   `https://picsum.photos/seed/jafui-${seed}/${w}/${h}`
 
 // ─── Data ────────────────────────────────────────────────────
 
-/** Exported so the backoffice can show the current wording as placeholders. */
+/**
+ * Exported so the backoffice can show the current wording as placeholders.
+ *
+ * Asterisks in a title become italic: "A Nossa *Essência*" sets the second
+ * word in the display serif's italic. That two-tone heading is the house
+ * style, and it survives editing because it lives in the text itself.
+ */
 export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
-    layout: 'opening',
+    layout: 'overlay',
     label: 'Atelier Já Fui',
-    title: 'Damos uma nova vida\naos tecidos',
+    title: 'Damos uma nova vida\naos *tecidos*',
+    body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
+    image: stock('atelier', 2400, 1300),
   },
   {
     id: 'essencia',
-    layout: 'compose',
+    layout: 'bleed',
     label: 'A Nossa Essência',
-    title: 'A Nossa Essência',
-    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.',
-    textPlace: 'col-span-12 md:col-span-4 md:col-start-1 md:mt-32',
-    imagePlace: 'col-span-12 md:col-span-6 md:col-start-7',
-    ratio: 'aspect-[4/5]',
+    title: 'A Nossa *Essência*',
+    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio — um sofá, uma cortina, um lençol — e ganha uma função nova.',
     image: stock('essencia'),
   },
   {
     id: 'paixao',
-    layout: 'compose',
-    label: 'Paixão pela Transformação',
-    title: 'Paixão pela\nTransformação',
+    layout: 'bleed',
+    flip: true,
+    label: 'O Início',
+    title: 'Paixão pela *Transformação*',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-    textPlace: 'col-span-12 md:col-span-4 md:col-start-9 md:mt-48',
-    imagePlace: 'col-span-12 md:col-span-7 md:col-start-1',
-    ratio: 'aspect-[5/6]',
-    image: stock('costura', 1300, 1560),
+    image: stock('costura', 1400, 1750),
   },
   {
     id: 'tecidos',
-    layout: 'materials',
+    layout: 'bleed',
     label: 'Os Materiais',
-    title: 'De onde vêm\nos tecidos?',
-    image: stock('tecidos', 1000, 1250),
+    title: 'De onde vêm\nos *tecidos*?',
+    image: stock('tecidos', 1400, 1750),
     cards: [
       {
         title: 'Indústria Têxtil',
@@ -104,25 +100,22 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'unico',
-    layout: 'compose',
+    layout: 'bleed',
+    flip: true,
     label: 'Cada Peça',
-    title: 'Único e Artesanal',
+    title: 'Único e *Artesanal*',
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
-    textPlace: 'col-span-12 md:col-span-5 md:col-start-1',
-    imagePlace: 'col-span-12 md:col-span-4 md:col-start-9 md:mt-40',
-    ratio: 'aspect-[3/4]',
-    image: stock('unico', 900, 1200),
+    image: stock('unico', 1400, 1750),
   },
   {
     id: 'criamos',
-    layout: 'compose',
+    layout: 'bleed',
     label: 'O Que Criamos',
-    title: 'O Que Criamos',
-    textPlace: 'col-span-12 md:col-span-6 md:col-start-7 md:mt-24',
-    imagePlace: 'col-span-12 md:col-span-5 md:col-start-1',
-    ratio: 'aspect-[4/5]',
-    image: stock('pecas'),
+    title: 'O Que *Criamos*',
+    linkLabel: 'Ver a loja',
+    linkHref: '/products',
+    image: stock('pecas', 1400, 1750),
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -138,9 +131,9 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'filosofia',
-    layout: 'twin',
+    layout: 'statement',
     label: 'Filosofia',
-    title: 'Desperdício Zero',
+    title: 'Desperdício *Zero*',
     cards: [
       {
         title: 'Circuito Fechado',
@@ -154,50 +147,48 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'nome',
-    layout: 'quote',
+    layout: 'statement',
     label: 'Porquê Já Fui',
-    title: 'Porquê "Já Fui"?',
+    title: 'Porquê *"Já Fui"*?',
     body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
   },
   {
     id: 'impacto',
-    layout: 'compose',
+    layout: 'bleed',
+    flip: true,
     label: 'Impacto',
-    title: 'Impacto na\nEconomia Circular',
+    title: 'Impacto na\n*Economia Circular*',
     body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
-    textPlace: 'col-span-12 md:col-span-4 md:col-start-2 md:mt-24',
-    imagePlace: 'col-span-12 md:col-span-5 md:col-start-8',
-    ratio: 'aspect-[16/11]',
-    image: stock('impacto', 1400, 960),
+    image: stock('impacto', 1400, 1750),
   },
   {
     id: 'marca',
     layout: 'gallery',
     label: 'A Marca',
-    title: 'A Já Fui no mundo',
+    title: 'A Já Fui *no mundo*',
     body: 'Mercados, feiras e as pessoas que levam estas peças consigo.',
     images: [
-      stock('mercado-1', 1000, 1250),
-      stock('pessoas-1', 1000, 1000),
-      stock('feira-1', 1200, 800),
-      stock('pessoas-2', 900, 1200),
+      stock('mercado-1', 1200, 1400),
+      stock('pessoas-1', 1200, 1400),
+      stock('feira-1', 1200, 1400),
+      stock('pessoas-2', 1200, 1400),
     ],
   },
   {
     id: 'cta',
     layout: 'cta',
     label: 'Porto, Portugal',
-    title: 'Vamos dar uma\nnova vida?',
+    title: 'Vamos dar uma\n*nova vida*?',
     body: 'Visita-nos e dá uma nova história a estas peças!',
   },
 ]
 
 // ─── Palette ─────────────────────────────────────────────────
 
-const PAPER = '#F7F3EE'
+const PAPER = '#F9F6F1'
 const INK = '#2C2416'
-const MUTED = '#8C7D67'
-const RULE = 'rgba(168,152,128,0.32)'
+const MUTED = '#6F6353'
+const RULE = 'rgba(112,99,83,0.3)'
 
 // ─── Reveal ──────────────────────────────────────────────────
 
@@ -213,7 +204,7 @@ function Reveal({
   children,
   delay = 0,
   className = '',
-  lift = 28,
+  lift = 24,
 }: {
   children: React.ReactNode
   delay?: number
@@ -235,7 +226,7 @@ function Reveal({
           }
         }
       },
-      { rootMargin: '0px 0px -10% 0px', threshold: 0.06 }
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }
     )
     io.observe(el)
     return () => io.disconnect()
@@ -256,34 +247,53 @@ function Reveal({
   )
 }
 
-// ─── Pieces ──────────────────────────────────────────────────
+// ─── Type ────────────────────────────────────────────────────
+
+/** Renders *asterisked* runs in the display serif's italic. */
+function Accent({ text }: { text: string }) {
+  const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean)
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith('*') && part.endsWith('*') ? (
+          <em key={i} className="italic font-normal">{part.slice(1, -1)}</em>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  )
+}
 
 function Eyebrow({ children, tone = MUTED }: { children: React.ReactNode; tone?: string }) {
   return (
-    <p className="text-[10px] tracking-[0.42em] uppercase mb-6" style={{ color: tone }}>
+    <p className="font-sans text-[10px] tracking-[0.3em] uppercase mb-5" style={{ color: tone }}>
       {children}
     </p>
   )
 }
 
-/** Large and light with slightly negative tracking — wide tracking on big type is what reads as dated. */
-function Title({ children, className = '', tone = INK }: { children: React.ReactNode; className?: string; tone?: string }) {
+function Display({ text, className = '', tone = INK }: { text: string; className?: string; tone?: string }) {
   return (
     <h2
-      className={`whitespace-pre-line font-light leading-[1.12] tracking-[-0.015em] text-balance ${className}`}
+      className={`font-display font-light whitespace-pre-line leading-[1.08] tracking-[-0.005em] text-balance ${className}`}
       style={{ color: tone }}
     >
-      {children}
+      <Accent text={text} />
     </h2>
   )
 }
 
-function Body({ text, tone = MUTED, className = '' }: { text?: string; tone?: string; className?: string }) {
+function Prose({ text, tone = MUTED, className = '' }: { text?: string; tone?: string; className?: string }) {
   if (!text) return null
   return (
     <>
       {text.split('\n\n').filter(Boolean).map((p, i) => (
-        <p key={i} className={`text-[15px] md:text-base leading-[1.85] mb-5 last:mb-0 ${className}`} style={{ color: tone }}>
+        <p
+          key={i}
+          className={`font-serif text-[17px] leading-[1.7] mb-5 last:mb-0 ${className}`}
+          style={{ color: tone }}
+        >
           {p}
         </p>
       ))}
@@ -291,153 +301,105 @@ function Body({ text, tone = MUTED, className = '' }: { text?: string; tone?: st
   )
 }
 
-function Photo({ src, ratio, priority = false }: { src: string; ratio: string; priority?: boolean }) {
+/** The reference's call to action: small, wide-tracked, underlined. Not a button. */
+function MoreLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div className={`relative w-full ${ratio} overflow-hidden bg-[#E3D8C8]`}>
-      <Image
-        src={src}
-        alt=""
-        fill
-        priority={priority}
-        className="object-cover"
-        sizes="(max-width: 768px) 100vw, 45vw"
+    <Link
+      href={href}
+      className="group font-sans inline-block text-[10px] tracking-[0.28em] uppercase pb-1 mt-6 relative"
+      style={{ color: INK }}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="absolute left-0 bottom-0 h-px w-full origin-right bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:scale-x-0"
       />
-    </div>
+    </Link>
   )
 }
 
-/** One 12-column canvas. Every section composes inside it. */
-function Canvas({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function Photo({ src, priority = false }: { src: string; priority?: boolean }) {
   return (
-    <div className={`max-w-[1240px] mx-auto px-6 grid grid-cols-12 gap-x-6 ${className}`}>
-      {children}
-    </div>
+    <Image
+      src={src}
+      alt=""
+      fill
+      priority={priority}
+      className="object-cover"
+      sizes="(max-width: 768px) 100vw, 50vw"
+    />
   )
 }
 
 // ─── Sections ────────────────────────────────────────────────
 
 function Section({ s }: { s: SectionDef }) {
-  // ── Opening: type only, and a lot of air ──
-  if (s.layout === 'opening') {
+  // ── Opening: wide photograph with the statement sitting on it ──
+  if (s.layout === 'overlay') {
     return (
-      <section id={s.id} className="pt-32 pb-28 md:pt-52 md:pb-44">
-        <Canvas>
-          <Reveal className="col-span-12 md:col-span-9 md:col-start-2">
-            {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Title className="text-[2.5rem] md:text-[4.5rem]">{s.title}</Title>
-          </Reveal>
-        </Canvas>
-      </section>
-    )
-  }
-
-  // ── The single colour break in the page ──
-  if (s.layout === 'quote') {
-    return (
-      <section id={s.id} className="py-32 md:py-48 my-10" style={{ backgroundColor: INK }}>
-        <Canvas>
-          <Reveal className="col-span-12 md:col-span-7 md:col-start-3 text-center">
-            {s.label && <Eyebrow tone="#A89880">{s.label}</Eyebrow>}
-            <Title className="text-[1.9rem] md:text-[2.75rem] italic mb-8" tone={PAPER}>
-              {s.title}
-            </Title>
-            <Body text={s.body} tone="#D4C4A8" />
-          </Reveal>
-        </Canvas>
-      </section>
-    )
-  }
-
-  // ── Materials: heading left, a tall photo under it, entries stepping down the right ──
-  if (s.layout === 'materials') {
-    return (
-      <section id={s.id} className="py-24 md:py-36">
-        <Canvas>
-          <Reveal className="col-span-12 md:col-span-4 md:col-start-1">
-            {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Title className="text-[2rem] md:text-[2.75rem]">{s.title}</Title>
-          </Reveal>
-
-          <div className="col-span-12 md:col-span-6 md:col-start-7 mt-14 md:mt-0">
-            {(s.cards ?? []).map((card, i) => (
-              <Reveal key={card.title} delay={i * 50} className={i > 0 ? 'mt-12' : ''}>
-                <div className="pt-6" style={{ borderTop: `1px solid ${RULE}` }}>
-                  <p className="text-[11px] tracking-[0.28em] uppercase mb-3" style={{ color: INK }}>
-                    {card.title}
-                  </p>
-                  <Body text={card.body} />
-                </div>
-              </Reveal>
-            ))}
+      <section id={s.id} className="relative min-h-[78svh] flex items-end overflow-hidden">
+        {s.image && <Photo src={s.image} priority />}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1408]/85 via-[#1A1408]/35 to-transparent" />
+        <Reveal className="relative w-full px-6 md:px-14 lg:px-20 pb-16 md:pb-24">
+          <div className="max-w-2xl">
+            {s.label && <Eyebrow tone="rgba(249,246,241,0.7)">{s.label}</Eyebrow>}
+            <Display text={s.title} className="text-[2.6rem] md:text-[4.25rem] mb-6" tone={PAPER} />
+            <Prose text={s.body} tone="rgba(249,246,241,0.85)" className="max-w-md" />
           </div>
-
-          {s.image && (
-            <Reveal className="col-span-12 md:col-span-4 md:col-start-2 mt-16 md:mt-28" delay={80}>
-              <Photo src={s.image} ratio="aspect-[4/5]" />
-            </Reveal>
-          )}
-        </Canvas>
+        </Reveal>
       </section>
     )
   }
 
-  // ── Twin: two thoughts side by side, nothing but type ──
-  if (s.layout === 'twin') {
+  // ── Statement: a breath between the photographs ──
+  if (s.layout === 'statement') {
     return (
-      <section id={s.id} className="py-24 md:py-36">
-        <Canvas>
-          <Reveal className="col-span-12 md:col-span-4 md:col-start-1 mb-12 md:mb-0">
+      <section id={s.id} className="py-28 md:py-44 px-6">
+        <div className="max-w-5xl mx-auto">
+          <Reveal className="text-center max-w-2xl mx-auto">
             {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Title className="text-[2rem] md:text-[2.75rem]">{s.title}</Title>
+            <Display text={s.title} className="text-[2.2rem] md:text-[3.5rem] mb-7" />
+            <Prose text={s.body} className="text-[18px]" />
           </Reveal>
-          {(s.cards ?? []).map((card, i) => (
-            <Reveal
-              key={card.title}
-              delay={i * 50}
-              className={`col-span-12 md:col-span-3 ${i === 0 ? 'md:col-start-7' : 'md:col-start-10'} mt-10 md:mt-3`}
-            >
-              <div className="pt-6" style={{ borderTop: `1px solid ${RULE}` }}>
-                <p className="text-[11px] tracking-[0.28em] uppercase mb-3" style={{ color: INK }}>
-                  {card.title}
-                </p>
-                <Body text={card.body} />
-              </div>
-            </Reveal>
-          ))}
-        </Canvas>
+
+          {s.cards && (
+            <div className="grid md:grid-cols-2 gap-x-16 gap-y-12 mt-20 max-w-3xl mx-auto">
+              {s.cards.map((card, i) => (
+                <Reveal key={card.title} delay={i * 50}>
+                  <div className="pt-5" style={{ borderTop: `1px solid ${RULE}` }}>
+                    <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-3" style={{ color: INK }}>
+                      {card.title}
+                    </p>
+                    <Prose text={card.body} className="text-[16px]" />
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     )
   }
 
-  // ── Gallery: scattered, not a grid of equal squares ──
+  // ── Gallery: full-bleed pairs, no gutters between them ──
   if (s.layout === 'gallery') {
-    const places: Placed[] = [
-      { src: '', place: 'col-span-7 md:col-span-5 md:col-start-1', ratio: 'aspect-[4/5]' },
-      { src: '', place: 'col-span-5 md:col-span-3 md:col-start-7 mt-16 md:mt-40', ratio: 'aspect-square' },
-      { src: '', place: 'col-span-7 md:col-span-4 md:col-start-2 mt-10 md:mt-24', ratio: 'aspect-[3/2]' },
-      { src: '', place: 'col-span-5 md:col-span-4 md:col-start-8 md:-mt-24', ratio: 'aspect-[3/4]' },
-    ]
     const imgs = s.images ?? []
     return (
-      <section id={s.id} className="py-24 md:py-36">
-        <Canvas className="mb-16">
-          <Reveal className="col-span-12 md:col-span-5 md:col-start-1">
+      <section id={s.id}>
+        <div className="py-24 md:py-32 px-6">
+          <Reveal className="max-w-2xl mx-auto text-center">
             {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Title className="text-[2rem] md:text-[2.75rem] mb-5">{s.title}</Title>
-            <Body text={s.body} />
+            <Display text={s.title} className="text-[2.2rem] md:text-[3.25rem] mb-6" />
+            <Prose text={s.body} />
           </Reveal>
-        </Canvas>
-        <Canvas className="gap-y-6 items-start">
-          {imgs.map((src, i) => {
-            const p = places[i % places.length]
-            return (
-              <Reveal key={src} delay={(i % 2) * 60} className={p.place}>
-                <Photo src={src} ratio={p.ratio} />
-              </Reveal>
-            )
-          })}
-        </Canvas>
+        </div>
+        <div className="grid grid-cols-2">
+          {imgs.map((src, i) => (
+            <Reveal key={src} delay={(i % 2) * 60} className="relative min-h-[46vw] md:min-h-[38vw]">
+              <Photo src={src} />
+            </Reveal>
+          ))}
+        </div>
       </section>
     )
   }
@@ -445,63 +407,84 @@ function Section({ s }: { s: SectionDef }) {
   // ── Closing ──
   if (s.layout === 'cta') {
     return (
-      <section id={s.id} className="pt-24 pb-36 md:pt-36 md:pb-52">
-        <Canvas>
-          <Reveal className="col-span-12 md:col-span-6 md:col-start-4 text-center">
-            {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Title className="text-[2.2rem] md:text-[3.25rem] mb-6">{s.title}</Title>
-            <Body text={s.body} className="mb-10" />
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
-              <Link href="/products" className="bg-ink text-[#F7F3EE] text-[11px] tracking-[0.25em] uppercase px-10 py-4 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#8C7D67] active:scale-[0.98] motion-reduce:transition-none">
-                Ver Loja
-              </Link>
-              <Link href="/contactos" className="text-[11px] tracking-[0.25em] uppercase px-10 py-4 transition-colors hover:opacity-60" style={{ color: INK, borderBottom: `1px solid ${RULE}` }}>
-                Falar Connosco
-              </Link>
-            </div>
-          </Reveal>
-        </Canvas>
+      <section id={s.id} className="py-28 md:py-44 px-6">
+        <Reveal className="max-w-xl mx-auto text-center">
+          {s.label && <Eyebrow>{s.label}</Eyebrow>}
+          <Display text={s.title} className="text-[2.4rem] md:text-[3.5rem] mb-6" />
+          <Prose text={s.body} />
+          <div className="flex flex-col sm:flex-row gap-10 items-center justify-center mt-2">
+            <MoreLink href="/products">Ver a loja</MoreLink>
+            <MoreLink href="/contactos">Falar connosco</MoreLink>
+          </div>
+        </Reveal>
       </section>
     )
   }
 
-  // ── Compose: words and photograph placed independently on the canvas ──
+  // ── Bleed: photograph hard against the words, no gutter between them ──
   return (
-    <section id={s.id} className="py-20 md:py-28">
-      <Canvas className="items-start">
-        <Reveal className={s.textPlace ?? 'col-span-12 md:col-span-5'} delay={60}>
-          {s.label && <Eyebrow>{s.label}</Eyebrow>}
-          <Title className="text-[2rem] md:text-[2.75rem] mb-6">{s.title}</Title>
+    <section id={s.id} className="grid md:grid-cols-12 items-stretch">
+      <div
+        className={`md:col-span-6 relative min-h-[70vw] md:min-h-[42vw] ${
+          s.flip ? 'md:order-2' : 'md:order-1'
+        }`}
+      >
+        {s.image && <Photo src={s.image} />}
+      </div>
 
-          {s.stat && (
-            <p className="text-[4rem] md:text-[5.5rem] font-extralight leading-none tracking-[-0.03em] mb-6" style={{ color: INK }}>
-              {s.stat}
-            </p>
-          )}
-
-          <Body text={s.body} />
-
-          {s.items && (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 mt-8">
-              {s.items.map((item) => (
-                <li
-                  key={item}
-                  className="text-[15px] pb-3"
-                  style={{ color: MUTED, borderBottom: `1px solid ${RULE}` }}
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Reveal>
-
-        {s.image && (
-          <Reveal className={`${s.imagePlace ?? 'col-span-12 md:col-span-6'} mt-12 md:mt-0`}>
-            <Photo src={s.image} ratio={s.ratio ?? 'aspect-[4/5]'} />
+      <div
+        className={`md:col-span-6 flex items-center px-6 md:px-12 lg:px-20 py-20 md:py-28 ${
+          s.flip ? 'md:order-1' : 'md:order-2'
+        }`}
+      >
+        <div className="grid md:grid-cols-2 gap-x-10 gap-y-8 w-full">
+          <Reveal>
+            {s.label && <Eyebrow>{s.label}</Eyebrow>}
+            <Display text={s.title} className="text-[2rem] md:text-[2.6rem]" />
+            {s.linkLabel && s.linkHref && <MoreLink href={s.linkHref}>{s.linkLabel}</MoreLink>}
           </Reveal>
-        )}
-      </Canvas>
+
+          <Reveal delay={60}>
+            {s.stat && (
+              <p
+                className="font-display font-light text-[3.5rem] md:text-[4.5rem] leading-none tracking-[-0.02em] mb-5"
+                style={{ color: INK }}
+              >
+                {s.stat}
+              </p>
+            )}
+
+            <Prose text={s.body} />
+
+            {s.cards && (
+              <div className="space-y-7">
+                {s.cards.map((card) => (
+                  <div key={card.title} className="pt-4" style={{ borderTop: `1px solid ${RULE}` }}>
+                    <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-2" style={{ color: INK }}>
+                      {card.title}
+                    </p>
+                    <Prose text={card.body} className="text-[16px]" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {s.items && (
+              <ul className="space-y-2">
+                {s.items.map((item) => (
+                  <li
+                    key={item}
+                    className="font-serif text-[16px] pb-2"
+                    style={{ color: MUTED, borderBottom: `1px solid ${RULE}` }}
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
+        </div>
+      </div>
     </section>
   )
 }
