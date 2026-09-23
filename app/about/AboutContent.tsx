@@ -244,7 +244,7 @@ function Reveal({
   return (
     <div
       ref={ref}
-      className={`transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${className}`}
+      className={`transition-[opacity,transform] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${className}`}
       style={{
         opacity: shown ? 1 : 0,
         transform: shown ? 'none' : `translateY(${lift}px)`,
@@ -361,7 +361,7 @@ function Section({ s }: { s: SectionDef }) {
 
           <div className="col-span-12 md:col-span-6 md:col-start-7 mt-14 md:mt-0">
             {(s.cards ?? []).map((card, i) => (
-              <Reveal key={card.title} delay={i * 120} className={i > 0 ? 'mt-12' : ''}>
+              <Reveal key={card.title} delay={i * 50} className={i > 0 ? 'mt-12' : ''}>
                 <div className="pt-6" style={{ borderTop: `1px solid ${RULE}` }}>
                   <p className="text-[11px] tracking-[0.28em] uppercase mb-3" style={{ color: INK }}>
                     {card.title}
@@ -394,7 +394,7 @@ function Section({ s }: { s: SectionDef }) {
           {(s.cards ?? []).map((card, i) => (
             <Reveal
               key={card.title}
-              delay={i * 140}
+              delay={i * 50}
               className={`col-span-12 md:col-span-3 ${i === 0 ? 'md:col-start-7' : 'md:col-start-10'} mt-10 md:mt-3`}
             >
               <div className="pt-6" style={{ borderTop: `1px solid ${RULE}` }}>
@@ -432,7 +432,7 @@ function Section({ s }: { s: SectionDef }) {
           {imgs.map((src, i) => {
             const p = places[i % places.length]
             return (
-              <Reveal key={src} delay={(i % 2) * 90} className={p.place}>
+              <Reveal key={src} delay={(i % 2) * 60} className={p.place}>
                 <Photo src={src} ratio={p.ratio} />
               </Reveal>
             )
@@ -452,7 +452,7 @@ function Section({ s }: { s: SectionDef }) {
             <Title className="text-[2.2rem] md:text-[3.25rem] mb-6">{s.title}</Title>
             <Body text={s.body} className="mb-10" />
             <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
-              <Link href="/products" className="bg-ink text-[#F7F3EE] text-[11px] tracking-[0.25em] uppercase px-10 py-4 hover:bg-[#8C7D67] transition-colors">
+              <Link href="/products" className="bg-ink text-[#F7F3EE] text-[11px] tracking-[0.25em] uppercase px-10 py-4 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#8C7D67] active:scale-[0.98] motion-reduce:transition-none">
                 Ver Loja
               </Link>
               <Link href="/contactos" className="text-[11px] tracking-[0.25em] uppercase px-10 py-4 transition-colors hover:opacity-60" style={{ color: INK, borderBottom: `1px solid ${RULE}` }}>

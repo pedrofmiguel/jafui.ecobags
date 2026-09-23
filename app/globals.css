@@ -7,7 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  /* Was `var(--font-sans)` — a variable defined as itself, which resolves
+     to nothing, so `html { @apply font-sans }` applied an empty family and
+     every page fell back to the browser default serif. */
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -70,12 +73,18 @@
 }
 
 @keyframes page-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
 }
 
 .page-enter {
-  animation: page-fade 0.15s ease-out both;
+  /* Enter curve, and long enough to actually read as a transition. Only
+     opacity and transform, so it never triggers layout. */
+  animation: page-fade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
 }
 
 :root {

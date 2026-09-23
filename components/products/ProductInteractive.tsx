@@ -138,7 +138,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                 <button
                   key={img}
                   onClick={() => setActiveImage(img)}
-                  className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-all ${
+                  className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-[opacity,box-shadow] duration-200 ${
                     activeImage === img
                       ? 'ring-2 ring-ink ring-offset-1 ring-offset-[#C4B49C]'
                       : 'opacity-60 hover:opacity-100'

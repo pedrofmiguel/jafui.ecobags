@@ -37,7 +37,7 @@ export function CollectionCard({ collection, count }: CollectionCardProps) {
           {count} {count === 1 ? t.shop.oneProduct : t.shop.manyProducts}
         </span>
 
-        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-all duration-500 pointer-events-none" />
+        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-colors duration-500 pointer-events-none" />
       </div>
 
       <div className="mt-3 flex items-start justify-between gap-2">

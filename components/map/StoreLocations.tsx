@@ -27,7 +27,7 @@ export function StoreLocations({ stores }: { stores: StoreLocation[] }) {
             <button
               key={store.id}
               onClick={() => setActiveStore(store)}
-              className={`p-5 text-left border transition-all duration-200 ${
+              className={`p-5 text-left border transition-colors duration-200 ${
                 isActive
                   ? 'bg-ink border-ink'
                   : 'bg-[#EDE5D8] border-[#A89880]/40 hover:border-ink hover:bg-[#D5C5B0]'

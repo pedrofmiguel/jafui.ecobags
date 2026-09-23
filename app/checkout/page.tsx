@@ -305,7 +305,7 @@ export default function CheckoutPage() {
                     type="button"
                     key={value}
                     onClick={() => setShippingMethod(value)}
-                    className={`p-4 text-left border-2 transition-all duration-200 ${
+                    className={`p-4 text-left border-2 transition-colors duration-200 ${
                       shippingMethod === value
                         ? 'border-[#0D0D0D] bg-[#0D0D0D]'
                         : 'border-[#D4C4A8] bg-white hover:border-[#0D0D0D]/40'

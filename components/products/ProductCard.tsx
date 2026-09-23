@@ -65,7 +65,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </button>
 
         {/* Hover overlay with dashed border */}
-        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-all duration-500 pointer-events-none" />
+        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-colors duration-500 pointer-events-none" />
       </div>
 
       {/* Info */}
