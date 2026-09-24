@@ -3,16 +3,38 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
-type Layout = 'patchwork' | 'bleed' | 'statement' | 'gallery' | 'cta'
+/**
+ * One family per section, deliberately. Six image+text splits in a row is
+ * what made the previous pass feel like pagination rather than composition.
+ */
+type Layout =
+  | 'opener'    // the single side-image + text split
+  | 'drift'     // words in a narrow column, photographs floating around them
+  | 'wide'      // one full-bleed photograph, words offset beneath
+  | 'stepped'   // entries stepping down the page past a floating photograph
+  | 'numeral'   // the figure is the whole visual
+  | 'inventory' // the list, with one tall photograph pushed off-axis
+  | 'twin'      // two thoughts, type only
+  | 'statement' // one line, a lot of air
+  | 'scatter'   // the gallery, irregular
+  | 'close'
 
 interface CardDef {
   title: string
   body: string
+}
+
+/** A photograph placed by hand: where it sits across 12 columns, and how far off the baseline. */
+interface FloatDef {
+  /** Tailwind column placement, e.g. 'md:col-span-3 md:col-start-9'. */
+  place: string
+  /** Vertical offset. Irregular on purpose. */
+  offset: string
+  ratio: string
 }
 
 interface SectionDef {
@@ -21,7 +43,6 @@ interface SectionDef {
   layout: Layout
   label?: string
   body?: string
-  /** Small underlined link under the heading, rather than a button. */
   linkLabel?: string
   linkHref?: string
   cards?: CardDef[]
@@ -29,18 +50,18 @@ interface SectionDef {
   stat?: string
   image?: string
   images?: string[]
-  /** Puts the photograph on the right instead of the left. */
-  flip?: boolean
+  /** How each photograph is placed. Index-matched to images. */
+  floats?: FloatDef[]
 }
 
 // ─── Placeholder photography ─────────────────────────────────
 
 /**
- * TEMPORARY stand-ins so the composition can be judged before the real
- * photographs exist. picsum.photos is a third-party placeholder service —
- * every one of these is meant to be replaced with an actual atelier photo.
+ * TEMPORARY stand-ins. picsum.photos is a third-party placeholder service and
+ * every one of these is meant to be replaced with a real atelier photograph
+ * from the backoffice.
  */
-const stock = (seed: string, w = 1400, h = 1700) =>
+const stock = (seed: string, w = 1200, h = 1500) =>
   `https://picsum.photos/seed/jafui-${seed}/${w}/${h}`
 
 // ─── Data ────────────────────────────────────────────────────
@@ -48,57 +69,44 @@ const stock = (seed: string, w = 1400, h = 1700) =>
 /**
  * Exported so the backoffice can show the current wording as placeholders.
  *
- * Asterisks in a title become italic: "A Nossa *Essência*" sets the second
- * word in the display serif's italic. That two-tone heading is the house
- * style, and it survives editing because it lives in the text itself.
+ * Asterisks in a title become italic: "A Nossa *Essencia*" sets the second
+ * word in the display serif's italic. The marker lives in the text, so the
+ * treatment survives the client editing the heading.
  */
 export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
-    layout: 'patchwork',
+    layout: 'opener',
     label: 'Atelier Já Fui',
     title: 'Damos uma nova vida\naos *tecidos*',
     body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
-    // Twelve swatches around a 3x2 type block on a 6x3 grid. Smaller tiles
-    // read as a quilt; larger ones just read as a photo grid.
-    images: [
-      stock('sw-1', 600, 600),
-      stock('sw-2', 600, 600),
-      stock('sw-3', 600, 600),
-      stock('sw-4', 600, 600),
-      stock('sw-5', 600, 600),
-      stock('sw-6', 600, 600),
-      stock('sw-7', 600, 600),
-      stock('sw-8', 600, 600),
-      stock('sw-9', 600, 600),
-      stock('sw-10', 600, 600),
-      stock('sw-11', 600, 600),
-      stock('sw-12', 600, 600),
-    ],
+    image: stock('atelier', 1300, 1600),
   },
   {
     id: 'essencia',
-    layout: 'bleed',
-    label: 'A Nossa Essência',
+    layout: 'drift',
     title: 'A Nossa *Essência*',
-    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio — um sofá, uma cortina, um lençol — e ganha uma função nova.',
-    image: stock('essencia'),
+    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
+    images: [stock('essencia-a', 800, 1000), stock('essencia-b', 900, 700)],
+    floats: [
+      { place: 'md:col-span-3 md:col-start-1', offset: 'md:mt-8', ratio: 'aspect-[4/5]' },
+      { place: 'md:col-span-4 md:col-start-9', offset: 'md:mt-28', ratio: 'aspect-[5/4]' },
+    ],
   },
   {
     id: 'paixao',
-    layout: 'bleed',
-    flip: true,
-    label: 'O Início',
+    layout: 'wide',
     title: 'Paixão pela *Transformação*',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-    image: stock('costura', 1400, 1750),
+    image: stock('costura', 2200, 1100),
   },
   {
     id: 'tecidos',
-    layout: 'bleed',
+    layout: 'stepped',
     label: 'Os Materiais',
     title: 'De onde vêm\nos *tecidos*?',
-    image: stock('tecidos', 1400, 1750),
+    images: [stock('tecidos', 900, 1200)],
+    floats: [{ place: 'md:col-span-3 md:col-start-1', offset: 'md:mt-32', ratio: 'aspect-[3/4]' }],
     cards: [
       {
         title: 'Indústria Têxtil',
@@ -116,22 +124,19 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'unico',
-    layout: 'bleed',
-    flip: true,
-    label: 'Cada Peça',
+    layout: 'numeral',
     title: 'Único e *Artesanal*',
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
-    image: stock('unico', 1400, 1750),
   },
   {
     id: 'criamos',
-    layout: 'bleed',
-    label: 'O Que Criamos',
+    layout: 'inventory',
     title: 'O Que *Criamos*',
     linkLabel: 'Ver a loja',
     linkHref: '/products',
-    image: stock('pecas', 1400, 1750),
+    images: [stock('pecas', 800, 1200)],
+    floats: [{ place: 'md:col-span-3 md:col-start-10', offset: 'md:mt-16', ratio: 'aspect-[2/3]' }],
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -147,7 +152,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'filosofia',
-    layout: 'statement',
+    layout: 'twin',
     label: 'Filosofia',
     title: 'Desperdício *Zero*',
     cards: [
@@ -164,36 +169,41 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'nome',
     layout: 'statement',
-    label: 'Porquê Já Fui',
     title: 'Porquê *"Já Fui"*?',
     body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
   },
   {
     id: 'impacto',
-    layout: 'bleed',
-    flip: true,
-    label: 'Impacto',
+    layout: 'drift',
     title: 'Impacto na\n*Economia Circular*',
     body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
-    image: stock('impacto', 1400, 1750),
+    images: [stock('impacto', 1000, 750)],
+    floats: [{ place: 'md:col-span-4 md:col-start-8', offset: 'md:mt-12', ratio: 'aspect-[4/3]' }],
   },
   {
     id: 'marca',
-    layout: 'gallery',
+    layout: 'scatter',
     label: 'A Marca',
     title: 'A Já Fui *no mundo*',
     body: 'Mercados, feiras e as pessoas que levam estas peças consigo.',
     images: [
-      stock('mercado-1', 1200, 1400),
-      stock('pessoas-1', 1200, 1400),
-      stock('feira-1', 1200, 1400),
-      stock('pessoas-2', 1200, 1400),
+      stock('mercado-1', 900, 1150),
+      stock('pessoas-1', 900, 900),
+      stock('feira-1', 1100, 750),
+      stock('pessoas-2', 800, 1100),
+      stock('mercado-2', 1000, 800),
+    ],
+    floats: [
+      { place: 'md:col-span-4 md:col-start-1', offset: '', ratio: 'aspect-[4/5]' },
+      { place: 'md:col-span-3 md:col-start-6', offset: 'md:mt-24', ratio: 'aspect-square' },
+      { place: 'md:col-span-4 md:col-start-9', offset: 'md:mt-6', ratio: 'aspect-[3/2]' },
+      { place: 'md:col-span-3 md:col-start-3', offset: 'md:mt-16', ratio: 'aspect-[3/4]' },
+      { place: 'md:col-span-4 md:col-start-7', offset: 'md:-mt-10', ratio: 'aspect-[5/4]' },
     ],
   },
   {
     id: 'cta',
-    layout: 'cta',
-    label: 'Porto, Portugal',
+    layout: 'close',
     title: 'Vamos dar uma\n*nova vida*?',
     body: 'Visita-nos e dá uma nova história a estas peças!',
   },
@@ -201,18 +211,23 @@ export const SECTIONS: SectionDef[] = [
 
 // ─── Palette ─────────────────────────────────────────────────
 
+/**
+ * The brand's own sand palette, already defined in globals.css and used on
+ * every other page. Kept deliberately rather than rotated away from: this is
+ * a redesign preserving an existing identity, not a greenfield brief.
+ */
 const PAPER = '#F9F6F1'
 const INK = '#2C2416'
 const MUTED = '#6F6353'
-const RULE = 'rgba(112,99,83,0.3)'
+const RULE = 'rgba(112,99,83,0.28)'
 
-// ─── Reveal ──────────────────────────────────────────────────
+// ─── Motion ──────────────────────────────────────────────────
 
 /**
  * Fades and lifts children the first time they enter view.
  *
  * The transition is a class rather than an inline style so motion-reduce can
- * switch it off — inline would win over the media query. State is set from the
+ * switch it off; inline would win over the media query. State is set from the
  * observer callback, not the effect body, which keeps
  * react-hooks/set-state-in-effect quiet.
  */
@@ -220,7 +235,7 @@ function Reveal({
   children,
   delay = 0,
   className = '',
-  lift = 24,
+  lift = 26,
 }: {
   children: React.ReactNode
   delay?: number
@@ -251,7 +266,7 @@ function Reveal({
   return (
     <div
       ref={ref}
-      className={`transition-[opacity,transform] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${className}`}
+      className={`transition-[opacity,transform] duration-[800ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${className}`}
       style={{
         opacity: shown ? 1 : 0,
         transform: shown ? 'none' : `translateY(${lift}px)`,
@@ -272,7 +287,10 @@ function Accent({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         part.startsWith('*') && part.endsWith('*') ? (
-          <em key={i} className="italic font-normal">{part.slice(1, -1)}</em>
+          // leading and padding reserve keep descenders off the clip edge.
+          <em key={i} className="italic font-normal leading-[1.1] pb-1 inline-block">
+            {part.slice(1, -1)}
+          </em>
         ) : (
           <span key={i}>{part}</span>
         )
@@ -281,9 +299,10 @@ function Accent({ text }: { text: string }) {
   )
 }
 
-function Eyebrow({ children, tone = MUTED }: { children: React.ReactNode; tone?: string }) {
+/** Rationed: the guidance allows one per three sections, so only four exist. */
+function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-sans text-[10px] tracking-[0.3em] uppercase mb-5" style={{ color: tone }}>
+    <p className="font-sans text-[10px] tracking-[0.3em] uppercase mb-5" style={{ color: MUTED }}>
       {children}
     </p>
   )
@@ -292,7 +311,7 @@ function Eyebrow({ children, tone = MUTED }: { children: React.ReactNode; tone?:
 function Display({ text, className = '', tone = INK }: { text: string; className?: string; tone?: string }) {
   return (
     <h2
-      className={`font-display font-light whitespace-pre-line leading-[1.08] tracking-[-0.005em] text-balance ${className}`}
+      className={`font-display font-light whitespace-pre-line leading-[1.1] tracking-[-0.005em] text-balance ${className}`}
       style={{ color: tone }}
     >
       <Accent text={text} />
@@ -300,15 +319,15 @@ function Display({ text, className = '', tone = INK }: { text: string; className
   )
 }
 
-function Prose({ text, tone = MUTED, className = '' }: { text?: string; tone?: string; className?: string }) {
+function Prose({ text, className = '' }: { text?: string; className?: string }) {
   if (!text) return null
   return (
     <>
       {text.split('\n\n').filter(Boolean).map((p, i) => (
         <p
           key={i}
-          className={`font-serif text-[17px] leading-[1.7] mb-5 last:mb-0 ${className}`}
-          style={{ color: tone }}
+          className={`font-serif text-[17px] leading-[1.75] mb-5 last:mb-0 max-w-[58ch] ${className}`}
+          style={{ color: MUTED }}
         >
           {p}
         </p>
@@ -317,225 +336,265 @@ function Prose({ text, tone = MUTED, className = '' }: { text?: string; tone?: s
   )
 }
 
-/** The reference's call to action: small, wide-tracked, underlined. Not a button. */
 function MoreLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
-      className="group font-sans inline-block text-[10px] tracking-[0.28em] uppercase pb-1 mt-6 relative"
+      className="group font-sans inline-block text-[10px] tracking-[0.28em] uppercase pb-1 mt-8 relative"
       style={{ color: INK }}
     >
       {children}
       <span
         aria-hidden
-        className="absolute left-0 bottom-0 h-px w-full origin-right bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:scale-x-0"
+        className="absolute left-0 bottom-0 h-px w-full origin-right bg-current transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none group-hover:scale-x-0"
       />
     </Link>
   )
 }
 
-function Photo({ src, priority = false }: { src: string; priority?: boolean }) {
+/** A photograph placed off-axis. Collapses to a plain stacked image under md. */
+function Float({ src, def, delay = 0 }: { src: string; def: FloatDef; delay?: number }) {
   return (
-    <Image
-      src={src}
-      alt=""
-      fill
-      priority={priority}
-      className="object-cover"
-      sizes="(max-width: 768px) 100vw, 50vw"
-    />
+    <Reveal delay={delay} className={`col-span-12 ${def.place} ${def.offset} mb-10 md:mb-0`}>
+      <div className={`relative w-full ${def.ratio} overflow-hidden bg-[#E6DCCD]`}>
+        <Image src={src} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
+      </div>
+    </Reveal>
+  )
+}
+
+/** One canvas. Sections compose inside it; only `wide` breaks out to full bleed. */
+function Canvas({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`max-w-[1280px] mx-auto px-6 md:px-10 grid grid-cols-12 gap-x-6 ${className}`}>
+      {children}
+    </div>
   )
 }
 
 // ─── Sections ────────────────────────────────────────────────
 
-function Patchwork({ s }: { s: SectionDef }) {
-  // useSyncExternalStore under the hood, so the reveal starts on mount
-  // without setting state from an effect body.
-  const mounted = useIsMounted()
-  const tiles = s.images ?? []
-
-  return (
-    <section id={s.id} className="grid grid-cols-3 md:grid-cols-6">
-      {/* The type is a cell of the quilt, lower-left, so swatches wrap around
-          it rather than sitting under a banner. */}
-      <div
-        className="col-span-3 md:row-span-2 md:col-start-1 md:row-start-2 flex items-center px-6 md:px-8 lg:px-10 py-12 md:py-8"
-        style={{ backgroundColor: PAPER }}
-      >
-        <div>
-          {s.label && <Eyebrow>{s.label}</Eyebrow>}
-          <Display text={s.title} className="text-[2.1rem] md:text-[2.9rem] mb-5" />
-          <Prose text={s.body} className="text-[16px]" />
-        </div>
-      </div>
-
-      {tiles.map((src, i) => (
-        <div
-          key={src}
-          className="relative aspect-square overflow-hidden bg-[#E3D8C8] transition-opacity duration-[600ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
-          style={{ opacity: mounted ? 1 : 0, transitionDelay: mounted ? i * 22 + 'ms' : '0ms' }}
-        >
-          {/* The settle runs on the image inside a clipped cell. Scaling the
-              cell itself would open gaps between tiles mid-animation. */}
-          <Image
-            src={src}
-            alt=""
-            fill
-            priority={i < 6}
-            sizes="(max-width: 768px) 33vw, 17vw"
-            className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
-            style={{ transform: mounted ? 'none' : 'scale(1.06)', transitionDelay: mounted ? i * 22 + 'ms' : '0ms' }}
-          />
-        </div>
-      ))}
-    </section>
-  )
-}
-
 function Section({ s }: { s: SectionDef }) {
-  // ── Opening: wide photograph with the statement sitting on it ──
-  // The brand makes one thing out of fabric fragments, so the page opens as a
-  // quilt rather than one big photograph. It also means no single image has to
-  // carry the page.
-  if (s.layout === 'patchwork') {
-    return <Patchwork s={s} />
-  }
+  const floats = s.floats ?? []
+  const images = s.images ?? []
 
-  // A breath between the photographs.
-  if (s.layout === 'statement') {
+  // ── The single image + text split on the page ──
+  if (s.layout === 'opener') {
     return (
-      <section id={s.id} className="py-28 md:py-44 px-6">
-        <div className="max-w-5xl mx-auto">
-          <Reveal className="text-center max-w-2xl mx-auto">
+      <section id={s.id} className="pt-20 md:pt-24 pb-24 md:pb-32">
+        <Canvas className="items-center">
+          <Reveal className="col-span-12 md:col-span-5 md:col-start-1 order-2 md:order-1 mt-10 md:mt-0">
             {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Display text={s.title} className="text-[2.2rem] md:text-[3.5rem] mb-7" />
-            <Prose text={s.body} className="text-[18px]" />
-          </Reveal>
-
-          {s.cards && (
-            <div className="grid md:grid-cols-2 gap-x-16 gap-y-12 mt-20 max-w-3xl mx-auto">
-              {s.cards.map((card, i) => (
-                <Reveal key={card.title} delay={i * 50}>
-                  <div className="pt-5" style={{ borderTop: `1px solid ${RULE}` }}>
-                    <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-3" style={{ color: INK }}>
-                      {card.title}
-                    </p>
-                    <Prose text={card.body} className="text-[16px]" />
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-    )
-  }
-
-  // ── Gallery: full-bleed pairs, no gutters between them ──
-  if (s.layout === 'gallery') {
-    const imgs = s.images ?? []
-    return (
-      <section id={s.id}>
-        <div className="py-24 md:py-32 px-6">
-          <Reveal className="max-w-2xl mx-auto text-center">
-            {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Display text={s.title} className="text-[2.2rem] md:text-[3.25rem] mb-6" />
+            <Display text={s.title} className="text-[2.4rem] md:text-[3.4rem] mb-6" />
             <Prose text={s.body} />
           </Reveal>
-        </div>
-        <div className="grid grid-cols-2">
-          {imgs.map((src, i) => (
-            <Reveal key={src} delay={(i % 2) * 60} className="relative min-h-[46vw] md:min-h-[38vw]">
-              <Photo src={src} />
-            </Reveal>
-          ))}
-        </div>
+          <Reveal delay={80} className="col-span-12 md:col-span-6 md:col-start-7 order-1 md:order-2">
+            <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#E6DCCD]">
+              {s.image && (
+                <Image src={s.image} alt="" fill priority className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" />
+              )}
+            </div>
+          </Reveal>
+        </Canvas>
       </section>
     )
   }
 
-  // ── Closing ──
-  if (s.layout === 'cta') {
+  // ── Words in a narrow column, photographs drifting around them ──
+  if (s.layout === 'drift') {
     return (
-      <section id={s.id} className="py-28 md:py-44 px-6">
-        <Reveal className="max-w-xl mx-auto text-center">
-          {s.label && <Eyebrow>{s.label}</Eyebrow>}
-          <Display text={s.title} className="text-[2.4rem] md:text-[3.5rem] mb-6" />
-          <Prose text={s.body} />
-          <div className="flex flex-col sm:flex-row gap-10 items-center justify-center mt-2">
+      <section id={s.id} className="py-16 md:py-24">
+        <Canvas className="items-start">
+          <Reveal className="col-span-12 md:col-span-4 md:col-start-5 mb-12 md:mb-0 md:mt-20">
+            {s.label && <Eyebrow>{s.label}</Eyebrow>}
+            <Display text={s.title} className="text-[1.9rem] md:text-[2.4rem] mb-5" />
+            <Prose text={s.body} />
+          </Reveal>
+          {images.map((src, i) => (
+            <Float key={src} src={src} def={floats[i] ?? floats[0]} delay={i * 60} />
+          ))}
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── One wide photograph, words set beneath and off to one side ──
+  if (s.layout === 'wide') {
+    return (
+      <section id={s.id} className="py-16 md:py-24">
+        <Reveal>
+          <div className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden bg-[#E6DCCD]">
+            {s.image && <Image src={s.image} alt="" fill className="object-cover" sizes="100vw" />}
+          </div>
+        </Reveal>
+        <Canvas className="mt-12 md:mt-16">
+          <Reveal className="col-span-12 md:col-span-4 md:col-start-2">
+            <Display text={s.title} className="text-[1.9rem] md:text-[2.4rem]" />
+          </Reveal>
+          <Reveal delay={60} className="col-span-12 md:col-span-5 md:col-start-7 mt-6 md:mt-0">
+            <Prose text={s.body} />
+          </Reveal>
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── Entries stepping down past a photograph ──
+  if (s.layout === 'stepped') {
+    return (
+      <section id={s.id} className="py-20 md:py-28">
+        <Canvas className="items-start">
+          {images.map((src, i) => (
+            <Float key={src} src={src} def={floats[i] ?? floats[0]} />
+          ))}
+          <div className="col-span-12 md:col-span-6 md:col-start-6">
+            <Reveal>
+              {s.label && <Eyebrow>{s.label}</Eyebrow>}
+              <Display text={s.title} className="text-[1.9rem] md:text-[2.4rem] mb-12" />
+            </Reveal>
+            {(s.cards ?? []).map((card, i) => (
+              <Reveal key={card.title} delay={i * 50} className={i > 0 ? 'mt-10' : ''}>
+                {/* Stepped inward so the block reads as a descent, not a table. */}
+                <div style={{ marginLeft: `${i * 28}px`, borderTop: `1px solid ${RULE}` }} className="pt-5">
+                  <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-2" style={{ color: INK }}>
+                    {card.title}
+                  </p>
+                  <Prose text={card.body} className="text-[16px]" />
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── The figure carries the section; no photograph at all ──
+  if (s.layout === 'numeral') {
+    return (
+      <section id={s.id} className="py-28 md:py-44">
+        <Canvas className="items-end">
+          <Reveal className="col-span-12 md:col-span-5 md:col-start-2">
+            <p
+              className="font-display font-light leading-[0.85] tracking-[-0.03em] text-[6rem] md:text-[11rem]"
+              style={{ color: INK }}
+            >
+              {s.stat}
+            </p>
+          </Reveal>
+          <Reveal delay={80} className="col-span-12 md:col-span-4 md:col-start-8 mt-8 md:mt-0">
+            <Display text={s.title} className="text-[1.7rem] md:text-[2rem] mb-5" />
+            <Prose text={s.body} />
+          </Reveal>
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── The list, with one tall photograph pushed off-axis ──
+  if (s.layout === 'inventory') {
+    return (
+      <section id={s.id} className="py-20 md:py-28">
+        <Canvas className="items-start">
+          <Reveal className="col-span-12 md:col-span-3 md:col-start-1">
+            <Display text={s.title} className="text-[1.9rem] md:text-[2.4rem]" />
+            {s.linkLabel && s.linkHref && <MoreLink href={s.linkHref}>{s.linkLabel}</MoreLink>}
+          </Reveal>
+          <Reveal delay={60} className="col-span-12 md:col-span-5 md:col-start-5 mt-10 md:mt-2">
+            {/* Two loose columns rather than ten hairlined rows. */}
+            <ul className="columns-1 sm:columns-2 gap-x-10 font-serif text-[16px]" style={{ color: MUTED }}>
+              {(s.items ?? []).map((item) => (
+                <li key={item} className="mb-3 break-inside-avoid">{item}</li>
+              ))}
+            </ul>
+          </Reveal>
+          {images.map((src, i) => (
+            <Float key={src} src={src} def={floats[i] ?? floats[0]} delay={120} />
+          ))}
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── Two thoughts, type only ──
+  if (s.layout === 'twin') {
+    return (
+      <section id={s.id} className="py-20 md:py-32">
+        <Canvas>
+          <Reveal className="col-span-12 md:col-span-4 md:col-start-1 mb-12 md:mb-0">
+            {s.label && <Eyebrow>{s.label}</Eyebrow>}
+            <Display text={s.title} className="text-[1.9rem] md:text-[2.4rem]" />
+          </Reveal>
+          {(s.cards ?? []).map((card, i) => (
+            <Reveal
+              key={card.title}
+              delay={i * 60}
+              className={`col-span-12 md:col-span-3 ${i === 0 ? 'md:col-start-6' : 'md:col-start-10'} ${
+                i === 1 ? 'mt-10 md:mt-16' : 'md:mt-2'
+              }`}
+            >
+              <div className="pt-5" style={{ borderTop: `1px solid ${RULE}` }}>
+                <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-2" style={{ color: INK }}>
+                  {card.title}
+                </p>
+                <Prose text={card.body} className="text-[16px]" />
+              </div>
+            </Reveal>
+          ))}
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── One line, a lot of air ──
+  if (s.layout === 'statement') {
+    return (
+      <section id={s.id} className="py-32 md:py-48">
+        <Canvas>
+          <Reveal className="col-span-12 md:col-span-7 md:col-start-4">
+            <Display text={s.title} className="text-[2rem] md:text-[3rem] mb-7" />
+            <Prose text={s.body} className="text-[18px]" />
+          </Reveal>
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── The gallery, placed by hand rather than gridded ──
+  if (s.layout === 'scatter') {
+    return (
+      <section id={s.id} className="py-20 md:py-28">
+        <Canvas className="mb-14 md:mb-20">
+          <Reveal className="col-span-12 md:col-span-5 md:col-start-1">
+            {s.label && <Eyebrow>{s.label}</Eyebrow>}
+            <Display text={s.title} className="text-[1.9rem] md:text-[2.6rem] mb-5" />
+            <Prose text={s.body} />
+          </Reveal>
+        </Canvas>
+        <Canvas className="items-start gap-y-4">
+          {images.map((src, i) => (
+            <Float key={src} src={src} def={floats[i] ?? floats[0]} delay={(i % 3) * 60} />
+          ))}
+        </Canvas>
+      </section>
+    )
+  }
+
+  // ── Close ──
+  return (
+    <section id={s.id} className="pt-24 pb-32 md:pt-32 md:pb-48">
+      <Canvas>
+        <Reveal className="col-span-12 md:col-span-6 md:col-start-4 text-center">
+          <Display text={s.title} className="text-[2.2rem] md:text-[3rem] mb-6" />
+          <div className="flex justify-center">
+            <Prose text={s.body} className="text-center" />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-10 items-center justify-center">
             <MoreLink href="/products">Ver a loja</MoreLink>
             <MoreLink href="/contactos">Falar connosco</MoreLink>
           </div>
         </Reveal>
-      </section>
-    )
-  }
-
-  // ── Bleed: photograph hard against the words, no gutter between them ──
-  return (
-    <section id={s.id} className="grid md:grid-cols-12 items-stretch">
-      <div
-        className={`md:col-span-6 relative min-h-[70vw] md:min-h-[42vw] ${
-          s.flip ? 'md:order-2' : 'md:order-1'
-        }`}
-      >
-        {s.image && <Photo src={s.image} />}
-      </div>
-
-      <div
-        className={`md:col-span-6 flex items-center px-6 md:px-12 lg:px-20 py-20 md:py-28 ${
-          s.flip ? 'md:order-1' : 'md:order-2'
-        }`}
-      >
-        <div className="grid md:grid-cols-2 gap-x-10 gap-y-8 w-full">
-          <Reveal>
-            {s.label && <Eyebrow>{s.label}</Eyebrow>}
-            <Display text={s.title} className="text-[2rem] md:text-[2.6rem]" />
-            {s.linkLabel && s.linkHref && <MoreLink href={s.linkHref}>{s.linkLabel}</MoreLink>}
-          </Reveal>
-
-          <Reveal delay={60}>
-            {s.stat && (
-              <p
-                className="font-display font-light text-[3.5rem] md:text-[4.5rem] leading-none tracking-[-0.02em] mb-5"
-                style={{ color: INK }}
-              >
-                {s.stat}
-              </p>
-            )}
-
-            <Prose text={s.body} />
-
-            {s.cards && (
-              <div className="space-y-7">
-                {s.cards.map((card) => (
-                  <div key={card.title} className="pt-4" style={{ borderTop: `1px solid ${RULE}` }}>
-                    <p className="font-sans text-[10px] tracking-[0.28em] uppercase mb-2" style={{ color: INK }}>
-                      {card.title}
-                    </p>
-                    <Prose text={card.body} className="text-[16px]" />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {s.items && (
-              <ul className="space-y-2">
-                {s.items.map((item) => (
-                  <li
-                    key={item}
-                    className="font-serif text-[16px] pb-2"
-                    style={{ color: MUTED, borderBottom: `1px solid ${RULE}` }}
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Reveal>
-        </div>
-      </div>
+      </Canvas>
     </section>
   )
 }
@@ -548,8 +607,8 @@ export function AboutContent({
   /** Per-section overrides from the backoffice, keyed by section id. */
   copy?: Record<string, AboutSlideCopy>
 }) {
-  // Composition, lists and the stat stay in code — only wording and
-  // photographs are editable. Card overrides match by position.
+  // Composition, lists and the figure stay in code. Wording and photographs
+  // are editable; card overrides match by position.
   const sections: SectionDef[] = SECTIONS.map((s) => {
     const o = copy[s.id]
     if (!o) return s
