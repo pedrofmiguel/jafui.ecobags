@@ -48,7 +48,6 @@ interface SectionDef {
   cards?: CardDef[]
   items?: string[]
   stat?: string
-  image?: string
   images?: string[]
   /** How each photograph is placed. Index-matched to images. */
   floats?: FloatDef[]
@@ -80,7 +79,7 @@ export const SECTIONS: SectionDef[] = [
     label: 'Atelier Já Fui',
     title: 'Damos uma nova vida\naos *tecidos*',
     body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
-    image: stock('atelier', 1300, 1600),
+    images: [stock('atelier', 1300, 1600)],
   },
   {
     id: 'essencia',
@@ -98,7 +97,7 @@ export const SECTIONS: SectionDef[] = [
     layout: 'wide',
     title: 'Paixão pela *Transformação*',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-    image: stock('costura', 2200, 1100),
+    images: [stock('costura', 2200, 1100)],
   },
   {
     id: 'tecidos',
@@ -390,8 +389,8 @@ function Section({ s }: { s: SectionDef }) {
           </Reveal>
           <Reveal delay={80} className="col-span-12 md:col-span-6 md:col-start-7 order-1 md:order-2">
             <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#E6DCCD]">
-              {s.image && (
-                <Image src={s.image} alt="" fill priority className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" />
+              {images[0] && (
+                <Image src={images[0]} alt="" fill priority className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" />
               )}
             </div>
           </Reveal>
@@ -424,7 +423,7 @@ function Section({ s }: { s: SectionDef }) {
       <section id={s.id} className="py-16 md:py-24">
         <Reveal>
           <div className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden bg-[#E6DCCD]">
-            {s.image && <Image src={s.image} alt="" fill className="object-cover" sizes="100vw" />}
+            {images[0] && <Image src={images[0]} alt="" fill className="object-cover" sizes="100vw" />}
           </div>
         </Reveal>
         <Canvas className="mt-12 md:mt-16">
@@ -617,7 +616,6 @@ export function AboutContent({
       label: o.label?.trim() || s.label,
       title: o.title?.trim() || s.title,
       body: o.body?.trim() || s.body,
-      image: o.image?.trim() || s.image,
       images: o.images?.length ? o.images : s.images,
       cards: s.cards?.map((card, i) => ({
         ...card,

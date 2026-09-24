@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Plus, X, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, X, Upload, ChevronUp, ChevronDown } from 'lucide-react'
 import { SECTIONS } from '@/app/about/AboutContent'
 import {
   ABOUT_SLIDES,
@@ -61,6 +61,11 @@ function Section({
       <div className="ml-0 sm:ml-7 space-y-5">{children}</div>
     </section>
   )
+}
+
+function aboutPhotoPath(file: File): string {
+  const ext = file.name.split('.').pop()
+  return `about/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
 function Field({
@@ -153,6 +158,48 @@ export function ContentForm({
         },
       }
     })
+  }
+
+  const [uploadingId, setUploadingId] = useState<string | null>(null)
+
+  function setAboutImages(id: string, images: string[]) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      return {
+        ...prev,
+        [tab]: {
+          ...slice,
+          about: { ...slice.about, [id]: { ...slice.about?.[id], images } },
+        },
+      }
+    })
+  }
+
+  async function uploadAboutPhotos(
+    id: string,
+    current: string[],
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setUploadingId(id)
+    const supabase = createClient()
+    const urls: string[] = []
+    for (const file of Array.from(files)) {
+      const path = aboutPhotoPath(file)
+      const { error } = await supabase.storage.from('product-images').upload(path, file)
+      if (error) {
+        toast.error(`Erro no upload: ${error.message}`)
+      } else {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+        urls.push(data.publicUrl)
+      }
+    }
+    setAboutImages(id, [...current, ...urls])
+    setUploadingId(null)
+    // Lets the same file be chosen again after a removal.
+    e.target.value = ''
   }
 
   function setAboutCard(
@@ -458,6 +505,53 @@ export function ContentForm({
                         />
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {original.images && original.images.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[13px] font-semibold text-gray-700">
+                      Fotografias
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Esta secção mostra {original.images.length}{' '}
+                      {original.images.length === 1 ? 'fotografia' : 'fotografias'}. Enquanto
+                      não juntar as suas, aparecem imagens temporárias.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {(slideCopy.images ?? []).map((src, i) => (
+                        <div key={src} className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
+                          <img src={src} alt="" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            aria-label="Remover fotografia"
+                            onClick={() =>
+                              setAboutImages(
+                                slide.id,
+                                (slideCopy.images ?? []).filter((_, j) => j !== i)
+                              )
+                            }
+                            className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
+                          >
+                            <X size={10} />
+                          </button>
+                        </div>
+                      ))}
+                      <label className="w-20 h-20 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex flex-col items-center justify-center cursor-pointer hover:border-[#0D0D0D] transition-colors">
+                        <Upload size={14} className="text-gray-500" />
+                        <span className="text-[10px] text-gray-500 mt-0.5">
+                          {uploadingId === slide.id ? '...' : 'Juntar'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => uploadAboutPhotos(slide.id, slideCopy.images ?? [], e)}
+                        />
+                      </label>
+                    </div>
                   </div>
                 )}
               </div>
