@@ -330,8 +330,8 @@ function Section({ s }: { s: SectionDef }) {
     // The arrival, and the only full-bleed split on the page.
     case 'opener':
       return (
-        <section className="grid grid-cols-1 lg:grid-cols-[1fr_440px] xl:grid-cols-[1fr_520px] lg:min-h-[88dvh] mb-28 sm:mb-40">
-          <div className="relative min-h-[52dvh] lg:min-h-0 bg-[#EFEFEF]">
+        <section className="grid grid-cols-1 lg:grid-cols-[1fr_440px] xl:grid-cols-[1fr_520px] lg:min-h-[60dvh] mb-28 sm:mb-40">
+          <div className="relative min-h-[36dvh] lg:min-h-0 bg-[#EFEFEF]">
             {images[0] && (
               <Image
                 src={images[0]}
@@ -342,10 +342,6 @@ function Section({ s }: { s: SectionDef }) {
                 className="object-cover"
               />
             )}
-            <div
-              aria-hidden
-              className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 via-white/25 to-transparent pointer-events-none"
-            />
           </div>
 
           <div className="flex flex-col justify-end gap-6 px-6 sm:px-8 pt-16 pb-12 lg:pt-24">

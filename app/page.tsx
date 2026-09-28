@@ -90,14 +90,6 @@ export default async function HomePage() {
             className="object-cover"
           />
 
-          {/* The header is transparent and floats over this photograph, so
-              its links would otherwise sit in #595959 on whatever the top of
-              the image happens to be. This is light falloff, not a bar: it
-              guarantees the contrast without giving the header a surface. */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 via-white/25 to-transparent pointer-events-none"
-          />
 
           {/* Colourway, on the darker floor at the foot of the frame. */}
           <div className="absolute left-6 bottom-6 sm:left-8 sm:bottom-8 select-none">

@@ -53,9 +53,9 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <>
-      <section className="grid grid-cols-1 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_460px] lg:min-h-[58dvh]">
+      <section className="grid grid-cols-1 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_460px] lg:min-h-[44dvh]">
 
-        <div className="relative min-h-[38dvh] lg:min-h-0 bg-[#EFEFEF]">
+        <div className="relative min-h-[30dvh] lg:min-h-0 bg-[#EFEFEF]">
           {collection.image && (
             <Image
               src={collection.image}
@@ -67,12 +67,6 @@ export default async function CollectionPage({ params }: PageProps) {
             />
           )}
 
-          {/* Light falloff so the transparent header's links stay legible
-              over whatever the top of this photograph happens to be. */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 via-white/25 to-transparent pointer-events-none"
-          />
         </div>
 
         <div className="flex flex-col justify-between gap-8 px-6 sm:px-8 pt-10 pb-10 lg:pt-24">

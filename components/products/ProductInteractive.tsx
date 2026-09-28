@@ -138,12 +138,6 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             </div>
           )}
 
-          {/* Light falloff so the transparent header's links stay legible
-              over whatever the top of this photograph happens to be. */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 via-white/25 to-transparent pointer-events-none"
-          />
 
           {/* Variant gallery, over the photograph rather than beside it, so
               the type column stays a single uninterrupted reading order. */}
