@@ -40,6 +40,8 @@ const pt = {
     viewCart: 'Ver Cesto',
     checkout: 'Finalizar Compra',
     continueShopping: 'Continuar a Comprar',
+    processNote: 'Submetes o pedido sem pagamento imediato. Verificamos o stock no atelier e enviamos-te um email com os detalhes de pagamento.',
+    processLink: 'Como funciona',
     remove: 'Remover',
   },
   product: {
@@ -61,6 +63,7 @@ const pt = {
     collectionProducts: 'Produtos desta coleção',
   },
   wishlist: {
+    savedLabel: 'Itens guardados',
     title: 'Favoritos',
     empty: 'Ainda não guardaste nada.',
     explore: 'Explorar Loja',
@@ -234,6 +237,8 @@ const en: Dictionary = {
     viewCart: 'View Basket',
     checkout: 'Checkout',
     continueShopping: 'Continue Shopping',
+    processNote: 'You place the order with no immediate payment. We check stock at the atelier and email you the payment details.',
+    processLink: 'How it works',
     remove: 'Remove',
   },
   product: {
@@ -255,6 +260,7 @@ const en: Dictionary = {
     collectionProducts: 'Products in this collection',
   },
   wishlist: {
+    savedLabel: 'Saved items',
     title: 'Wishlist',
     empty: "You haven't saved anything yet.",
     explore: 'Explore Shop',

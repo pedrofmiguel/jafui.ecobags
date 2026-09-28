@@ -142,7 +142,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               over whatever the top of this photograph happens to be. */}
           <div
             aria-hidden
-            className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white/95 via-white/55 to-transparent pointer-events-none"
+            className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 via-white/25 to-transparent pointer-events-none"
           />
 
           {/* Variant gallery, over the photograph rather than beside it, so

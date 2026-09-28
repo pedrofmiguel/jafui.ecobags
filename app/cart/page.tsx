@@ -2,122 +2,138 @@
 
 import { useCartStore } from '@/lib/stores/cart'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
+/**
+ * The "como funciona" panel that used to sit here is one line and a link now.
+ * It restated the four steps that already have their own page, in Portuguese
+ * strings hardcoded past the dictionary, so an English visitor read the whole
+ * block in Portuguese. Both problems go away by pointing at the page that
+ * owns the explanation.
+ */
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice } = useCartStore()
   const { t } = useT()
 
   if (items.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.cart.emptyLabel}</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-6">{t.cart.title}</h1>
-        <p className="text-sm text-[#8C7D67] mb-8">{t.cart.emptyLong}</p>
-        <Link href="/products">
-          <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
+      <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+        <div className="rise max-w-[46ch]">
+          <p className="text-[11px] text-ink-faint mb-4">{t.cart.emptyLabel}</p>
+          <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-5">
+            {t.cart.title}
+          </h1>
+          <p className="text-[14px] text-ink-muted leading-[1.6] mb-10">{t.cart.emptyLong}</p>
+          <Link
+            href="/products"
+            className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+          >
             {t.cart.continueShopping}
-          </Button>
-        </Link>
+          </Link>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-16">
-      <div className="mb-10">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">{t.cart.summary}</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">{t.cart.title}</h1>
-      </div>
+    <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
 
-      <div className="space-y-6">
+      <header className="rise mb-14">
+        <p className="text-[11px] text-ink-faint mb-4">{t.cart.summary}</p>
+        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink">
+          {t.cart.title}
+        </h1>
+      </header>
+
+      <div className="rise" style={{ animationDelay: '100ms' }}>
         {items.map((item) => {
           const key = item.variant?.id ?? item.product_id
           return (
-            <div key={key}>
-              <div className="flex gap-5">
-                <Link href={`/products/${item.slug}`} className="relative w-24 h-28 bg-[#D5C5B0] flex-shrink-0 overflow-hidden">
-                  {item.image && (
-                    <Image src={item.image} alt={item.name} fill className="object-cover" />
-                  )}
-                </Link>
-                <div className="flex-1">
-                  <div className="flex justify-between">
-                    <div>
-                      <p className="text-xs tracking-widest uppercase font-medium text-ink">{item.name}</p>
-                      {item.variant && (
-                        <p className="text-xs text-[#8C7D67] mt-0.5">
-                          {item.variant.label}: {item.variant.value}
-                        </p>
-                      )}
-                    </div>
-                    <p className="text-sm text-ink">€{(item.price * item.quantity).toFixed(2)}</p>
-                  </div>
-                  <div className="flex items-center gap-3 mt-4">
-                    <button
-                      onClick={() => updateQuantity(item.product_id, item.quantity - 1, item.variant?.id)}
-                      className="w-7 h-7 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
-                    >
-                      <Minus size={12} />
-                    </button>
-                    <span className="text-sm w-6 text-center">{item.quantity}</span>
-                    <button
-                      onClick={() => updateQuantity(item.product_id, item.quantity + 1, item.variant?.id)}
-                      className="w-7 h-7 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
-                    >
-                      <Plus size={12} />
-                    </button>
-                    <button
-                      onClick={() => removeItem(item.product_id, item.variant?.id)}
-                      className="ml-auto text-[#8C7D67] hover:text-ink transition-colors"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+            <article key={key} className="flex gap-6 py-8 border-t border-border">
+              <Link
+                href={`/products/${item.slug}`}
+                className="relative w-24 h-28 sm:w-28 sm:h-32 bg-[#EFEFEF] flex-shrink-0 overflow-hidden"
+              >
+                {item.image && (
+                  <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
+                )}
+                <span
+                  aria-hidden
+                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+                />
+              </Link>
+
+              <div className="flex-1 min-w-0 flex flex-col">
+                <div className="flex items-baseline justify-between gap-4">
+                  <Link
+                    href={`/products/${item.slug}`}
+                    className="text-[15px] text-ink tracking-[-0.01em] hover:text-ink-muted transition-colors duration-150 truncate"
+                  >
+                    {item.name}
+                  </Link>
+                  <p className="text-[15px] text-ink tabular-nums flex-shrink-0">
+                    €{(item.price * item.quantity).toFixed(2)}
+                  </p>
+                </div>
+
+                {item.variant && (
+                  <p className="text-[13px] text-ink-muted mt-1">
+                    {item.variant.label}: {item.variant.value}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-3 mt-auto pt-5">
+                  <button
+                    onClick={() => updateQuantity(item.product_id, item.quantity - 1, item.variant?.id)}
+                    aria-label="-"
+                    className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
+                  >
+                    <Minus size={12} strokeWidth={1.5} />
+                  </button>
+                  <span className="text-[14px] w-6 text-center tabular-nums">{item.quantity}</span>
+                  <button
+                    onClick={() => updateQuantity(item.product_id, item.quantity + 1, item.variant?.id)}
+                    aria-label="+"
+                    className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
+                  >
+                    <Plus size={12} strokeWidth={1.5} />
+                  </button>
+                  <button
+                    onClick={() => removeItem(item.product_id, item.variant?.id)}
+                    aria-label={t.cart.remove}
+                    className="ml-auto text-ink-faint hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+                  >
+                    <Trash2 size={14} strokeWidth={1.5} />
+                  </button>
                 </div>
               </div>
-              <Separator className="mt-6 bg-[#A89880]/30" />
-            </div>
+            </article>
           )
         })}
       </div>
 
-      {/* How it works — compact */}
-      <div className="mt-10 bg-[#EDE5D8] p-5 space-y-3">
-        <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">Como funciona</p>
-        <ol className="space-y-1.5">
-          {[
-            'Submetes o pedido — sem pagamento imediato.',
-            'Verificamos o stock manualmente no atelier.',
-            'Enviamos-te um email com os detalhes de pagamento.',
-          ].map((text, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-xs text-[#8C7D67] leading-relaxed">
-              <span className="flex-shrink-0 w-4 h-4 bg-ink text-[#F7F3EE] text-[9px] flex items-center justify-center mt-px">
-                {i + 1}
-              </span>
-              {text}
-            </li>
-          ))}
-        </ol>
-        <Link href="/como-funciona" className="text-[10px] tracking-widest uppercase text-ink/60 hover:text-ink transition-colors">
-          Saber mais →
-        </Link>
-      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-10 pt-8 border-t border-ink">
+        <p className="text-[13px] text-ink-muted leading-[1.6] max-w-[46ch]">
+          {t.cart.processNote}{' '}
+          <Link href="/como-funciona" className="text-ink hover:text-ink-muted transition-colors duration-150 underline underline-offset-4">
+            {t.cart.processLink}
+          </Link>
+        </p>
 
-      <div className="mt-8 flex flex-col items-end gap-4">
-        <div className="flex justify-between w-full sm:w-72 text-sm font-medium text-ink">
-          <span className="tracking-wide">{t.cart.total}</span>
-          <span>€{totalPrice().toFixed(2)}</span>
-        </div>
-        <Link href="/checkout">
-          <Button className="bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12 px-10">
+        <div className="sm:justify-self-end w-full sm:w-64">
+          <div className="flex items-baseline justify-between text-[15px] text-ink">
+            <span>{t.cart.total}</span>
+            <span className="tabular-nums">€{totalPrice().toFixed(2)}</span>
+          </div>
+          <Link
+            href="/checkout"
+            className="mt-5 block text-center bg-ink text-paper text-[13px] py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
+          >
             {t.cart.checkout}
-          </Button>
-        </Link>
+          </Link>
+        </div>
       </div>
     </div>
   )

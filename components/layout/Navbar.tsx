@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
@@ -13,13 +13,14 @@ import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
 
 /**
- * No bar. The header is fixed, fully transparent and carries no surface of
- * its own, so on the front page it floats over the photograph and everywhere
- * else it sits on white.
+ * No links in the header at all.
  *
- * Everything in it is black rather than the reference's white mark: the top
- * of the hero photograph is a pale wall (luminance 0.86), where white type
- * would drop to roughly 1.3:1 against its background and disappear.
+ * Navigation used to sit as small grey type across the top, which on a page
+ * whose first element is a full-bleed photograph meant the labels landed on
+ * whatever the image happened to be. On a pale wall it read; on a bright
+ * outdoor shot it vanished. Moving the whole menu behind one control solves
+ * that structurally rather than managing it image by image: what remains
+ * over the photograph is the mark and three glyphs.
  */
 export function Navbar() {
   const { t } = useT()
@@ -30,13 +31,28 @@ export function Navbar() {
   const totalItems = useCartStore((s) => s.totalItems)
   const wishlistTotal = useWishlistStore((s) => s.totalItems)
 
-  // Close the mobile menu on navigation. Deriving from pathname during render
-  // avoids an effect that would setState on every route change.
+  // Close the menu on navigation. Deriving from pathname during render avoids
+  // an effect that would setState on every route change.
   const [menuPath, setMenuPath] = useState(pathname)
   if (menuPath !== pathname) {
     setMenuPath(pathname)
     if (menuOpen) setMenuOpen(false)
   }
+
+  // The overlay covers the page, so the page behind it must not scroll.
+  useEffect(() => {
+    if (!menuOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previous
+    }
+  }, [menuOpen])
 
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 
@@ -51,9 +67,12 @@ export function Navbar() {
     { href: '/contactos', label: t.nav.contact },
   ]
 
+  const badge =
+    'absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] bg-ink text-paper rounded-full text-[9px] leading-[15px] text-center tabular-nums'
+
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 pointer-events-none">
+      <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
         <div className="flex items-start justify-between p-6 sm:p-8">
 
           <Link href="/" aria-label="Já Fui" className="pointer-events-auto">
@@ -67,40 +86,14 @@ export function Navbar() {
             />
           </Link>
 
-          <div className="flex items-center gap-6 pointer-events-auto">
-            <nav className="hidden lg:flex items-center gap-6">
-              {links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`relative group text-[12px] leading-none transition-colors duration-150 ${
-                    pathname === l.href ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {l.label}
-                  <span
-                    aria-hidden
-                    className={`pointer-events-none absolute -bottom-1.5 left-0 h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-                      pathname === l.href ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                    }`}
-                  />
-                </Link>
-              ))}
-            </nav>
-
-            <LanguageSwitcher className="hidden sm:flex" />
-
+          <div className="flex items-center gap-5 pointer-events-auto">
             <Link
               href="/wishlist"
               aria-label={t.nav.wishlist}
               className="relative text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
             >
               <Heart size={17} strokeWidth={1.5} />
-              {wishCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] bg-ink text-paper rounded-full text-[9px] leading-[15px] text-center tabular-nums">
-                  {wishCount}
-                </span>
-              )}
+              {wishCount > 0 && <span className={badge}>{wishCount}</span>}
             </Link>
 
             <button
@@ -109,17 +102,13 @@ export function Navbar() {
               aria-label={t.nav.openCart}
             >
               <ShoppingBag size={17} strokeWidth={1.5} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] bg-ink text-paper rounded-full text-[9px] leading-[15px] text-center tabular-nums">
-                  {cartCount}
-                </span>
-              )}
+              {cartCount > 0 && <span className={badge}>{cartCount}</span>}
             </button>
 
             {/* Both glyphs stay mounted and cross-fade, so the control never
                 jumps between two icons mid-press. */}
             <button
-              className="lg:hidden relative w-[18px] h-[18px] text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+              className="relative w-[18px] h-[18px] text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={t.nav.openMenu}
               aria-expanded={menuOpen}
@@ -145,31 +134,42 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Full-height vertical menu. White, typographic, nothing else in it. */}
+      {/* ── Full page menu ──────────────────────────────────────
+          Sits under the header so the mark and the close control
+          stay put while the panel arrives beneath them. */}
       <div
+        id="site-menu"
         aria-hidden={!menuOpen}
-        className={`lg:hidden fixed inset-0 z-30 bg-ground transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+        className={`fixed inset-0 z-40 bg-ground transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
           menuOpen
             ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 -translate-y-1 pointer-events-none'
+            : 'opacity-0 -translate-y-3 pointer-events-none'
         }`}
       >
-        <nav className="h-full flex flex-col justify-center gap-1 px-8">
+        <nav className="h-full flex flex-col justify-center px-6 sm:px-12 lg:px-20">
           {links.map((l, i) => (
             <Link
               key={l.href}
               href={l.href}
               onClick={() => setMenuOpen(false)}
               tabIndex={menuOpen ? 0 : -1}
-              style={{ transitionDelay: menuOpen ? `${80 + i * 40}ms` : '0ms' }}
-              className={`py-2 text-[28px] leading-tight tracking-[-0.02em] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-                menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+              // Staggered so the list reads top to bottom on arrival rather
+              // than appearing as one block.
+              style={{ transitionDelay: menuOpen ? `${120 + i * 55}ms` : '0ms' }}
+              className={`group w-fit py-2 sm:py-3 text-[clamp(2rem,7vw,4.5rem)] leading-[1.08] tracking-[-0.03em] transition-[opacity,transform,color] duration-[400ms] ease-out motion-reduce:transition-none ${
+                menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               } ${pathname === l.href ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
             >
               {l.label}
             </Link>
           ))}
-          <div className="mt-10">
+
+          <div
+            style={{ transitionDelay: menuOpen ? `${120 + links.length * 55}ms` : '0ms' }}
+            className={`mt-12 transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none ${
+              menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+            }`}
+          >
             <LanguageSwitcher />
           </div>
         </nav>
