@@ -49,16 +49,27 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Sand palette */
-  --color-sand-50: #F7F3EE;
-  --color-sand-100: #EDE5D8;
-  --color-sand-200: #D5C5B0;
-  --color-sand-300: #C4B49C;
-  --color-sand-400: #A89880;
-  --color-sand-500: #8C7D67;
-  --color-ink: #0D0D0D;
-  --color-cream: #F0E8D8;
-  --color-sand: #D4C4A8;
+  /* ── Brand palette, 2026 rebrand ──────────────────────────────
+     Sampled pixel-for-pixel from the designer's frames rather than
+     estimated by eye, and cross-checked across both frames.
+
+     The system carries no decorative colour of its own. Everything
+     here is neutral: the only saturation on a page comes from the
+     product photography and from a variant's own colourway swatch,
+     which is per-product data and therefore lives in the database,
+     not in this file.
+
+     Reference frames: public/brand/ref-showcase-*.png */
+
+  /* Surfaces */
+  --color-ground: #F5F5F5;    /* the page itself */
+  --color-paper: #FFFFFF;     /* cards lifted off it */
+
+  /* Ink, in descending weight */
+  --color-ink: #000000;       /* PT copy, headings, product names */
+  --color-ink-muted: #595959; /* EN translations, secondary copy */
+  --color-ink-faint: #B8B8B8; /* date stamps, market attribution */
+  --color-rule: #7F7F7F;      /* hairlines */
 }
 
 @keyframes marquee {
@@ -92,26 +103,32 @@
 }
 
 :root {
-  /* Sand-300 as main background, ink as foreground */
-  --background: oklch(0.765 0.032 65);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(0.91 0.018 65);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(0.91 0.018 65);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.145 0 0);
-  --primary-foreground: oklch(0.965 0.008 65);
-  --secondary: oklch(0.822 0.028 65);
-  --secondary-foreground: oklch(0.145 0 0);
-  --muted: oklch(0.822 0.028 65);
-  --muted-foreground: oklch(0.45 0.02 65);
-  --accent: oklch(0.653 0.03 65);
-  --accent-foreground: oklch(0.965 0.008 65);
+  /* The shadcn/base-ui semantic layer, pointed at the new palette.
+     Neutral throughout: no hue anywhere, so a stray `bg-muted` can
+     never reintroduce the old sand cast. */
+  --background: #F5F5F5;
+  --foreground: #000000;
+  --card: #FFFFFF;
+  --card-foreground: #000000;
+  --popover: #FFFFFF;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EBEBEB;
+  --secondary-foreground: #000000;
+  --muted: #F0F0F0;
+  --muted-foreground: #595959;
+  --accent: #EBEBEB;
+  --accent-foreground: #000000;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.653 0.03 65 / 50%);
-  --input: oklch(0.822 0.028 65);
-  --ring: oklch(0.45 0.025 65);
-  --radius: 0.5rem;
+  /* Lighter than --color-rule: component borders sit under the
+     editorial hairlines, they do not compete with them. */
+  --border: #E0E0E0;
+  --input: #E0E0E0;
+  --ring: #000000;
+  /* Square by default. The brand draws with rules and dashes, not
+     rounded corners; radius survives only where a control needs it. */
+  --radius: 0rem;
   --sidebar: oklch(0.822 0.028 65);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.145 0 0);
