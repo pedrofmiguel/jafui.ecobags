@@ -22,7 +22,7 @@ export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) 
   if (products.length === 0 && collections.length === 0) {
     return (
       <div className="py-20 text-center">
-        <p className="text-[#8C7D67] text-sm tracking-wide">{t.shop.noResults}</p>
+        <p className="text-ink-muted text-[13px]">{t.shop.noResults}</p>
       </div>
     )
   }
@@ -45,7 +45,7 @@ export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) 
       <div className="mt-12 text-center">
         <Link
           href="/products"
-          className="inline-block border-2 border-[#5C4030] text-ink text-[11px] font-semibold tracking-widest uppercase px-8 py-3.5 hover:bg-ink hover:text-[#F7F3EE] hover:border-ink transition-colors"
+          className="inline-block border border-ink text-ink text-[12px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
         >
           {t.shop.allProducts}
         </Link>

@@ -20,6 +20,7 @@ export function CookieBanner() {
   const { t } = useT()
   const mounted = useIsMounted()
   const [answered, setAnswered] = useState(false)
+  const [leaving, setLeaving] = useState(false)
 
   function respond(value: 'accepted' | 'declined') {
     try {
@@ -27,7 +28,10 @@ export function CookieBanner() {
     } catch {
       // Nothing to persist to — hiding it for this session is enough.
     }
-    setAnswered(true)
+    // Play the exit before unmounting. The timeout matches the transition
+    // below; if it were shorter the banner would vanish mid-animation.
+    setLeaving(true)
+    setTimeout(() => setAnswered(true), 200)
   }
 
   // Only checked after hydration; on the server there's no localStorage and
@@ -38,22 +42,24 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-label={t.cookies.label}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-[#0D0D0D] border-t border-white/10"
+      className={`fixed bottom-0 left-0 right-0 z-50 bg-paper border-t border-border transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+        leaving ? 'opacity-0 translate-y-2' : 'rise opacity-100 translate-y-0'
+      }`}
     >
-      <div className="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
-        <p className="text-[12px] text-[#D4C4A8]/70 leading-relaxed max-w-2xl">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+        <p className="text-[12px] text-ink-muted leading-[1.55] max-w-2xl">
           {t.cookies.text}
         </p>
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => respond('declined')}
-            className="text-[10px] tracking-widest uppercase text-[#D4C4A8]/40 hover:text-[#D4C4A8] transition-colors px-3 py-2"
+            className="text-[12px] text-ink-muted hover:text-ink px-4 py-2.5 transition-[color,scale] duration-150 active:scale-[0.96]"
           >
             {t.cookies.decline}
           </button>
           <button
             onClick={() => respond('accepted')}
-            className="text-[10px] tracking-widest uppercase bg-[#F0E8D8] text-[#0D0D0D] font-black px-5 py-2 hover:bg-white transition-colors"
+            className="text-[12px] bg-ink text-paper px-6 py-2.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
           >
             {t.cookies.accept}
           </button>

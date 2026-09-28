@@ -90,6 +90,9 @@ const pt = {
     eyebrow: 'Porto · Artesanal · Upcycling',
     tagline: 'Malas feitas de tecidos com história.',
     taglineSecond: 'Cada peça é única e irrepetível.',
+    /* The hero caption. Read as a bilingual pair rather than through the
+       switcher, so both dictionaries are rendered together there. */
+    newArrival: 'Novo Lançamento',
   },
   checkout: {
     eyebrow: 'Quase lá',
@@ -281,6 +284,7 @@ const en: Dictionary = {
     eyebrow: 'Porto · Handmade · Upcycled',
     tagline: 'Bags made from fabrics with a history.',
     taglineSecond: 'Every piece is unique and unrepeatable.',
+    newArrival: 'New Arrival',
   },
   checkout: {
     eyebrow: 'Almost there',

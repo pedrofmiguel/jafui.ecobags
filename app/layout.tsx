@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono, Cormorant_Garamond, EB_Garamond } from 'next/font/google'
+import localFont from 'next/font/local'
+import { Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { ConditionalShell } from '@/components/layout/ConditionalShell'
 import { PauseWatcher } from '@/components/layout/PauseWatcher'
@@ -8,30 +9,35 @@ import { CookieBanner } from '@/components/ui/CookieBanner'
 import { I18nProvider } from '@/components/i18n/I18nProvider'
 import { getLocale, getT } from '@/lib/i18n/server'
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+/**
+ * Satoshi, the face the designer specified.
+ *
+ * Self-hosted rather than loaded from Fontshare's CDN: it is not on Google
+ * Fonts, and a third-party stylesheet in the document head is a render-
+ * blocking request to a host we do not control. next/font/local inlines the
+ * @font-face and preloads the file from our own origin, so there is no
+ * layout shift and no external dependency in the critical path.
+ *
+ * One variable file covers 300 to 900, which is smaller than the three
+ * static weights this design would otherwise need. Italic is deliberately
+ * not loaded: nothing in the frames uses it, and it would cost another 43 KB.
+ *
+ * Licence: Fontshare ITF Free Font Licence, commercial use permitted.
+ * See app/fonts/SATOSHI-LICENSE.txt.
+ *
+ * The two Garamonds that used to set the About page are gone. A serif would
+ * read as a different brand beside these frames.
+ */
+const satoshi = localFont({
+  src: './fonts/Satoshi-Variable.woff2',
+  variable: '--font-satoshi',
+  weight: '300 900',
+  display: 'swap',
 })
 
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
-})
-
-// Display serif for headings. Italics are loaded because the two-tone
-// heading treatment ("A Nossa *Essência*") depends on them.
-const cormorant = Cormorant_Garamond({
-  variable: '--font-cormorant',
-  subsets: ['latin'],
-  weight: ['300', '400', '500'],
-  style: ['normal', 'italic'],
-})
-
-// Text serif. Cormorant is too delicate at body sizes.
-const ebGaramond = EB_Garamond({
-  variable: '--font-eb-garamond',
-  subsets: ['latin'],
-  style: ['normal', 'italic'],
 })
 
 export const metadata: Metadata = {
@@ -57,8 +63,8 @@ export default async function RootLayout({
   const [locale, dictionary] = await Promise.all([getLocale(), getT()])
 
   return (
-    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${ebGaramond.variable} antialiased`}>
-      <body className="min-h-screen flex flex-col bg-[#0D0D0D] text-[#F0E8D8]">
+    <html lang={locale} className={`${satoshi.variable} ${geistMono.variable} antialiased`}>
+      <body className="min-h-screen flex flex-col bg-ground text-ink">
         <I18nProvider locale={locale} dictionary={dictionary}>
           <ConditionalShell>{children}</ConditionalShell>
           <Toaster />
