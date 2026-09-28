@@ -2,12 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import Link from 'next/link'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Heart, ShoppingBag, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Heart, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { galleryFor, variantImages as variantGallery } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
@@ -16,6 +15,15 @@ interface ProductInteractiveProps {
   product: Product
 }
 
+/**
+ * The same split as the front page: photograph on one side, a narrow column
+ * of type on the other, butted together with no container between them.
+ *
+ * Variants are set as plain type with a rule under the chosen one, the same
+ * device the catalogue filters and the header use. The bordered buttons this
+ * replaced were the heaviest objects in the column and competed with the one
+ * control that matters here, which is the add to basket.
+ */
 export function ProductInteractive({ product }: ProductInteractiveProps) {
   const { t } = useT()
   const firstVariant = product.variants?.[0] ?? null
@@ -110,45 +118,53 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
   const finalPrice = product.price + (selectedVariant?.price_modifier ?? 0)
 
   return (
-    <div className="space-y-16">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
+    <>
+      <section className="grid grid-cols-1 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_480px] lg:min-h-[100dvh]">
 
-        {/* ── Left: main image + variation thumbnails ── */}
-        <div className="space-y-3">
-          <div className="relative aspect-[4/5] bg-[#D5C5B0] overflow-hidden">
-            {activeImage ? (
-              <Image
-                src={activeImage}
-                alt={product.name}
-                fill
-                className="object-cover transition-opacity duration-300"
-                priority
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <span className="text-[#A89880] text-xs tracking-widest uppercase">{t.product.noImage}</span>
-              </div>
-            )}
-          </div>
+        {/* ── Photograph ── */}
+        <div className="relative min-h-[58dvh] lg:min-h-0 bg-[#EFEFEF]">
+          {activeImage ? (
+            <Image
+              src={activeImage}
+              alt={product.name}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 65vw"
+              className="object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <span className="text-[12px] text-ink-faint">{t.product.noImage}</span>
+            </div>
+          )}
 
-          {/* Variation image thumbnails */}
+          {/* Light falloff so the transparent header's links stay legible
+              over whatever the top of this photograph happens to be. */}
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white/95 via-white/55 to-transparent pointer-events-none"
+          />
+
+          {/* Variant gallery, over the photograph rather than beside it, so
+              the type column stays a single uninterrupted reading order. */}
           {variantStrip.length > 1 && (
-            <div className="grid grid-cols-5 gap-2">
+            <div className="absolute left-6 bottom-6 sm:left-8 sm:bottom-8 flex gap-2">
               {variantStrip.map((img, i) => (
                 <button
                   key={img}
                   onClick={() => setActiveImage(img)}
-                  className={`relative aspect-square bg-[#D5C5B0] overflow-hidden transition-[opacity,box-shadow] duration-200 ${
-                    activeImage === img
-                      ? 'ring-2 ring-ink ring-offset-1 ring-offset-[#C4B49C]'
-                      : 'opacity-60 hover:opacity-100'
+                  aria-label={`${product.name} ${i + 1}`}
+                  aria-pressed={activeImage === img}
+                  className={`relative w-12 h-12 sm:w-14 sm:h-14 overflow-hidden bg-white/10 backdrop-blur-[2px] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
+                    activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-90'
                   }`}
                 >
-                  <Image
-                    src={img}
-                    alt={`${product.name} ${i + 1}`}
-                    fill
-                    className="object-cover"
+                  <Image src={img} alt="" fill sizes="56px" className="object-cover" />
+                  <span
+                    aria-hidden
+                    className={`absolute inset-0 outline -outline-offset-1 transition-[outline-color] duration-150 ${
+                      activeImage === img ? 'outline-2 outline-white' : 'outline-1 outline-white/40'
+                    }`}
                   />
                 </button>
               ))}
@@ -156,50 +172,42 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           )}
         </div>
 
-        {/* ── Right: product info ── */}
-        <div className="space-y-6">
-          {/* FEATURE ON HOLD: surpresa badge
-          {product.is_surprise && (
-            <span className="inline-block bg-ink text-[#F7F3EE] text-[9px] tracking-widest uppercase px-2 py-0.5">
-              Surpresa
-            </span>
-          )}
-          */}
+        {/* ── Type column ── */}
+        <div className="flex flex-col gap-10 px-6 sm:px-8 pt-10 pb-12 lg:pt-24">
+
+          <Link
+            href={product.collection ? `/collections/${product.collection.slug}` : '/products'}
+            className="inline-flex items-center gap-1 self-start text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+          >
+            <ChevronLeft size={14} strokeWidth={1.5} aria-hidden />
+            {product.collection ? product.collection.name : t.product.backToShop}
+          </Link>
 
           <div>
-            <h1 className="text-2xl md:text-3xl font-light tracking-[0.1em] uppercase text-ink">
+            <h1 className="text-[26px] sm:text-[32px] leading-[1.05] tracking-[-0.02em] text-ink text-balance">
               {product.name}
             </h1>
-            <p className="text-xl text-ink mt-2">€{finalPrice.toFixed(2)}</p>
+            <p className="mt-2.5 text-[15px] text-ink tabular-nums">€{finalPrice.toFixed(2)}</p>
           </div>
 
           {product.tags && product.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {product.tags.map((tag) => (
-                <Badge
-                  key={tag.id}
-                  variant="outline"
-                  className="text-[9px] tracking-widest uppercase border-[#A89880] text-[#8C7D67] rounded-none"
-                >
-                  {tag.name}
-                </Badge>
-              ))}
-            </div>
+            <p className="text-[11px] text-ink-faint">
+              {product.tags.map((tag) => tag.name).join(', ')}
+            </p>
           )}
 
           {product.description && (
-            <p className="text-sm text-[#8C7D67] leading-relaxed">{product.description}</p>
+            <p className="text-[14px] text-ink-muted leading-[1.6] max-w-[44ch] whitespace-pre-line">
+              {product.description}
+            </p>
           )}
 
-          {/* Variant selectors */}
           {Object.keys(byType).length > 0 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {Object.entries(byType).map(([type, items]) => (
                 <div key={type}>
-                  <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-2">
-                    {items[0]?.label || ''}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
+                  <p className="text-[11px] text-ink-faint mb-3">{items[0]?.label || type}</p>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2.5">
                     {items.map((v) => {
                       const isSelected = selectedVariant?.id === v.id
                       const outOfStock = v.stock === 0
@@ -209,27 +217,28 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                           onClick={() => !outOfStock && handleVariantChange(v)}
                           disabled={outOfStock}
                           aria-pressed={isSelected}
-                          // border-2 on every state so selecting one does not
-                          // shift the row by a pixel.
-                          className={`relative px-4 py-2.5 text-sm font-medium border-2 transition-colors ${
-                            isSelected
-                              ? 'bg-ink text-[#F7F3EE] border-ink'
-                              : outOfStock
-                              ? 'cursor-not-allowed border-[#C4B49C] text-[#8C7D67] line-through'
-                              : 'border-[#8C7D67] text-ink hover:border-ink hover:bg-[#E4D8C4]'
+                          className={`group relative text-[14px] leading-none pb-1 transition-[color,scale] duration-150 active:scale-[0.96] ${
+                            outOfStock
+                              ? 'text-ink-faint line-through cursor-not-allowed'
+                              : isSelected
+                              ? 'text-ink'
+                              : 'text-ink-muted hover:text-ink'
                           }`}
                         >
                           {v.value}
                           {v.price_modifier !== 0 && (
-                            // Flips with selection. A single fixed colour was
-                            // unreadable on one state or the other.
-                            <span
-                              className={`ml-1.5 ${
-                                isSelected ? 'text-[#D4C4A8]' : 'text-[#5C4030]'
-                              }`}
-                            >
-                              {v.price_modifier < 0 ? '-' : ''}€{Math.abs(v.price_modifier).toFixed(2)}
+                            <span className="ml-1.5 tabular-nums">
+                              {v.price_modifier < 0 ? '-' : ''}€
+                              {Math.abs(v.price_modifier).toFixed(2)}
                             </span>
+                          )}
+                          {!outOfStock && (
+                            <span
+                              aria-hidden
+                              className={`pointer-events-none absolute left-0 -bottom-px h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                                isSelected ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                              }`}
+                            />
                           )}
                         </button>
                       )
@@ -240,118 +249,120 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             </div>
           )}
 
-          {/* Actions */}
-          <div className="flex gap-3">
-            <Button
+          <div className="flex items-stretch gap-3 pt-2">
+            <button
               onClick={handleAddToCart}
-              className="flex-1 bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12"
+              className="flex-1 bg-ink text-paper text-[13px] py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
             >
-              <ShoppingBag size={14} className="mr-2" />
               {t.product.addToCart}
-            </Button>
+            </button>
             <button
               onClick={toggleWishlist}
               aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
-              className="w-12 h-12 flex items-center justify-center border border-[#A89880] hover:border-ink transition-colors"
+              aria-pressed={wished}
+              className="w-12 flex items-center justify-center border border-border hover:border-ink transition-[border-color,scale] duration-150 active:scale-[0.96]"
             >
-              <Heart size={16} className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'} />
+              <Heart
+                size={16}
+                strokeWidth={1.5}
+                className={wished ? 'fill-ink stroke-ink' : 'stroke-ink-muted'}
+              />
             </button>
           </div>
 
-          <p className="text-[10px] text-[#A89880] tracking-wide leading-relaxed whitespace-pre-line">
+          <p className="text-[11px] text-ink-faint leading-[1.6] whitespace-pre-line mt-auto">
             {t.product.craftNote}
           </p>
         </div>
-      </div>
+      </section>
 
-      {/* ── More product images ── */}
-      {product.images.length > 0 && (
-        <div>
-          <p className="text-[10px] tracking-widest uppercase text-[#8C7D67] mb-4">
-            {t.product.morePhotos}
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {/* ── Further photographs ── */}
+      {product.images.length > 1 && (
+        <section className="max-w-[1400px] mx-auto px-6 sm:px-8 py-20 sm:py-24">
+          <p className="text-[11px] text-ink-faint mb-5">{t.product.morePhotos}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-5">
             {product.images.map((img, i) => (
               <button
                 key={img}
                 onClick={() => setLightboxIndex(i)}
-                className="relative aspect-[4/5] bg-[#D5C5B0] overflow-hidden group"
+                className="group relative aspect-[4/5] overflow-hidden bg-[#EFEFEF] transition-[scale] duration-150 active:scale-[0.99]"
               >
                 <Image
                   src={img}
-                  alt={`${product.name} photo ${i + 1}`}
+                  alt={`${product.name} ${i + 1}`}
                   fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  sizes="(max-width: 768px) 50vw, 25vw"
+                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
                 />
-                <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/10 transition-colors duration-300" />
+                <span
+                  aria-hidden
+                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+                />
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* ── Lightbox ── */}
       {lightboxIndex !== null && (
         <div
-          className="fixed inset-0 z-50 bg-ink/95 flex items-center justify-center"
+          className="fixed inset-0 z-50 bg-paper flex items-center justify-center rise"
           onClick={() => setLightboxIndex(null)}
+          role="dialog"
+          aria-modal="true"
         >
-          {/* Close */}
           <button
             onClick={() => setLightboxIndex(null)}
-            className="absolute top-5 right-5 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors"
+            className="absolute top-6 right-6 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
             aria-label="Fechar"
           >
-            <X size={22} />
+            <X size={20} strokeWidth={1.5} />
           </button>
 
-          {/* Counter */}
-          <span className="absolute top-5 left-1/2 -translate-x-1/2 text-[#F7F3EE]/40 text-[10px] tracking-widest uppercase">
-            {lightboxIndex + 1} / {product.images.length}
+          <span className="absolute top-6 left-1/2 -translate-x-1/2 text-[11px] text-ink-faint tabular-nums">
+            {String(lightboxIndex + 1).padStart(2, '0')} / {String(product.images.length).padStart(2, '0')}
           </span>
 
-          {/* Image */}
           <div
-            className="relative w-full max-w-3xl h-[80vh] mx-4 sm:mx-20"
+            className="relative w-full max-w-4xl h-[78vh] mx-6 sm:mx-20"
             onClick={(e) => e.stopPropagation()}
           >
             <Image
               src={product.images[lightboxIndex]}
               alt={`${product.name} ${lightboxIndex + 1}`}
               fill
+              sizes="100vw"
               className="object-contain"
             />
           </div>
 
-          {/* Prev */}
           {product.images.length > 1 && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
-              }}
-              className="absolute left-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
-              aria-label="Imagem anterior"
-            >
-              <ChevronLeft size={32} />
-            </button>
-          )}
-
-          {/* Next */}
-          {product.images.length > 1 && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
-              }}
-              className="absolute right-4 text-[#F7F3EE]/60 hover:text-[#F7F3EE] transition-colors p-3"
-              aria-label="Próxima imagem"
-            >
-              <ChevronRight size={32} />
-            </button>
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
+                }}
+                className="absolute left-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+                aria-label="Imagem anterior"
+              >
+                <ChevronLeft size={26} strokeWidth={1.5} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
+                }}
+                className="absolute right-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+                aria-label="Próxima imagem"
+              >
+                <ChevronRight size={26} strokeWidth={1.5} />
+              </button>
+            </>
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }
