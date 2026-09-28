@@ -8,6 +8,15 @@ export const revalidate = 60
 
 export const metadata: Metadata = { title: 'Como Funciona — Já Fui Ecobags' }
 
+/**
+ * The steps borrow the frames' numeral treatment: the figure set large and
+ * light in its own column, with a period after it, carrying the sequence so
+ * no "Passo 1" label has to.
+ *
+ * Copy follows the visitor's chosen language rather than pairing PT with EN.
+ * The bilingual stacking is a brand device for the showcase frames; on a page
+ * someone is reading to understand a process it would only double the length.
+ */
 export default async function ComoFuncionaPage() {
   const [supabase, locale] = await Promise.all([createClient(), getLocale()])
   const { data } = await supabase
@@ -25,57 +34,49 @@ export default async function ComoFuncionaPage() {
   )
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-20">
+    <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
 
-      {/* Header */}
-      <div className="mb-16">
-        <p className="text-[10px] tracking-[0.45em] uppercase text-[#D4C4A8]/50 mb-3">
-          {s.eyebrow}
-        </p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-[#F0E8D8] mb-6">
+      <header className="rise max-w-[52ch] mb-20 sm:mb-28">
+        <p className="text-[11px] text-ink-faint mb-4">{s.eyebrow}</p>
+        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-6">
           {s.title}
         </h1>
-        <p className="text-sm text-[#D4C4A8]/70 leading-relaxed whitespace-pre-line">{s.intro}</p>
-      </div>
+        <p className="text-[14px] text-ink-muted leading-[1.6] whitespace-pre-line">{s.intro}</p>
+      </header>
 
-      {/* Steps — numbering and the connector line follow the list length */}
-      <div className="space-y-0 mb-14">
+      <div className="rise" style={{ animationDelay: '100ms' }}>
         {s.steps.map((step, i) => (
-          <div key={`${i}-${step.title}`} className="flex gap-6">
-            <div className="flex flex-col items-center">
-              <div className="w-8 h-8 flex items-center justify-center border border-[#D4C4A8]/30 text-[#D4C4A8]/60 text-[10px] tracking-widest flex-shrink-0">
-                {String(i + 1).padStart(2, '0')}
-              </div>
-              {i < s.steps.length - 1 && (
-                <div className="w-px flex-1 bg-[#D4C4A8]/15 my-2" />
-              )}
-            </div>
-            <div className="pb-10">
-              <p className="text-xs tracking-widest uppercase font-medium text-[#F0E8D8] mb-1.5">
-                {step.title}
-              </p>
-              <p className="text-sm text-[#D4C4A8]/70 leading-relaxed whitespace-pre-line">
+          <article
+            key={`${i}-${step.title}`}
+            className="grid grid-cols-12 gap-x-6 gap-y-3 py-8 sm:py-10 border-t border-border"
+          >
+            <p className="col-span-12 sm:col-span-2 text-[22px] sm:text-[26px] leading-none text-ink-faint tabular-nums">
+              {String(i + 1).padStart(2, '0')}.
+            </p>
+            <div className="col-span-12 sm:col-span-9 sm:col-start-4">
+              <h2 className="text-[15px] text-ink mb-2 tracking-[-0.01em]">{step.title}</h2>
+              <p className="text-[14px] text-ink-muted leading-[1.6] whitespace-pre-line max-w-[58ch]">
                 {step.body}
               </p>
             </div>
-          </div>
+          </article>
         ))}
       </div>
 
-      {/* Closing note */}
-      <div className="border border-[#D4C4A8]/20 p-6 mb-10">
-        <p className="text-sm text-[#D4C4A8]/70 leading-relaxed whitespace-pre-line">
-          <span className="text-[#F0E8D8] tracking-widest uppercase text-xs font-medium block mb-2">
-            {s.closingTitle}
-          </span>
+      {/* Grouped by a rule and space rather than boxed. A bordered panel was
+          the only framed object on the page and read as a warning notice. */}
+      <section className="rise grid grid-cols-12 gap-x-6 gap-y-3 pt-10 mt-4 border-t border-ink">
+        <h2 className="col-span-12 sm:col-span-3 text-[15px] text-ink tracking-[-0.01em]">
+          {s.closingTitle}
+        </h2>
+        <p className="col-span-12 sm:col-span-8 sm:col-start-4 text-[14px] text-ink-muted leading-[1.6] whitespace-pre-line max-w-[58ch]">
           {s.closing}
         </p>
-      </div>
+      </section>
 
-      {/* CTA */}
       <Link
         href="/products"
-        className="inline-block border border-[#D4C4A8]/40 text-[#D4C4A8]/70 hover:text-[#F0E8D8] hover:border-[#D4C4A8]/70 text-[11px] tracking-widest uppercase px-8 py-3 transition-colors"
+        className="inline-block mt-16 border border-ink text-ink text-[13px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
       >
         {s.cta}
       </Link>
