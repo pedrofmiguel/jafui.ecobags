@@ -3,8 +3,7 @@
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useCartStore } from '@/lib/stores/cart'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Button } from '@/components/ui/button'
-import { Heart, ShoppingBag, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -29,15 +28,18 @@ export default function WishlistPage() {
 
   if (items.length === 0) {
     return (
-      <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
-        <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-          <Heart size={32} className="mx-auto text-[#A89880] mb-4" />
-          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">{t.wishlist.title}</h1>
-          <p className="text-sm text-[#8C7D67] mb-8">{t.wishlist.empty}</p>
-          <Link href="/products">
-            <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              {t.wishlist.explore}
-            </Button>
+      <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+        <div className="rise max-w-[46ch]">
+          <p className="text-[11px] text-ink-faint mb-4">{t.wishlist.savedLabel}</p>
+          <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-5">
+            {t.wishlist.title}
+          </h1>
+          <p className="text-[14px] text-ink-muted leading-[1.6] mb-10">{t.wishlist.empty}</p>
+          <Link
+            href="/products"
+            className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+          >
+            {t.wishlist.explore}
           </Link>
         </div>
       </div>
@@ -45,59 +47,74 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="bg-[#F0E8D8] min-h-screen">
-    <div className="max-w-5xl mx-auto px-4 py-16">
-      <div className="mb-10">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">Itens guardados</p>
-        <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D]">Favoritos</h1>
-      </div>
+    <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-32 pb-28">
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+      <header className="rise flex items-baseline justify-between gap-6 mb-12">
+        <div>
+          <p className="text-[11px] text-ink-faint mb-4">{t.wishlist.savedLabel}</p>
+          <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink">
+            {t.wishlist.title}
+          </h1>
+        </div>
+        <p className="text-[11px] text-ink-faint tabular-nums flex-shrink-0">
+          {String(items.length).padStart(2, '0')}
+        </p>
+      </header>
+
+      <div
+        className="rise grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10"
+        style={{ animationDelay: '100ms' }}
+      >
         {items.map((item) => (
-          <div key={item.product_id} className="group relative">
-            <Link href={`/products/${item.slug}`}>
-              <div className="relative aspect-[3/4] bg-[#D5C5B0] overflow-hidden">
+          <div key={item.product_id} className="group bg-paper">
+            <div className="relative aspect-[4/5] overflow-hidden bg-[#EFEFEF]">
+              <Link href={`/products/${item.slug}`} className="block w-full h-full">
                 {item.image ? (
                   <Image
                     src={item.image}
                     alt={item.name}
                     fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-[#A89880] text-xs">Sem imagem</span>
+                    <span className="text-ink-faint text-[10px]">Sem imagem</span>
                   </div>
                 )}
-              </div>
-            </Link>
+              </Link>
 
-            <button
-              onClick={() => removeItem(item.product_id)}
-              className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-[#C4B49C]/80 backdrop-blur-sm text-ink hover:bg-[#C4B49C] transition-colors"
-            >
-              <X size={12} />
-            </button>
+              <span
+                aria-hidden
+                className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+              />
 
-            <div className="mt-3 space-y-2">
-              <div>
-                <p className="text-xs tracking-widest uppercase font-medium text-ink truncate">
-                  {item.name}
+              <button
+                onClick={() => removeItem(item.product_id)}
+                aria-label={t.cart.remove}
+                className="absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] text-ink-muted hover:text-ink hover:bg-paper transition-[background-color,color,scale] duration-150 active:scale-[0.96]"
+              >
+                <X size={12} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[12px] text-ink tracking-[0.02em] truncate">{item.name}</p>
+                <p className="text-[12px] text-ink-muted tabular-nums flex-shrink-0">
+                  €{item.price.toFixed(2)}
                 </p>
-                <p className="text-sm text-[#8C7D67]">€{item.price.toFixed(2)}</p>
               </div>
               <button
                 onClick={() => moveToCart(item)}
-                className="w-full flex items-center justify-center gap-1.5 border border-[#A89880] hover:border-ink text-ink text-[10px] tracking-widest uppercase py-2 transition-colors"
+                className="mt-3 w-full border border-border hover:border-ink text-ink-muted hover:text-ink text-[12px] py-2 transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
               >
-                <ShoppingBag size={12} />
                 {t.wishlist.addToCart}
               </button>
             </div>
           </div>
         ))}
       </div>
-    </div>
     </div>
   )
 }

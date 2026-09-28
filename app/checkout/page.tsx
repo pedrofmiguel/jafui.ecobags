@@ -7,11 +7,6 @@ import { estimateShipping, toWeighedItems, formatWeight, DEFAULT_PACKAGING_WEIGH
 import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
 import type { ShippingRate } from '@/types'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import { Textarea } from '@/components/ui/textarea'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -195,16 +190,24 @@ export default function CheckoutPage() {
     }
   }
 
+  const field =
+    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[14px] text-ink outline-none transition-colors duration-150'
+  const label = 'block text-[11px] text-ink-muted mb-2'
+  const section = 'text-[11px] text-ink-faint mb-6'
+
   if (items.length === 0 && !submitted) {
     return (
-      <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
-        <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-6">{t.checkout.emptyTitle}</h1>
-          <p className="text-sm text-[#8C7D67] mb-8">{t.checkout.emptyBody}</p>
-          <Link href="/products">
-            <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              {t.checkout.shopNow}
-            </Button>
+      <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+        <div className="rise max-w-[46ch]">
+          <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-5">
+            {t.checkout.emptyTitle}
+          </h1>
+          <p className="text-[14px] text-ink-muted leading-[1.6] mb-10">{t.checkout.emptyBody}</p>
+          <Link
+            href="/products"
+            className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+          >
+            {t.checkout.shopNow}
           </Link>
         </div>
       </div>
@@ -213,25 +216,27 @@ export default function CheckoutPage() {
 
   if (submitted) {
     return (
-      <div className="bg-[#F0E8D8] min-h-screen flex items-center justify-center">
-        <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.checkout.thanks}</p>
-          <h1 className="text-3xl font-black tracking-[0.15em] uppercase text-[#0D0D0D] mb-4">
+      <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+        <div className="rise max-w-[50ch] border-t border-ink pt-10">
+          <p className="text-[11px] text-ink-faint mb-4">{t.checkout.thanks}</p>
+          <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-4">
             {t.checkout.received}
           </h1>
           {orderId && (
-            <p className="text-[11px] tracking-widest uppercase text-[#A89880] mb-4">
+            <p className="text-[12px] text-ink-muted tabular-nums mb-5">
               {t.checkout.reference} #{orderId.slice(0, 8).toUpperCase()}
             </p>
           )}
-          <p className="text-sm text-[#8C7D67] leading-relaxed mb-8">
-            {t.checkout.receivedBody}<br />
+          <p className="text-[14px] text-ink-muted leading-[1.6] mb-10">
+            {t.checkout.receivedBody}
+            <br />
             {t.checkout.receivedBodySecond}
           </p>
-          <Link href="/products">
-            <Button className="bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-11 px-8">
-              {t.checkout.keepShopping}
-            </Button>
+          <Link
+            href="/products"
+            className="inline-block bg-ink text-paper text-[13px] px-10 py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
+          >
+            {t.checkout.keepShopping}
           </Link>
         </div>
       </div>
@@ -239,292 +244,291 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="bg-[#F0E8D8] min-h-screen">
-      <div className="max-w-5xl mx-auto px-4 py-16">
+    <div className="max-w-[1200px] mx-auto px-6 sm:px-8 pt-32 pb-28">
 
-        <div className="mb-10">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-1">{t.checkout.eyebrow}</p>
-          <h1 className="text-3xl font-black tracking-[0.12em] uppercase text-[#0D0D0D]">{t.checkout.title}</h1>
-          <p className="text-sm text-[#8C7D67] mt-2">{t.checkout.subtitle}</p>
-        </div>
+      <header className="rise mb-14 max-w-[52ch]">
+        <p className="text-[11px] text-ink-faint mb-4">{t.checkout.eyebrow}</p>
+        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-4">
+          {t.checkout.title}
+        </h1>
+        <p className="text-[14px] text-ink-muted leading-[1.6]">{t.checkout.subtitle}</p>
+      </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-12">
+      <div className="rise grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-16" style={{ animationDelay: '100ms' }}>
 
-          {/* ── Form ── */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+        {/* ── Form ── */}
+        <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-14">
 
-            {/* Contact */}
-            <div>
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.contactDetails}</p>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.firstName} *</Label>
-                    <Input name="firstName" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.lastName} *</Label>
-                    <Input name="lastName" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                  </div>
+          <section className="border-t border-ink pt-10">
+            <p className={section}>{t.checkout.contactDetails}</p>
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                <div>
+                  <label htmlFor="firstName" className={label}>{t.checkout.firstName} *</label>
+                  <input id="firstName" name="firstName" required autoComplete="given-name" className={field} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.email} *</Label>
-                  <Input name="email" required type="email" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.phone} <span className="normal-case tracking-normal">{t.checkout.optional}</span></Label>
-                  <Input name="phone" type="tel" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
+                <div>
+                  <label htmlFor="lastName" className={label}>{t.checkout.lastName} *</label>
+                  <input id="lastName" name="lastName" required autoComplete="family-name" className={field} />
                 </div>
               </div>
+              <div>
+                <label htmlFor="email" className={label}>{t.checkout.email} *</label>
+                <input id="email" name="email" required type="email" autoComplete="email" className={field} />
+              </div>
+              <div>
+                <label htmlFor="phone" className={label}>
+                  {t.checkout.phone} <span className="text-ink-faint">{t.checkout.optional}</span>
+                </label>
+                <input id="phone" name="phone" type="tel" autoComplete="tel" className={field} />
+              </div>
             </div>
+          </section>
 
-            <Separator className="bg-[#D4C4A8]" />
-
-            {/* Shipping method */}
-            <div>
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.shippingMethod} *</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {([
-                  {
-                    value: 'mail' as const,
-                    label: t.checkout.mailLabel,
-                    desc: t.checkout.mailDesc,
-                    price:
-                      estimate.price != null
-                        ? `€${estimate.price.toFixed(2)}`
-                        : t.checkout.toBeCalculated,
-                  },
-                  {
-                    value: 'pickup' as const,
-                    label: t.checkout.pickupLabel,
-                    desc: t.checkout.pickupDesc,
-                    price: t.checkout.free,
-                  },
-                ] as const).map(({ value, label, desc, price }) => (
+          <section className="border-t border-border pt-10">
+            <p className={section}>{t.checkout.shippingMethod} *</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {([
+                {
+                  value: 'mail' as const,
+                  label: t.checkout.mailLabel,
+                  desc: t.checkout.mailDesc,
+                  price:
+                    estimate.price != null
+                      ? `€${estimate.price.toFixed(2)}`
+                      : t.checkout.toBeCalculated,
+                },
+                {
+                  value: 'pickup' as const,
+                  label: t.checkout.pickupLabel,
+                  desc: t.checkout.pickupDesc,
+                  price: t.checkout.free,
+                },
+              ] as const).map(({ value, label: optLabel, desc, price }) => {
+                const active = shippingMethod === value
+                return (
                   <button
                     type="button"
                     key={value}
                     onClick={() => setShippingMethod(value)}
-                    className={`p-4 text-left border-2 transition-colors duration-200 ${
-                      shippingMethod === value
-                        ? 'border-[#0D0D0D] bg-[#0D0D0D]'
-                        : 'border-[#D4C4A8] bg-white hover:border-[#0D0D0D]/40'
+                    aria-pressed={active}
+                    className={`p-5 text-left border transition-[border-color,scale] duration-150 active:scale-[0.99] ${
+                      active ? 'border-ink' : 'border-border hover:border-ink-muted'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <p className={`text-xs font-black tracking-widest uppercase ${shippingMethod === value ? 'text-[#F0E8D8]' : 'text-[#0D0D0D]'}`}>
-                        {label}
+                    <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                      <p className={`text-[14px] tracking-[-0.01em] ${active ? 'text-ink' : 'text-ink-muted'}`}>
+                        {optLabel}
                       </p>
-                      <p className={`text-xs font-bold flex-shrink-0 ${shippingMethod === value ? 'text-[#D4C4A8]' : 'text-[#0D0D0D]'}`}>
+                      <p className={`text-[13px] tabular-nums flex-shrink-0 ${active ? 'text-ink' : 'text-ink-muted'}`}>
                         {price}
                       </p>
                     </div>
-                    <p className={`text-[11px] leading-snug ${shippingMethod === value ? 'text-[#D4C4A8]' : 'text-[#8C7D67]'}`}>
-                      {desc}
-                    </p>
+                    <p className="text-[12px] leading-[1.5] text-ink-faint">{desc}</p>
                   </button>
-                ))}
-              </div>
-
-              {/* Mail estimate note */}
-              {shippingMethod === 'mail' && (
-                <div className="mt-3 p-4 bg-[#EDE5D8] border border-[#D4C4A8]">
-                  {estimate.overweight ? (
-                    <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                      <strong>{t.checkout.overweightTitle}</strong> {t.checkout.overweightNote}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                      <strong>{t.checkout.estimateTitle}</strong>{' '}
-                      {interpolate(t.checkout.estimateNote, {
-                        weight: formatWeight(estimate.weightG),
-                      })}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Pickup note */}
-              {shippingMethod === 'pickup' && (
-                <div className="mt-3 p-4 bg-[#EDE5D8] border border-[#D4C4A8]">
-                  <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                    <strong>{t.checkout.pickupNoteTitle}</strong> {t.checkout.pickupNote}
-                  </p>
-                </div>
-              )}
+                )
+              })}
             </div>
 
-            {/* Address — only for mail */}
             {shippingMethod === 'mail' && (
-              <>
-                <Separator className="bg-[#D4C4A8]" />
-                <div>
-                  <p className="text-[10px] tracking-[0.4em] uppercase text-[#0D0D0D] font-bold mb-4">{t.checkout.address}</p>
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.addressLine} *</Label>
-                      <Input name="address" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.city} *</Label>
-                        <Input name="city" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.postalCode} *</Label>
-                        <Input name="postal_code" required className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm h-11" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
+              <p className="mt-5 text-[13px] text-ink-muted leading-[1.6]">
+                {estimate.overweight ? (
+                  <>
+                    <span className="text-ink">{t.checkout.overweightTitle}</span>{' '}
+                    {t.checkout.overweightNote}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-ink">{t.checkout.estimateTitle}</span>{' '}
+                    {interpolate(t.checkout.estimateNote, {
+                      weight: formatWeight(estimate.weightG),
+                    })}
+                  </>
+                )}
+              </p>
             )}
 
-            <Separator className="bg-[#D4C4A8]" />
+            {shippingMethod === 'pickup' && (
+              <p className="mt-5 text-[13px] text-ink-muted leading-[1.6]">
+                <span className="text-ink">{t.checkout.pickupNoteTitle}</span>{' '}
+                {t.checkout.pickupNote}
+              </p>
+            )}
+          </section>
 
-            {/* Notes */}
-            <div className="space-y-1.5">
-              <Label className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.notes} <span className="normal-case tracking-normal">{t.checkout.optional}</span></Label>
-              <Textarea name="notes" className="rounded-none bg-white border-[#D4C4A8] focus:border-[#0D0D0D] text-[#0D0D0D] text-sm resize-none" rows={3} placeholder={t.checkout.notesPlaceholder} />
-            </div>
-
-            {/* Payment notice — prominent callout */}
-            <div className="bg-[#0D0D0D] p-5 flex gap-4">
-              <div className="w-px bg-[#D4C4A8] flex-shrink-0" />
-              <div>
-                <p className="text-[10px] tracking-[0.4em] uppercase text-[#D4C4A8] mb-2">{t.checkout.paymentTitle}</p>
-                <p className="text-sm text-[#F0E8D8] leading-relaxed">
-                  {t.checkout.paymentNote}
-                </p>
+          {shippingMethod === 'mail' && (
+            <section className="border-t border-border pt-10">
+              <p className={section}>{t.checkout.address}</p>
+              <div className="space-y-8">
+                <div>
+                  <label htmlFor="address" className={label}>{t.checkout.addressLine} *</label>
+                  <input id="address" name="address" required autoComplete="street-address" className={field} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                  <div>
+                    <label htmlFor="city" className={label}>{t.checkout.city} *</label>
+                    <input id="city" name="city" required autoComplete="address-level2" className={field} />
+                  </div>
+                  <div>
+                    <label htmlFor="postal_code" className={label}>{t.checkout.postalCode} *</label>
+                    <input id="postal_code" name="postal_code" required autoComplete="postal-code" className={field} />
+                  </div>
+                </div>
               </div>
-            </div>
+            </section>
+          )}
 
-            <Button
-              type="submit"
-              disabled={loading || !shippingMethod}
-              className="w-full bg-[#0D0D0D] text-[#F0E8D8] hover:bg-[#8C7D67] disabled:opacity-40 tracking-widest uppercase text-xs font-bold rounded-none h-12"
-            >
-              {loading ? t.checkout.submitting : t.checkout.submit}
-            </Button>
-          </form>
+          <section className="border-t border-border pt-10">
+            <label htmlFor="notes" className={label}>
+              {t.checkout.notes} <span className="text-ink-faint">{t.checkout.optional}</span>
+            </label>
+            <textarea
+              id="notes"
+              name="notes"
+              rows={3}
+              placeholder={t.checkout.notesPlaceholder}
+              className={`${field} resize-none placeholder:text-ink-faint`}
+            />
+          </section>
 
-          {/* ── Order summary ── */}
-          <div className="h-fit">
-            <div className="bg-[#EDE5D8] p-6 border border-[#D4C4A8]">
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-5">{t.checkout.orderSummary}</p>
-              <div className="space-y-4">
-                {items.map((item) => {
-                  const key = item.variant?.id ?? item.product_id
-                  return (
-                    <div key={key} className="flex gap-3">
-                      <div className="relative w-16 h-20 bg-[#D5C5B0] flex-shrink-0 overflow-hidden">
-                        {item.image && (
-                          <Image src={item.image} alt={item.name} fill className="object-cover" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-[#0D0D0D] font-medium truncate">{item.name}</p>
-                        {item.variant && (
-                          <p className="text-[11px] text-[#8C7D67] mt-0.5">{item.variant.label}: {item.variant.value}</p>
-                        )}
-                        <p className="text-[11px] text-[#8C7D67] mt-0.5">×{item.quantity}</p>
-                        <p className="text-sm text-[#0D0D0D] mt-1">€{(item.price * item.quantity).toFixed(2)}</p>
-                      </div>
+          {/* The one disclosure someone must not miss: that submitting does
+              not take payment. Given weight by a rule and the ink colour
+              rather than by inverting a block out of the page's theme. */}
+          <section className="border-l-2 border-ink pl-5">
+            <p className="text-[11px] text-ink-faint mb-2">{t.checkout.paymentTitle}</p>
+            <p className="text-[14px] text-ink leading-[1.6]">{t.checkout.paymentNote}</p>
+          </section>
+
+          <button
+            type="submit"
+            disabled={loading || !shippingMethod}
+            className="w-full bg-ink text-paper text-[13px] py-4 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
+          >
+            {loading ? t.checkout.submitting : t.checkout.submit}
+          </button>
+        </form>
+
+        {/* ── Order summary ── */}
+        <aside className="lg:col-span-4 lg:col-start-9">
+          <div className="border-t border-ink pt-10">
+            <p className={section}>{t.checkout.orderSummary}</p>
+
+            <div className="space-y-5">
+              {items.map((item) => {
+                const key = item.variant?.id ?? item.product_id
+                return (
+                  <div key={key} className="flex gap-4">
+                    <div className="relative w-16 h-20 bg-[#EFEFEF] flex-shrink-0 overflow-hidden">
+                      {item.image && (
+                        <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
+                      )}
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+                      />
                     </div>
-                  )
-                })}
-              </div>
-              <Separator className="my-5 bg-[#D4C4A8]" />
-
-              {/* Coupon */}
-              <div className="mb-5">
-                <p className="text-[10px] tracking-[0.3em] uppercase text-[#8C7D67] mb-2">{t.checkout.coupon}</p>
-                {appliedCoupon ? (
-                  <div className="flex items-center justify-between gap-2 bg-white border border-[#A89880] px-3 py-2">
-                    <span className="text-xs font-bold tracking-widest uppercase text-[#0D0D0D] truncate">
-                      {appliedCoupon.code}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={removeCoupon}
-                      className="text-[10px] tracking-widest uppercase text-[#8C7D67] hover:text-red-600 transition-colors flex-shrink-0"
-                    >
-                      {t.checkout.couponRemove}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          applyCoupon()
-                        }
-                      }}
-                      placeholder={t.checkout.couponPlaceholder}
-                      className="flex-1 min-w-0 bg-white border border-[#D4C4A8] focus:border-[#0D0D0D] focus:outline-none text-[#0D0D0D] text-sm px-3 h-10 uppercase tracking-wider"
-                    />
-                    <button
-                      type="button"
-                      onClick={applyCoupon}
-                      disabled={couponLoading || !couponInput.trim()}
-                      className="bg-[#0D0D0D] text-[#F0E8D8] text-[10px] tracking-widest uppercase px-4 h-10 hover:bg-[#8C7D67] transition-colors disabled:opacity-40 flex-shrink-0"
-                    >
-                      {couponLoading ? '...' : t.checkout.couponApply}
-                    </button>
-                  </div>
-                )}
-                {couponMsg && (
-                  <p className={`text-[11px] mt-1.5 leading-snug ${couponMsg.ok ? 'text-green-700' : 'text-red-600'}`}>
-                    {couponMsg.text}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.subtotal}</span>
-                  <span className="text-sm text-[#0D0D0D]">€{totalPrice().toFixed(2)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-xs tracking-widest uppercase text-green-700">{t.checkout.discount}</span>
-                    <span className="text-sm text-green-700">−€{discount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between items-baseline">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.shipping}</span>
-                  <span className="text-sm text-[#0D0D0D]">
-                    {shippingMethod === null
-                      ? '—'
-                      : shippingFee === 0
-                      ? t.checkout.free
-                      : shippingFee == null
-                      ? t.checkout.toBeCalculated
-                      : `€${shippingFee.toFixed(2)}`}
-                  </span>
-                </div>
-                <Separator className="bg-[#D4C4A8]" />
-                <div className="flex justify-between items-baseline pt-1">
-                  <span className="text-xs tracking-widest uppercase text-[#8C7D67]">{t.checkout.total}</span>
-                  <div className="text-right">
-                    <span className="text-xl font-black text-[#0D0D0D]">€{grandTotal.toFixed(2)}</span>
-                    {shippingMethod === 'mail' && (
-                      <p className="text-[10px] text-[#8C7D67] mt-0.5">
-                        {estimate.overweight
-                          ? t.checkout.shippingPending
-                          : t.checkout.shippingEstimated}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] text-ink truncate">{item.name}</p>
+                      {item.variant && (
+                        <p className="text-[12px] text-ink-muted mt-0.5">
+                          {item.variant.label}: {item.variant.value}
+                        </p>
+                      )}
+                      <p className="text-[12px] text-ink-faint mt-0.5 tabular-nums">x{item.quantity}</p>
+                      <p className="text-[13px] text-ink mt-1 tabular-nums">
+                        €{(item.price * item.quantity).toFixed(2)}
                       </p>
-                    )}
+                    </div>
                   </div>
+                )
+              })}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-border">
+              <p className="text-[11px] text-ink-faint mb-3">{t.checkout.coupon}</p>
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
+                  <span className="text-[14px] text-ink uppercase truncate">{appliedCoupon.code}</span>
+                  <button
+                    type="button"
+                    onClick={removeCoupon}
+                    className="text-[12px] text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96] flex-shrink-0"
+                  >
+                    {t.checkout.couponRemove}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-3 items-end">
+                  <input
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        applyCoupon()
+                      }
+                    }}
+                    placeholder={t.checkout.couponPlaceholder}
+                    aria-label={t.checkout.coupon}
+                    className={`${field} uppercase placeholder:text-ink-faint placeholder:normal-case`}
+                  />
+                  <button
+                    type="button"
+                    onClick={applyCoupon}
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="text-[13px] text-ink hover:text-ink-muted pb-2 transition-[color,scale] duration-150 active:scale-[0.96] disabled:opacity-40 disabled:pointer-events-none flex-shrink-0"
+                  >
+                    {couponLoading ? '...' : t.checkout.couponApply}
+                  </button>
+                </div>
+              )}
+              {couponMsg && (
+                <p className={`text-[12px] mt-2 leading-snug ${couponMsg.ok ? 'text-[#1E6B3A]' : 'text-[#B3261E]'}`}>
+                  {couponMsg.text}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-border space-y-2.5">
+              <div className="flex justify-between items-baseline">
+                <span className="text-[13px] text-ink-muted">{t.checkout.subtotal}</span>
+                <span className="text-[13px] text-ink tabular-nums">€{totalPrice().toFixed(2)}</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between items-baseline">
+                  <span className="text-[13px] text-[#1E6B3A]">{t.checkout.discount}</span>
+                  <span className="text-[13px] text-[#1E6B3A] tabular-nums">-€{discount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-baseline">
+                <span className="text-[13px] text-ink-muted">{t.checkout.shipping}</span>
+                <span className="text-[13px] text-ink tabular-nums">
+                  {shippingMethod === null
+                    ? '-'
+                    : shippingFee === 0
+                    ? t.checkout.free
+                    : shippingFee == null
+                    ? t.checkout.toBeCalculated
+                    : `€${shippingFee.toFixed(2)}`}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-baseline pt-4 mt-4 border-t border-ink">
+                <span className="text-[13px] text-ink">{t.checkout.total}</span>
+                <div className="text-right">
+                  <span className="text-[20px] text-ink tabular-nums">€{grandTotal.toFixed(2)}</span>
+                  {shippingMethod === 'mail' && (
+                    <p className="text-[11px] text-ink-faint mt-1">
+                      {estimate.overweight
+                        ? t.checkout.shippingPending
+                        : t.checkout.shippingEstimated}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
           </div>
-
-        </div>
+        </aside>
       </div>
     </div>
   )

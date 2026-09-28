@@ -26,7 +26,7 @@ const pt = {
     openMenu: 'Abrir menu',
     openCart: 'Abrir cesto',
     wishlist: 'Favoritos',
-    home: 'Já Fui — página inicial',
+    home: 'Já Fui, página inicial',
   },
   cart: {
     title: 'O Teu Cesto',
@@ -40,6 +40,8 @@ const pt = {
     viewCart: 'Ver Cesto',
     checkout: 'Finalizar Compra',
     continueShopping: 'Continuar a Comprar',
+    processNote: 'Submetes o pedido sem pagamento imediato. Verificamos o stock no atelier e enviamos-te um email com os detalhes de pagamento.',
+    processLink: 'Como funciona',
     remove: 'Remover',
   },
   product: {
@@ -54,13 +56,14 @@ const pt = {
     savedToWishlist: 'Guardado nos favoritos',
     removedFromWishlist: 'Removido dos favoritos',
     craftNote:
-      'Cada peça é única — feita de tecidos reutilizados. Pequenas variações na cor e textura fazem parte do encanto.',
+      'Cada peça é única, feita de tecidos reutilizados. Pequenas variações na cor e textura fazem parte do encanto.',
     close: 'Fechar',
     prevImage: 'Imagem anterior',
     nextImage: 'Próxima imagem',
     collectionProducts: 'Produtos desta coleção',
   },
   wishlist: {
+    savedLabel: 'Itens guardados',
     title: 'Favoritos',
     empty: 'Ainda não guardaste nada.',
     explore: 'Explorar Loja',
@@ -90,6 +93,9 @@ const pt = {
     eyebrow: 'Porto · Artesanal · Upcycling',
     tagline: 'Malas feitas de tecidos com história.',
     taglineSecond: 'Cada peça é única e irrepetível.',
+    /* The hero caption. Read as a bilingual pair rather than through the
+       switcher, so both dictionaries are rendered together there. */
+    newArrival: 'Novo Lançamento',
   },
   checkout: {
     eyebrow: 'Quase lá',
@@ -108,7 +114,7 @@ const pt = {
     mailLabel: 'Envio por Correio',
     mailDesc: 'Enviamos para a tua morada',
     pickupLabel: 'Entrega em Mãos',
-    pickupDesc: 'Mercados e feiras — Zona Porto',
+    pickupDesc: 'Mercados e feiras, Zona Porto',
     toBeCalculated: 'A calcular',
     free: 'Grátis',
     pickupNoteTitle: 'Como funciona:',
@@ -176,12 +182,12 @@ const pt = {
     sentBody: 'Recebemos a tua mensagem e responderemos o mais brevemente possível.',
     sendAnother: 'Enviar outra mensagem',
     findUs: 'Encontra-nos',
-    replyTime: 'Respondemos normalmente em 24–48 horas úteis.',
+    replyTime: 'Respondemos normalmente em 24-48 horas úteis.',
   },
   whereToFind: {
     eyebrow: 'Encontra-nos pessoalmente',
     title: 'Onde Encontrar',
-    empty: 'Ainda sem localizações — volta em breve.',
+    empty: 'Ainda sem localizações. Volta em breve.',
   },
   comingSoon: {
     title: 'Em Breve',
@@ -217,7 +223,7 @@ const en: Dictionary = {
     openMenu: 'Open menu',
     openCart: 'Open basket',
     wishlist: 'Wishlist',
-    home: 'Já Fui — home',
+    home: 'Já Fui, home',
   },
   cart: {
     title: 'Your Basket',
@@ -231,6 +237,8 @@ const en: Dictionary = {
     viewCart: 'View Basket',
     checkout: 'Checkout',
     continueShopping: 'Continue Shopping',
+    processNote: 'You place the order with no immediate payment. We check stock at the atelier and email you the payment details.',
+    processLink: 'How it works',
     remove: 'Remove',
   },
   product: {
@@ -245,13 +253,14 @@ const en: Dictionary = {
     savedToWishlist: 'Saved to wishlist',
     removedFromWishlist: 'Removed from wishlist',
     craftNote:
-      'Every piece is one of a kind — made from reclaimed fabrics. Small variations in colour and texture are part of the charm.',
+      'Every piece is one of a kind, made from reclaimed fabrics. Small variations in colour and texture are part of the charm.',
     close: 'Close',
     prevImage: 'Previous image',
     nextImage: 'Next image',
     collectionProducts: 'Products in this collection',
   },
   wishlist: {
+    savedLabel: 'Saved items',
     title: 'Wishlist',
     empty: "You haven't saved anything yet.",
     explore: 'Explore Shop',
@@ -281,6 +290,7 @@ const en: Dictionary = {
     eyebrow: 'Porto · Handmade · Upcycled',
     tagline: 'Bags made from fabrics with a history.',
     taglineSecond: 'Every piece is unique and unrepeatable.',
+    newArrival: 'New Arrival',
   },
   checkout: {
     eyebrow: 'Almost there',
@@ -299,7 +309,7 @@ const en: Dictionary = {
     mailLabel: 'Postal Delivery',
     mailDesc: 'We ship to your address',
     pickupLabel: 'Hand Delivery',
-    pickupDesc: 'Markets and fairs — Porto area',
+    pickupDesc: 'Markets and fairs, Porto area',
     toBeCalculated: 'To be calculated',
     free: 'Free',
     pickupNoteTitle: 'How it works:',
@@ -367,12 +377,12 @@ const en: Dictionary = {
     sentBody: 'We have received your message and will reply as soon as we can.',
     sendAnother: 'Send another message',
     findUs: 'Find us',
-    replyTime: 'We usually reply within 24–48 working hours.',
+    replyTime: 'We usually reply within 24-48 working hours.',
   },
   whereToFind: {
     eyebrow: 'Find us in person',
     title: 'Where To Find Us',
-    empty: 'No locations yet — check back soon.',
+    empty: 'No locations yet. Check back soon.',
   },
   comingSoon: {
     title: 'Coming Soon',

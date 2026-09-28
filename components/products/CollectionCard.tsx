@@ -13,36 +13,40 @@ interface CollectionCardProps {
 /**
  * Same silhouette as a ProductCard so the two sit together in one grid, but
  * with no wishlist heart: a coleção is not a thing you can save or buy.
+ *
+ * The count moves out of a badge stuck on the photograph and into the
+ * caption, where the new brand keeps its labels.
  */
 export function CollectionCard({ collection, count }: CollectionCardProps) {
   const { t } = useT()
 
   return (
-    <Link href={`/collections/${collection.slug}`} className="group block">
-      <div className="relative aspect-[3/4] bg-[#0D0D0D] overflow-hidden">
+    <Link href={`/collections/${collection.slug}`} className="group block bg-paper">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#EFEFEF]">
         {collection.image ? (
           <Image
             src={collection.image}
             alt={collection.name}
             fill
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-[#D4C4A8]/40 text-[10px] tracking-widest uppercase">Sem imagem</span>
+            <span className="text-ink-faint text-[10px]">Sem imagem</span>
           </div>
         )}
 
-        <span className="absolute top-2 left-2 bg-[#F0E8D8] text-[#0D0D0D] text-[9px] tracking-widest uppercase px-2 py-0.5 font-bold">
-          {count} {count === 1 ? t.shop.oneProduct : t.shop.manyProducts}
-        </span>
-
-        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-colors duration-500 pointer-events-none" />
+        <span
+          aria-hidden
+          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+        />
       </div>
 
-      <div className="mt-3 flex items-start justify-between gap-2">
-        <p className="text-[11px] tracking-widest uppercase text-[#0D0D0D] font-black truncate">
-          {collection.name}
+      <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30 flex items-baseline justify-between gap-3">
+        <p className="text-[12px] text-ink tracking-[0.02em] truncate">{collection.name}</p>
+        <p className="text-[12px] text-ink-faint tabular-nums flex-shrink-0">
+          {count} {count === 1 ? t.shop.oneProduct : t.shop.manyProducts}
         </p>
       </div>
     </Link>

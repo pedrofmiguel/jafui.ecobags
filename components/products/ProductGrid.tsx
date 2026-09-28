@@ -41,47 +41,39 @@ export function ProductGrid({ products, collections = [], tags }: ProductGridPro
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
+      {/* Controls sit on one rule, so the filters and the search read as the
+          same band of tools rather than two separate widgets. */}
+      <div className="flex flex-col sm:flex-row sm:items-end gap-5 sm:gap-8 pb-5 border-b border-border">
         <CategoryFilter tags={tags} selected={activeTag} onChange={setActiveTag} />
-        <div className="sm:ml-auto">
+        <div className="sm:ml-auto sm:w-64">
           <SearchBar value={search} onChange={setSearch} />
         </div>
       </div>
 
       {showCollections && (
-        <div className="mb-14">
-          <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-4">
-            {t.shop.collectionsTitle}
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+        <section className="pt-12">
+          {/* The one label on this page. The grid below it needs no second
+              heading: after the coleções, products are self-evidently
+              products. */}
+          <p className="text-[11px] text-ink-faint mb-5">{t.shop.collectionsTitle}</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
             {collections.map((c) => (
-              <CollectionCard
-                key={c.id}
-                collection={c}
-                count={c.products?.length ?? 0}
-              />
+              <CollectionCard key={c.id} collection={c} count={c.products?.length ?? 0} />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {filtered.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-[#8C7D67] text-sm tracking-wide">{t.shop.noResults}</p>
-        </div>
+        <p className="py-32 text-center text-[13px] text-ink-muted">{t.shop.noResults}</p>
       ) : (
-        <div>
-          {showCollections && (
-            <p className="text-[11px] font-semibold tracking-widest uppercase text-[#5C4030] mb-4">
-              {t.shop.allProducts}
-            </p>
-          )}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+        <section className={showCollections ? 'pt-16' : 'pt-12'}>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
             {filtered.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   )

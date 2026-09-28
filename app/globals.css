@@ -7,16 +7,17 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Was `var(--font-sans)` — a variable defined as itself, which resolves
-     to nothing, so `html { @apply font-sans }` applied an empty family and
-     every page fell back to the browser default serif. */
-  --font-sans: var(--font-geist-sans);
+  /* Point at the next/font variables, never at themselves - a variable
+     defined as itself resolves to nothing, which is the bug that once left
+     the whole site in Times New Roman. */
+  --font-sans: var(--font-satoshi);
   --font-mono: var(--font-geist-mono);
-  /* Point at the next/font variables, never at themselves — that is the bug
-     that left the whole site in Times New Roman. */
-  --font-display: var(--font-cormorant);
-  --font-serif: var(--font-eb-garamond);
-  --font-heading: var(--font-sans);
+  /* The serifs are gone. These aliases stay so the handful of `font-display`
+     and `font-serif` classes left on the About page resolve to the one
+     family instead of falling through to the browser default. */
+  --font-display: var(--font-satoshi);
+  --font-serif: var(--font-satoshi);
+  --font-heading: var(--font-satoshi);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,16 +50,30 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Sand palette */
-  --color-sand-50: #F7F3EE;
-  --color-sand-100: #EDE5D8;
-  --color-sand-200: #D5C5B0;
-  --color-sand-300: #C4B49C;
-  --color-sand-400: #A89880;
-  --color-sand-500: #8C7D67;
-  --color-ink: #0D0D0D;
-  --color-cream: #F0E8D8;
-  --color-sand: #D4C4A8;
+  /* ── Brand palette, 2026 rebrand ──────────────────────────────
+     Sampled pixel-for-pixel from the designer's frames rather than
+     estimated by eye, and cross-checked across both frames.
+
+     The system carries no decorative colour of its own. Everything
+     here is neutral: the only saturation on a page comes from the
+     product photography and from a variant's own colourway swatch,
+     which is per-product data and therefore lives in the database,
+     not in this file.
+
+     Reference frames: public/brand/ref-showcase-*.png */
+
+  /* Surfaces. The ground is white now, not the frames' #F5F5F5: those are
+     presentation boards, where the grey exists to show the card's edge. On
+     the real site the card IS the page, so a grey would just reintroduce a
+     seam the design does not have. */
+  --color-ground: #FFFFFF;
+  --color-paper: #FFFFFF;
+
+  /* Ink, in descending weight */
+  --color-ink: #000000;       /* PT copy, headings, product names */
+  --color-ink-muted: #595959; /* EN translations, secondary copy */
+  --color-ink-faint: #B8B8B8; /* date stamps, market attribution */
+  --color-rule: #7F7F7F;      /* hairlines */
 }
 
 @keyframes marquee {
@@ -87,31 +102,50 @@
   animation: page-fade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Staged entrance for hero content. A class rather than an inline style so
+   the reduced-motion guard below can actually reach it - the inline
+   `animation` declarations this replaced could not be overridden by any
+   media query, so they ran regardless of the visitor's setting. Stagger with
+   `style={{ animationDelay }}`; the guard kills the animation whatever the
+   delay says. */
+.rise {
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .page-enter { animation: none; }
+  .page-enter,
+  .rise {
+    animation: none;
+  }
 }
 
 :root {
-  /* Sand-300 as main background, ink as foreground */
-  --background: oklch(0.765 0.032 65);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(0.91 0.018 65);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(0.91 0.018 65);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.145 0 0);
-  --primary-foreground: oklch(0.965 0.008 65);
-  --secondary: oklch(0.822 0.028 65);
-  --secondary-foreground: oklch(0.145 0 0);
-  --muted: oklch(0.822 0.028 65);
-  --muted-foreground: oklch(0.45 0.02 65);
-  --accent: oklch(0.653 0.03 65);
-  --accent-foreground: oklch(0.965 0.008 65);
+  /* The shadcn/base-ui semantic layer, pointed at the new palette.
+     Neutral throughout: no hue anywhere, so a stray `bg-muted` can
+     never reintroduce the old sand cast. */
+  --background: #FFFFFF;
+  --foreground: #000000;
+  --card: #FFFFFF;
+  --card-foreground: #000000;
+  --popover: #FFFFFF;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EBEBEB;
+  --secondary-foreground: #000000;
+  --muted: #F0F0F0;
+  --muted-foreground: #595959;
+  --accent: #EBEBEB;
+  --accent-foreground: #000000;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.653 0.03 65 / 50%);
-  --input: oklch(0.822 0.028 65);
-  --ring: oklch(0.45 0.025 65);
-  --radius: 0.5rem;
+  /* Lighter than --color-rule: component borders sit under the
+     editorial hairlines, they do not compete with them. */
+  --border: #E0E0E0;
+  --input: #E0E0E0;
+  --ring: #000000;
+  /* Square by default. The brand draws with rules and dashes, not
+     rounded corners; radius survives only where a control needs it. */
+  --radius: 0rem;
   --sidebar: oklch(0.822 0.028 65);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.145 0 0);

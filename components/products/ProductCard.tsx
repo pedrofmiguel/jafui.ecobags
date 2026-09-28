@@ -11,6 +11,12 @@ interface ProductCardProps {
   product: Product
 }
 
+/**
+ * A card is a sheet of paper on the ground, captioned under a hairline -
+ * the same construction as the designer's showcase frames, shrunk to grid
+ * size. No dark well behind the photograph any more: the product sits on
+ * white, and the only colour on the card comes from the photograph itself.
+ */
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
@@ -33,52 +39,47 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/products/${product.slug}`} className="group block">
-      {/* Image container — black base so photos always pop */}
-      <div className="relative aspect-[3/4] bg-[#0D0D0D] overflow-hidden">
+    <Link href={`/products/${product.slug}`} className="group block bg-paper">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#EFEFEF]">
         {image ? (
           <Image
             src={image}
             alt={product.name}
             fill
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-[#D4C4A8]/40 text-[10px] tracking-widest uppercase">Sem imagem</span>
+            <span className="text-ink-faint text-[10px]">Sem imagem</span>
           </div>
         )}
 
-        {/* Wishlist button */}
+        {/* Keeps the photograph's edge from dissolving into the paper. */}
+        <span
+          aria-hidden
+          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+        />
+
         <button
           onClick={toggleWishlist}
           aria-label={wished ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          className={[
-            'group/wish absolute top-2 right-2 w-7 h-7 flex items-center justify-center transition-colors',
-            wished ? 'bg-[#F0E8D8]' : 'bg-[#0D0D0D]/60 hover:bg-[#F0E8D8]',
-          ].join(' ')}
+          aria-pressed={wished}
+          className="group/wish absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] transition-[background-color,scale] duration-150 hover:bg-paper active:scale-[0.96]"
         >
           <Heart
             size={13}
-            className={[
-              'transition-colors',
-              wished
-                ? 'fill-[#0D0D0D] stroke-[#0D0D0D]'
-                : 'stroke-[#F0E8D8] group-hover/wish:stroke-[#0D0D0D]',
-            ].join(' ')}
+            strokeWidth={1.5}
+            className={`transition-colors duration-150 ${
+              wished ? 'fill-ink stroke-ink' : 'stroke-ink-muted group-hover/wish:stroke-ink'
+            }`}
           />
         </button>
-
-        {/* Hover overlay with dashed border */}
-        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-colors duration-500 pointer-events-none" />
       </div>
 
-      {/* Info */}
-      <div className="mt-3 flex items-start justify-between gap-2">
-        <p className="text-[11px] tracking-widest uppercase text-[#0D0D0D] font-black truncate">
-          {product.name}
-        </p>
-        <p className="text-[11px] tracking-wide text-[#0D0D0D]/60 flex-shrink-0">
+      <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30 flex items-baseline justify-between gap-3">
+        <p className="text-[12px] text-ink tracking-[0.02em] truncate">{product.name}</p>
+        <p className="text-[12px] text-ink-muted tabular-nums flex-shrink-0">
           €{product.price.toFixed(2)}
         </p>
       </div>
