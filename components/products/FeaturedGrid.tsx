@@ -39,7 +39,8 @@ export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) 
       <div className="mt-16 flex justify-center">
         <Link
           href="/products"
-          className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+          // Dashed, echoing the mark's own border, as the frames draw it.
+          className="inline-block border border-dashed border-ink text-ink text-[12px] tracking-[0.18em] uppercase px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
         >
           {t.shop.allProducts}
         </Link>

@@ -17,6 +17,7 @@ import {
   type AboutSlideCopy,
   type AboutCardCopy,
   type HowItWorksStep,
+  type HeroSlide,
 } from '@/lib/copy'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
@@ -61,6 +62,11 @@ function Section({
       <div className="ml-0 sm:ml-7 space-y-5">{children}</div>
     </section>
   )
+}
+
+function heroPhotoPath(file: File): string {
+  const ext = file.name.split('.').pop()
+  return `hero/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
 function aboutPhotoPath(file: File): string {
@@ -144,6 +150,57 @@ export function ContentForm({
   function set<K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) {
     setDirty(true)
     setCopy((prev) => ({ ...prev, [tab]: { ...prev[tab], [key]: value } }))
+  }
+
+  /** Writes one field of one hero panel, padding the list to its position. */
+  function setHero(index: number, field: keyof HeroSlide, value: string) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const next = [...(slice.hero ?? [])]
+      while (next.length <= index) next.push({})
+      next[index] = { ...next[index], [field]: value }
+      return { ...prev, [tab]: { ...slice, hero: next } }
+    })
+  }
+
+  function addHeroSlide() {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      return { ...prev, [tab]: { ...slice, hero: [...(slice.hero ?? []), {}] } }
+    })
+  }
+
+  function removeHeroSlide(index: number) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      return {
+        ...prev,
+        [tab]: { ...slice, hero: (slice.hero ?? []).filter((_, i) => i !== index) },
+      }
+    })
+  }
+
+  const [heroUploading, setHeroUploading] = useState<number | null>(null)
+
+  async function uploadHeroImage(index: number, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setHeroUploading(index)
+    const supabase = createClient()
+    const path = heroPhotoPath(file)
+    const { error } = await supabase.storage.from('product-images').upload(path, file)
+    if (error) {
+      toast.error(`Erro no upload: ${error.message}`)
+    } else {
+      const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+      setHero(index, 'image', data.publicUrl)
+    }
+    setHeroUploading(null)
+    // Lets the same file be chosen again after a removal.
+    e.target.value = ''
   }
 
   function setAbout(id: string, field: keyof AboutSlideCopy, value: string) {
@@ -441,8 +498,121 @@ export function ContentForm({
           id="inicial"
           number={2}
           title="Página Inicial"
-          where="O que aparece por cima dos produtos, na entrada do site."
+          where="Os painéis da entrada do site, e o texto por cima dos produtos."
         >
+          <div className="space-y-3">
+            <p className="text-[13px] font-semibold text-gray-700">Painéis da entrada</p>
+            <p className="text-xs text-gray-500">
+              Cada painel é uma fotografia, uma cor de fundo e um texto. Passam sozinhos,
+              de cima a baixo pela ordem desta lista. Se não juntar nenhum, aparece o
+              painel que o site já traz.
+            </p>
+
+            {(current.hero ?? []).map((slide, i) => (
+              <div key={i} className="border border-gray-200 rounded-sm p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-gray-600 tabular-nums">
+                    Painel {String(i + 1).padStart(2, '0')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => removeHeroSlide(i)}
+                    aria-label="Remover painel"
+                    className="text-gray-400 hover:text-red-500 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                <div className="flex gap-3 items-start">
+                  {slide.image ? (
+                    <div className="relative w-28 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
+                      <img src={slide.image} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setHero(i, 'image', '')}
+                        aria-label="Remover fotografia"
+                        className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="w-28 h-20 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex flex-col items-center justify-center cursor-pointer hover:border-[#0D0D0D] transition-colors flex-shrink-0">
+                      <Upload size={14} className="text-gray-500" />
+                      <span className="text-[10px] text-gray-500 mt-0.5">
+                        {heroUploading === i ? '...' : 'Fotografia'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => uploadHeroImage(i, e)}
+                      />
+                    </label>
+                  )}
+
+                  {/* A colour she picks, never a code she types. */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                      Cor do fundo
+                    </p>
+                    <label className="relative block w-20 h-9 rounded-sm border border-gray-300 overflow-hidden cursor-pointer">
+                      <span
+                        className="block w-full h-full"
+                        style={{ backgroundColor: slide.accent || '#8A9A6B' }}
+                      />
+                      <input
+                        type="color"
+                        value={slide.accent || '#8A9A6B'}
+                        onChange={(e) => setHero(i, 'accent', e.target.value)}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        aria-label="Cor do fundo do painel"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <Input
+                  value={slide.eyebrow ?? ''}
+                  onChange={(e) => setHero(i, 'eyebrow', e.target.value)}
+                  placeholder="Linha pequena (ex. Porto · Artesanal · Upcycling)"
+                  className={`${inputClass} h-9 text-xs`}
+                />
+                <Textarea
+                  value={slide.body ?? ''}
+                  onChange={(e) => setHero(i, 'body', e.target.value)}
+                  placeholder="Texto do painel"
+                  rows={2}
+                  className={`${inputClass} text-xs resize-none`}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    value={slide.ctaLabel ?? ''}
+                    onChange={(e) => setHero(i, 'ctaLabel', e.target.value)}
+                    placeholder="Texto do link (opcional)"
+                    className={`${inputClass} h-9 text-xs`}
+                  />
+                  <Input
+                    value={slide.ctaHref ?? ''}
+                    onChange={(e) => setHero(i, 'ctaHref', e.target.value)}
+                    placeholder="/products"
+                    className={`${inputClass} h-9 text-xs font-mono`}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={addHeroSlide}
+              className="inline-flex items-center gap-1.5 text-[13px] text-gray-600 hover:text-[#0D0D0D] transition-colors"
+            >
+              <Plus size={14} /> Juntar painel
+            </button>
+          </div>
+
           <Field
             label="Linha pequena (por cima do logótipo)"
             value={current.heroEyebrow ?? ''}
