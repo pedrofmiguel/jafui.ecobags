@@ -139,15 +139,19 @@ export function HeroSlider({ slides, interval = 6000 }: HeroSliderProps) {
               <span />
             )}
 
-            {/* The mark, outlined, as it sits in the frames. */}
-            <span
+            {/* The real mark, not a reconstruction. This was a dashed div
+                with the words set inside it, which is a drawing of the logo
+                rather than the logo: wrong dash rhythm, wrong letterforms,
+                and it would drift from the brand the moment the mark was
+                revised. */}
+            <Image
+              src="/brand/jafui-mark-white.png"
+              alt=""
               aria-hidden
-              className="hidden sm:flex w-[86px] h-[86px] border border-dashed border-white/70 items-center justify-center text-white text-[17px] leading-[1.05] tracking-[0.02em] text-center select-none"
-            >
-              JÁ
-              <br />
-              FUI
-            </span>
+              width={609}
+              height={604}
+              className="hidden sm:block w-[86px] h-auto select-none"
+            />
           </div>
         </div>
 

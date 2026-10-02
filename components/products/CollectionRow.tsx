@@ -1,0 +1,96 @@
+import Link from 'next/link'
+import Image from 'next/image'
+import { ProductCard } from './ProductCard'
+import type { Collection, Product } from '@/types'
+
+interface CollectionRowProps {
+  collection: Collection
+  /** How many pieces to show beside the cover. */
+  preview: number
+  /** "Ver toda a coleção", already resolved for the locale. */
+  seeLabel: string
+  /** Larger on the catalogue, smaller on the front page. */
+  headingClassName?: string
+}
+
+/**
+ * One coleção as a row: its name, her description, then a band whose first
+ * cell is the cover and whose remaining cells are a few of its pieces.
+ *
+ * Shared by the Loja and the front page so the two cannot drift. They differ
+ * only in how many pieces sit beside the cover, which is what `preview` is.
+ * Tailwind needs the column count as a literal class, so the two shapes are
+ * named here rather than interpolated.
+ */
+const COLUMNS: Record<number, string> = {
+  2: 'grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-2 lg:grid-cols-5',
+}
+
+export function CollectionRow({
+  collection,
+  preview,
+  seeLabel,
+  headingClassName = 'text-[clamp(1.9rem,3.4vw,2.75rem)]',
+}: CollectionRowProps) {
+  const pieces = (collection.products ?? []).slice(0, preview)
+
+  return (
+    <section>
+      <h2 className={`${headingClassName} leading-[1.05] tracking-[-0.03em] text-ink`}>
+        {collection.name}
+      </h2>
+
+      {collection.description && (
+        <p className="mt-5 text-[14px] text-ink-muted leading-[1.5] max-w-[34ch] whitespace-pre-line">
+          {collection.description}
+        </p>
+      )}
+
+      <div className={`mt-12 grid ${COLUMNS[preview] ?? COLUMNS[4]} gap-x-5 gap-y-10 items-start`}>
+        {/* The link floats above the cover instead of sitting in the flow.
+            In the flow it pushed the cover down by its own height, so the
+            coleção's picture started lower than the pieces beside it and the
+            row never lined up. */}
+        <div className="relative">
+          <Link
+            href={`/collections/${collection.slug}`}
+            className="group absolute -top-7 left-0 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+          >
+            {seeLabel}
+            <span
+              aria-hidden
+              className="block h-px w-full bg-current origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+            />
+          </Link>
+
+          {/* Same ratio as a ProductCard's photograph, so the cover and the
+              pieces share a top and a bottom edge. */}
+          <Link
+            href={`/collections/${collection.slug}`}
+            className="relative block aspect-[4/5] overflow-hidden bg-[#D9D9D9] group"
+            aria-label={collection.name}
+          >
+            {collection.image && (
+              <Image
+                src={collection.image}
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 50vw, 20vw"
+                className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+              />
+            )}
+            <span
+              aria-hidden
+              className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+            />
+          </Link>
+        </div>
+
+        {pieces.map((p: Product) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
+  )
+}

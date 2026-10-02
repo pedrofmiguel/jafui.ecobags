@@ -1,7 +1,6 @@
-import Link from 'next/link'
-import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { ProductCard } from '@/components/products/ProductCard'
+import { CollectionRow } from '@/components/products/CollectionRow'
 import { getT } from '@/lib/i18n/server'
 import type { Collection, Product } from '@/types'
 
@@ -61,68 +60,13 @@ export default async function ProductsPage() {
   return (
     <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-28 pb-28">
       {collections.map((collection, i) => (
-        <section
+        <div
           key={collection.id}
           className="rise mb-24 sm:mb-32"
           style={{ animationDelay: `${Math.min(i, 4) * 70}ms` }}
         >
-          <h2 className="text-[clamp(1.9rem,3.4vw,2.75rem)] leading-[1.05] tracking-[-0.03em] text-ink">
-            {collection.name}
-          </h2>
-
-          {collection.description && (
-            <p className="mt-5 text-[14px] text-ink-muted leading-[1.5] max-w-[34ch] whitespace-pre-line">
-              {collection.description}
-            </p>
-          )}
-
-          {/* One band: the cover leads, its pieces follow. Below lg it drops
-              to two columns, where a five-across row would be unreadable. */}
-          <div className="mt-12 grid grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-10 items-start">
-            {/* The link floats above the cover instead of sitting in the
-                flow. In the flow it pushed the cover down by its own height,
-                so the coleccao's picture started lower than the pieces beside
-                it and the row never lined up. */}
-            <div className="relative">
-              <Link
-                href={`/collections/${collection.slug}`}
-                className="group absolute -top-7 left-0 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
-              >
-                {t.shop.seeCollection}
-                <span
-                  aria-hidden
-                  className="block h-px w-full bg-current origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
-                />
-              </Link>
-
-              {/* Same ratio as a ProductCard's photograph, so the cover and
-                  the pieces share a top and a bottom edge. */}
-              <Link
-                href={`/collections/${collection.slug}`}
-                className="relative block aspect-[4/5] overflow-hidden bg-[#D9D9D9] group"
-                aria-label={collection.name}
-              >
-                {collection.image && (
-                  <Image
-                    src={collection.image}
-                    alt=""
-                    fill
-                    sizes="(max-width: 1024px) 50vw, 20vw"
-                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                  />
-                )}
-                <span
-                  aria-hidden
-                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-                />
-              </Link>
-            </div>
-
-            {(collection.products ?? []).slice(0, PREVIEW).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
+          <CollectionRow collection={collection} preview={PREVIEW} seeLabel={t.shop.seeCollection} />
+        </div>
       ))}
 
       {loose.length > 0 && (

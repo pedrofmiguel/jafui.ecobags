@@ -1,8 +1,10 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { FeaturedGrid } from '@/components/products/FeaturedGrid'
+import { CollectionRow } from '@/components/products/CollectionRow'
 import { HeroSlider } from '@/components/home/HeroSlider'
 import { dictionaries } from '@/lib/i18n/dictionaries'
-import { getLocale, getSiteCopy } from '@/lib/i18n/server'
+import { getLocale, getSiteCopy, getT } from '@/lib/i18n/server'
 import type { HeroSlide } from '@/lib/copy'
 import type { Collection, Product } from '@/types'
 
@@ -19,10 +21,11 @@ export const revalidate = 60
  * dictionaries instead of following the visitor's chosen locale.
  */
 export default async function HomePage() {
-  const [supabase, locale, copy] = await Promise.all([
+  const [supabase, locale, copy, t] = await Promise.all([
     createClient(),
     getLocale(),
     getSiteCopy(),
+    getT(),
   ])
 
   // The front page shows coleções, not individual products: it is a way in
@@ -41,7 +44,7 @@ export default async function HomePage() {
   const { data: colProducts } = collectionIds.length
     ? await supabase
         .from('products')
-        .select('id, collection_id, is_active')
+        .select('*, product_variants(*)')
         .in('collection_id', collectionIds)
         .eq('is_active', true)
     : { data: [] }
@@ -50,7 +53,7 @@ export default async function HomePage() {
   for (const cp of (colProducts ?? []) as Product[]) {
     if (!cp.collection_id) continue
     const list = byCollection.get(cp.collection_id) ?? []
-    list.push(cp)
+    list.push({ ...cp, variants: cp.variants ?? [] })
     byCollection.set(cp.collection_id, list)
   }
 
@@ -81,14 +84,15 @@ export default async function HomePage() {
   const slice = (copy?.[locale] ?? copy?.pt) ?? {}
 
   // Until she adds panels in the backoffice the hero still has something to
-  // show: the brand line, on the default band, with no photograph. That is a
-  // deliberate first slide rather than an empty page.
+  // show: the brand line on the default band, with an empty well where the
+  // photograph goes. Deliberately no stock shot - the same grey the rest of
+  // the site uses for a picture that is not there yet, so it reads as
+  // unfilled rather than as a choice someone made.
   const slides: HeroSlide[] =
     slice.hero && slice.hero.length > 0
       ? slice.hero
       : [
           {
-            image: '/hero/melao.jpg',
             eyebrow: pt.eyebrow,
             body: `${pt.tagline} ${pt.taglineSecond}`,
             ctaLabel: en.newArrival,
@@ -100,10 +104,41 @@ export default async function HomePage() {
     <>
       <HeroSlider slides={slides} />
 
-      {/* ── Coleções ──────────────────────────────────────────── */}
-      <section className="max-w-[1400px] mx-auto px-6 sm:px-8 py-24 sm:py-32">
-        <FeaturedGrid products={fallbackProducts} collections={collections} />
-      </section>
+      {/* ── Coleções ────────────────────────────────────────────
+          One row each: the cover, then two of its pieces. The Loja
+          runs the same row four pieces wide. */}
+      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-24 sm:pt-32 pb-24 sm:pb-32">
+        {collections.map((collection, i) => (
+          <div
+            key={collection.id}
+            className="rise mb-24 sm:mb-32"
+            style={{ animationDelay: `${Math.min(i, 4) * 70}ms` }}
+          >
+            <CollectionRow
+              collection={collection}
+              preview={2}
+              seeLabel={t.shop.seeCollection}
+              headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
+            />
+          </div>
+        ))}
+
+        {/* Only reached when nothing is featured at all. */}
+        {collections.length === 0 && (
+          <FeaturedGrid products={fallbackProducts} collections={[]} />
+        )}
+
+        {collections.length > 0 && (
+          <div className="flex justify-center">
+            <Link
+              href="/products"
+              className="inline-block border border-dashed border-ink text-ink text-[12px] tracking-[0.18em] uppercase px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+            >
+              {t.shop.allProducts}
+            </Link>
+          </div>
+        )}
+      </div>
     </>
   )
 }
