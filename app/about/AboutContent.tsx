@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { DragTrack } from '@/components/ui/DragTrack'
 import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
@@ -401,15 +402,11 @@ function Section({ s }: { s: SectionDef }) {
           )}
           {images.length > 0 && (
             <Reveal delay={90} className="mt-14 md:pl-[16.666%]">
-              {/* Scroll-snap rather than scripted: it is already draggable and
-                  keyboard-scrollable with no JavaScript, and arrows can be
-                  layered on later without changing the markup. The negative
-                  margin lets the track bleed to the viewport edge while the
-                  first slide stays on the text's column. */}
-              <div
-                className="-mr-6 sm:-mr-10 flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                role="group"
-                aria-label={s.title.replace(/\*/g, '')}
+              {/* The negative margin lets the track bleed to the viewport
+                  edge while the first slide stays on the text's column. */}
+              <DragTrack
+                label={s.title.replace(/\*/g, '')}
+                trackClassName="-mr-6 sm:-mr-10"
               >
                 {images.map((src, i) => (
                   <div
@@ -419,7 +416,7 @@ function Section({ s }: { s: SectionDef }) {
                     <Figure src={src} ratio="aspect-[4/3]" caption={cap(i)} />
                   </div>
                 ))}
-              </div>
+              </DragTrack>
             </Reveal>
           )}
         </section>
