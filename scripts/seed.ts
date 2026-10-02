@@ -27,8 +27,18 @@ function slug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
-function img(seed: number, w = 800, h = 1000) {
-  return `https://picsum.photos/seed/jafui${seed}/${w}/${h}`
+/**
+ * Seeded rows carry no photograph at all.
+ *
+ * This used to hand back a picsum.photos URL, but that host is no longer in
+ * next.config's remotePatterns, so every seeded image would fail to load and
+ * look like a bug rather than an empty slot. The shop already draws a grey
+ * well wherever a photograph is missing, which is exactly how the design
+ * shows an unfilled one.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so the existing call sites still compile
+function img(..._args: [seed: number, w?: number, h?: number]): string {
+  return ''
 }
 
 // ── Tags ───────────────────────────────────────────────────────────────────

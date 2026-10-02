@@ -48,6 +48,12 @@ interface SectionDef {
   stat?: string
   images?: string[]
   /**
+   * How many photographs this section is composed around. Until she uploads
+   * her own, that many empty wells are drawn, which is how the design shows
+   * them. `images` always wins when it has entries.
+   */
+  slots?: number
+  /**
    * Index-matched to `images`. The design rules a short line under each
    * photograph and sets a small title with a paragraph beneath it, so a
    * caption is two fields rather than one string.
@@ -58,13 +64,6 @@ interface SectionDef {
 
 // ─── Placeholder photography ─────────────────────────────────
 
-/**
- * TEMPORARY stand-ins. picsum.photos is a third-party placeholder service and
- * every one of these is meant to be replaced with a real atelier photograph
- * from the backoffice before launch.
- */
-const stock = (seed: string, w = 1200, h = 1500) =>
-  `https://picsum.photos/seed/jafui-${seed}/${w}/${h}`
 
 // ─── Data ────────────────────────────────────────────────────
 
@@ -81,32 +80,32 @@ const stock = (seed: string, w = 1200, h = 1500) =>
 export const SECTIONS: SectionDef[] = [
   {
     id: 'intro',
+    slots: 1,
     layout: 'opener',
     label: 'Atelier Já Fui',
     title: 'Damos uma nova vida\naos *tecidos*',
     body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
-    images: [stock('atelier', 1300, 1600)],
   },
   {
     id: 'essencia',
+    slots: 2,
     layout: 'essay',
     title: 'A Nossa *Essência*',
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
-    images: [stock('essencia-a', 800, 1000), stock('essencia-b', 900, 700)],
   },
   {
     id: 'paixao',
+    slots: 1,
     layout: 'wide',
     title: 'Paixão pela *Transformação*',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-    images: [stock('costura', 2200, 1100)],
   },
   {
     id: 'tecidos',
+    slots: 1,
     layout: 'numbered',
     label: 'Os Materiais',
     title: 'De onde vêm\nos *tecidos*?',
-    images: [stock('tecidos', 900, 1200)],
     cards: [
       {
         title: 'Indústria Têxtil',
@@ -135,7 +134,6 @@ export const SECTIONS: SectionDef[] = [
     title: 'O Que *Criamos*',
     linkLabel: 'Ver a loja',
     linkHref: '/products',
-    images: [stock('pecas', 800, 1200)],
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -173,24 +171,18 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'impacto',
+    slots: 2,
     layout: 'captioned',
     title: 'Impacto na\n*Economia Circular*',
     body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
-    images: [stock('impacto', 1000, 750)],
   },
   {
     id: 'marca',
+    slots: 5,
     layout: 'gallery',
     label: 'A Marca',
     title: 'A Já Fui *no mundo*',
     body: 'Mercados, feiras e as pessoas que levam estas peças consigo.',
-    images: [
-      stock('mercado-1', 900, 1150),
-      stock('pessoas-1', 900, 900),
-      stock('feira-1', 1100, 750),
-      stock('pessoas-2', 800, 1100),
-      stock('mercado-2', 1000, 800),
-    ],
   },
   {
     id: 'cta',
@@ -304,7 +296,7 @@ function Figure({
   caption,
   className = '',
 }: {
-  src: string
+  src?: string
   ratio: string
   caption?: { title?: string; body?: string }
   className?: string
@@ -312,11 +304,15 @@ function Figure({
   return (
     <figure className={className}>
       <div className={`relative w-full ${ratio} overflow-hidden bg-[#D9D9D9]`}>
-        <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-        <span
-          aria-hidden
-          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-        />
+        {src && (
+          <>
+            <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+            <span
+              aria-hidden
+              className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+            />
+          </>
+        )}
       </div>
       {caption && (caption.title || caption.body) && (
         <figcaption className="mt-3 max-w-[42ch]">
@@ -359,7 +355,11 @@ export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }
 }
 
 function Section({ s }: { s: SectionDef }) {
-  const images = s.images ?? []
+  const uploaded = s.images ?? []
+  // undefined entries are deliberate: Figure draws a well for each one.
+  const images: (string | undefined)[] = uploaded.length
+    ? uploaded
+    : Array.from({ length: s.slots ?? 0 })
   const cap = (i: number) => s.captions?.[i]
 
   switch (s.layout) {
@@ -373,7 +373,7 @@ function Section({ s }: { s: SectionDef }) {
                 <p className="text-[11px] text-ink-faint">{s.label}</p>
               </Reveal>
             )}
-            {images[0] && (
+            {images.length > 0 && (
               <Reveal delay={60} className="col-span-12 md:col-span-7 md:col-start-6">
                 <Figure src={images[0]} ratio="aspect-[16/9]" caption={cap(0)} />
               </Reveal>
@@ -404,7 +404,7 @@ function Section({ s }: { s: SectionDef }) {
               <Reveal delay={90} className="col-span-12 md:col-span-6 md:col-start-3">
                 <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
               </Reveal>
-              {images[1] && (
+              {images.length > 1 && (
                 <Reveal delay={150} className="col-span-12 md:col-span-4 md:col-start-9">
                   <Figure src={images[1]} ratio="aspect-[4/3]" caption={cap(1)} />
                 </Reveal>
@@ -418,10 +418,12 @@ function Section({ s }: { s: SectionDef }) {
     case 'wide':
       return (
         <section className="mb-28 sm:mb-40">
-          {images[0] && (
+          {images.length > 0 && (
             <Reveal>
               <div className="relative w-full aspect-[16/9] md:aspect-[21/8] overflow-hidden bg-[#D9D9D9]">
-                <Image src={images[0]} alt="" fill sizes="100vw" className="object-cover" />
+                {images[0] && (
+                  <Image src={images[0]} alt="" fill sizes="100vw" className="object-cover" />
+                )}
               </div>
             </Reveal>
           )}
@@ -457,25 +459,27 @@ function Section({ s }: { s: SectionDef }) {
           </div>
 
           <div className="mt-12 grid grid-cols-12 gap-x-6 gap-y-10 items-start">
-            {images[0] && (
+            {images.length > 0 && (
               <Reveal className="col-span-12 md:col-span-5">
                 {/* Runs off the left edge rather than sitting inside the
                     gutter, which is what gives this section its asymmetry. */}
                 <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9] md:-ml-[8%] md:w-[108%]">
-                  <Image
-                    src={images[0]}
-                    alt=""
-                    fill
-                    sizes="(max-width: 768px) 100vw, 45vw"
-                    className="object-cover"
-                  />
+                  {images[0] && (
+                    <Image
+                      src={images[0]}
+                      alt=""
+                      fill
+                      sizes="(max-width: 768px) 100vw, 45vw"
+                      className="object-cover"
+                    />
+                  )}
                 </div>
               </Reveal>
             )}
 
             <div
               className={`col-span-12 ${
-                images[0] ? 'md:col-span-6 md:col-start-7' : 'md:col-span-8 md:col-start-3'
+                images.length > 0 ? 'md:col-span-6 md:col-start-7' : 'md:col-span-8 md:col-start-3'
               } px-6 sm:px-10 md:px-0 md:pr-10`}
             >
               {entries.map((entry, i) => (
@@ -543,9 +547,9 @@ function Section({ s }: { s: SectionDef }) {
             {entries.map((entry, i) => (
               <Reveal key={entry} delay={(i % 4) * 50}>
                 <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9]">
-                  {images.length > 0 && (
+                  {uploaded.length > 0 && (
                     <Image
-                      src={images[i % images.length]}
+                      src={uploaded[i % uploaded.length]}
                       alt=""
                       fill
                       sizes="(max-width: 768px) 50vw, 25vw"
@@ -586,12 +590,12 @@ function Section({ s }: { s: SectionDef }) {
             </Reveal>
           )}
           <div className="grid grid-cols-12 gap-x-6 gap-y-14">
-            {images[0] && (
+            {images.length > 0 && (
               <Reveal className="col-span-12 md:col-span-6 md:col-start-2">
                 <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
               </Reveal>
             )}
-            {images[1] && (
+            {images.length > 1 && (
               <Reveal delay={90} className="col-span-12 md:col-span-4 md:col-start-9 md:mt-32">
                 <Figure src={images[1]} ratio="aspect-[4/5]" caption={cap(1)} />
               </Reveal>
@@ -623,7 +627,7 @@ function Section({ s }: { s: SectionDef }) {
           <div className="grid grid-cols-12 gap-x-5 gap-y-8 items-start">
             {images.map((src, i) => (
               <Reveal
-                key={src}
+                key={src ?? i}
                 delay={(i % 3) * 70}
                 className={`col-span-6 ${places[i % places.length]}`}
               >
