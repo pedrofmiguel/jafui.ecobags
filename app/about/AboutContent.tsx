@@ -13,12 +13,14 @@ import type { AboutSlideCopy } from '@/lib/copy'
  * pagination.
  */
 type Layout =
-  | 'opener'    // the split: photograph one side, words the other
-  | 'column'    // a narrow column of words with a photograph offset beside it
+  | 'opener'    // one photograph held off to the right, nothing beside it
+  | 'essay'     // heading at the margin, body indented past it, captioned photographs under
   | 'wide'      // one full-bleed band, words beneath
-  | 'list'      // ruled entries, numbered
-  | 'pair'      // two thoughts side by side, type only
-  | 'statement' // one thought, a lot of air
+  | 'numbered'  // heading to the right, photograph bleeding off the left, 01./02./03. between
+  | 'stat'      // the grey band: one enormous figure, a paragraph beside it
+  | 'catalogue' // a grid of pieces, each ruled and numbered
+  | 'captioned' // two photographs at different sizes and heights, each with its caption
+  | 'plain'     // heading and body, nothing else
   | 'gallery'   // several photographs, irregular
 
 interface CardDef {
@@ -45,6 +47,12 @@ interface SectionDef {
   items?: string[]
   stat?: string
   images?: string[]
+  /**
+   * Index-matched to `images`. The design rules a short line under each
+   * photograph and sets a small title with a paragraph beneath it, so a
+   * caption is two fields rather than one string.
+   */
+  captions?: { title?: string; body?: string }[]
   floats?: FloatDef[]
 }
 
@@ -81,7 +89,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'essencia',
-    layout: 'column',
+    layout: 'essay',
     title: 'A Nossa *Essência*',
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
     images: [stock('essencia-a', 800, 1000), stock('essencia-b', 900, 700)],
@@ -95,7 +103,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'tecidos',
-    layout: 'list',
+    layout: 'numbered',
     label: 'Os Materiais',
     title: 'De onde vêm\nos *tecidos*?',
     images: [stock('tecidos', 900, 1200)],
@@ -116,14 +124,14 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'unico',
-    layout: 'statement',
+    layout: 'stat',
     title: 'Único e *Artesanal*',
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
   },
   {
     id: 'criamos',
-    layout: 'list',
+    layout: 'catalogue',
     title: 'O Que *Criamos*',
     linkLabel: 'Ver a loja',
     linkHref: '/products',
@@ -143,7 +151,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'filosofia',
-    layout: 'pair',
+    layout: 'essay',
     label: 'Filosofia',
     title: 'Desperdício *Zero*',
     cards: [
@@ -159,13 +167,13 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'nome',
-    layout: 'statement',
+    layout: 'plain',
     title: 'Porquê *"Já Fui"*?',
     body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
   },
   {
     id: 'impacto',
-    layout: 'column',
+    layout: 'captioned',
     title: 'Impacto na\n*Economia Circular*',
     body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
     images: [stock('impacto', 1000, 750)],
@@ -186,7 +194,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'cta',
-    layout: 'statement',
+    layout: 'plain',
     title: 'Vamos dar uma\n*nova vida*?',
     body: 'Visita-nos e dá uma nova história a estas peças!',
   },
@@ -245,9 +253,9 @@ function Reveal({
   )
 }
 
-// ─── Type helpers ────────────────────────────────────────────
+// ---- Type helpers -------------------------------------------
 
-/** `*word*` becomes the same family at a heavier weight. */
+/** `*word*` becomes the same family at a heavier weight, as in "O Que Criamos". */
 function Accent({ text }: { text: string }) {
   const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean)
   return (
@@ -277,7 +285,7 @@ function Body({ text, className = '' }: { text: string; className?: string }) {
   return (
     <div className={`space-y-4 ${className}`}>
       {text.split('\n\n').map((para, i) => (
-        <p key={i} className="text-[14px] sm:text-[15px] text-ink-muted leading-[1.65]">
+        <p key={i} className="text-[15px] sm:text-[17px] text-ink leading-[1.3]">
           {para}
         </p>
       ))}
@@ -285,21 +293,47 @@ function Body({ text, className = '' }: { text: string; className?: string }) {
   )
 }
 
-function Figure({ src, ratio, className = '' }: { src: string; ratio: string; className?: string }) {
+/**
+ * A photograph and, when there is one, its caption: a short rule, a small
+ * title, then the description. The rule stops well short of the image's own
+ * width in the design, so it is sized to the text rather than the picture.
+ */
+function Figure({
+  src,
+  ratio,
+  caption,
+  className = '',
+}: {
+  src: string
+  ratio: string
+  caption?: { title?: string; body?: string }
+  className?: string
+}) {
   return (
-    <div className={`relative w-full ${ratio} overflow-hidden bg-[#EFEFEF] ${className}`}>
-      <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-      <span
-        aria-hidden
-        className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-      />
-    </div>
+    <figure className={className}>
+      <div className={`relative w-full ${ratio} overflow-hidden bg-[#D9D9D9]`}>
+        <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+        <span
+          aria-hidden
+          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+        />
+      </div>
+      {caption && (caption.title || caption.body) && (
+        <figcaption className="mt-3 max-w-[42ch]">
+          <span aria-hidden className="block h-px w-[60%] bg-ink mb-1.5" />
+          {caption.title && <p className="text-[10px] text-ink mb-2.5">{caption.title}</p>}
+          {caption.body && (
+            <p className="text-[13px] text-ink leading-[1.4] whitespace-pre-line">{caption.body}</p>
+          )}
+        </figcaption>
+      )}
+    </figure>
   )
 }
 
-// ─── Page ────────────────────────────────────────────────────
+// ---- Page ---------------------------------------------------
 
-const SHELL = 'max-w-[1400px] mx-auto px-6 sm:px-8'
+const SHELL = 'max-w-[1440px] mx-auto px-6 sm:px-10'
 
 export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }) {
   const sections = SECTIONS.map((s) => {
@@ -311,11 +345,12 @@ export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }
       body: over?.body ?? s.body,
       cards: over?.cards?.length ? (over.cards as CardDef[]) : s.cards,
       images: over?.images?.length ? over.images : s.images,
+      captions: over?.captions?.length ? over.captions : s.captions,
     }
   })
 
   return (
-    <div className="pb-32">
+    <div className="pt-28 pb-32">
       {sections.map((s) => (
         <Section key={s.id} s={s} />
       ))}
@@ -325,55 +360,57 @@ export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }
 
 function Section({ s }: { s: SectionDef }) {
   const images = s.images ?? []
+  const cap = (i: number) => s.captions?.[i]
 
   switch (s.layout) {
-    // The arrival, and the only full-bleed split on the page.
+    // One photograph held off to the right, a lot of air around it.
     case 'opener':
       return (
-        <section className="grid grid-cols-1 lg:grid-cols-[1fr_440px] xl:grid-cols-[1fr_520px] lg:min-h-[60dvh] mb-28 sm:mb-40">
-          <div className="relative min-h-[36dvh] lg:min-h-0 bg-[#EFEFEF]">
-            {images[0] && (
-              <Image
-                src={images[0]}
-                alt=""
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 65vw"
-                className="object-cover"
-              />
+        <section className={`${SHELL} mb-28 sm:mb-40`}>
+          <div className="grid grid-cols-12 gap-x-6 gap-y-8">
+            {s.label && (
+              <Reveal className="col-span-12 md:col-span-5">
+                <p className="text-[11px] text-ink-faint">{s.label}</p>
+              </Reveal>
             )}
-          </div>
-
-          <div className="flex flex-col justify-end gap-6 px-6 sm:px-8 pt-16 pb-12 lg:pt-24">
-            {s.label && <p className="rise text-[11px] text-ink-faint">{s.label}</p>}
-            <Heading text={s.title} className="rise text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05]" />
-            {s.body && <Body text={s.body} className="rise max-w-[40ch]" />}
+            {images[0] && (
+              <Reveal delay={60} className="col-span-12 md:col-span-7 md:col-start-6">
+                <Figure src={images[0]} ratio="aspect-[16/9]" caption={cap(0)} />
+              </Reveal>
+            )}
+            <Reveal delay={120} className="col-span-12 md:col-span-7 md:col-start-1 mt-8">
+              <Heading text={s.title} className="text-[clamp(2rem,4.2vw,3rem)] leading-[1.05]" />
+              {s.body && <Body text={s.body} className="mt-6 max-w-[42ch]" />}
+            </Reveal>
           </div>
         </section>
       )
 
-    // Words held in a narrow column, photographs offset off its edge.
-    case 'column':
+    // Heading at the margin, body indented past it, photographs beneath at
+    // deliberately unequal widths.
+    case 'essay':
       return (
         <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <div className="grid grid-cols-12 gap-x-6 gap-y-10 items-start">
-            <Reveal className="col-span-12 md:col-span-5 md:col-start-2">
-              {s.label && <p className="text-[11px] text-ink-faint mb-5">{s.label}</p>}
-              <Heading text={s.title} className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] mb-6" />
-              {s.body && <Body text={s.body} className="max-w-[42ch]" />}
+          <Reveal>
+            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
+          </Reveal>
+          {s.body && (
+            <Reveal delay={60} className="mt-6 md:pl-[12%]">
+              <Body text={s.body} className="max-w-[40ch]" />
             </Reveal>
-
-            {images[0] && (
-              <Reveal delay={90} className="col-span-12 md:col-span-4 md:col-start-9 md:mt-20">
-                <Figure src={images[0]} ratio="aspect-[4/5]" />
+          )}
+          {images.length > 0 && (
+            <div className="mt-14 grid grid-cols-12 gap-x-6 gap-y-12">
+              <Reveal delay={90} className="col-span-12 md:col-span-6 md:col-start-3">
+                <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
               </Reveal>
-            )}
-            {images[1] && (
-              <Reveal delay={150} className="col-span-12 md:col-span-3 md:col-start-3 md:-mt-10">
-                <Figure src={images[1]} ratio="aspect-[5/4]" />
-              </Reveal>
-            )}
-          </div>
+              {images[1] && (
+                <Reveal delay={150} className="col-span-12 md:col-span-4 md:col-start-9">
+                  <Figure src={images[1]} ratio="aspect-[4/3]" caption={cap(1)} />
+                </Reveal>
+              )}
+            </div>
+          )}
         </section>
       )
 
@@ -381,20 +418,20 @@ function Section({ s }: { s: SectionDef }) {
     case 'wide':
       return (
         <section className="mb-28 sm:mb-40">
-          <Reveal>
-            {images[0] && (
-              <div className="relative w-full aspect-[16/9] md:aspect-[21/8] overflow-hidden bg-[#EFEFEF]">
+          {images[0] && (
+            <Reveal>
+              <div className="relative w-full aspect-[16/9] md:aspect-[21/8] overflow-hidden bg-[#D9D9D9]">
                 <Image src={images[0]} alt="" fill sizes="100vw" className="object-cover" />
               </div>
-            )}
-          </Reveal>
+            </Reveal>
+          )}
           <div className={`${SHELL} mt-12`}>
             <div className="grid grid-cols-12 gap-x-6 gap-y-6">
-              <Reveal className="col-span-12 md:col-span-5 md:col-start-1">
-                <Heading text={s.title} className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1]" />
+              <Reveal className="col-span-12 md:col-span-5">
+                <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
               </Reveal>
               {s.body && (
-                <Reveal delay={90} className="col-span-12 md:col-span-5 md:col-start-7">
+                <Reveal delay={90} className="col-span-12 md:col-span-6 md:col-start-7">
                   <Body text={s.body} className="max-w-[46ch]" />
                 </Reveal>
               )}
@@ -403,105 +440,167 @@ function Section({ s }: { s: SectionDef }) {
         </section>
       )
 
-    // Ruled entries, numbered. Cards and plain items share the shape.
-    case 'list': {
-      const entries: CardDef[] =
-        s.cards ?? (s.items ?? []).map((title) => ({ title, body: '' }))
+    // Heading to the right, photograph running off the left edge, the
+    // entries numbered between them.
+    case 'numbered': {
+      const entries: CardDef[] = s.cards ?? (s.items ?? []).map((title) => ({ title, body: '' }))
       return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <div className="grid grid-cols-12 gap-x-6 gap-y-12">
-            <Reveal className="col-span-12 md:col-span-4">
-              {s.label && <p className="text-[11px] text-ink-faint mb-5">{s.label}</p>}
-              <Heading text={s.title} className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1]" />
-              {s.linkLabel && s.linkHref && (
-                <Link
-                  href={s.linkHref}
-                  className="inline-block mt-8 border border-ink text-ink text-[13px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-                >
-                  {s.linkLabel}
-                </Link>
-              )}
-              {images[0] && (
-                <div className="hidden md:block mt-12 w-[78%]">
-                  <Figure src={images[0]} ratio="aspect-[3/4]" />
-                </div>
-              )}
+        <section className="mb-28 sm:mb-40 overflow-x-clip">
+          <div className={SHELL}>
+            <Reveal className="md:text-right">
+              {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
+              <Heading
+                text={s.title}
+                className="text-[clamp(1.9rem,3.8vw,2.9rem)] leading-[1.05] md:ml-auto md:max-w-[18ch]"
+              />
             </Reveal>
+          </div>
 
-            <div className="col-span-12 md:col-span-7 md:col-start-6">
+          <div className="mt-12 grid grid-cols-12 gap-x-6 gap-y-10 items-start">
+            {images[0] && (
+              <Reveal className="col-span-12 md:col-span-5">
+                {/* Runs off the left edge rather than sitting inside the
+                    gutter, which is what gives this section its asymmetry. */}
+                <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9] md:-ml-[8%] md:w-[108%]">
+                  <Image
+                    src={images[0]}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 100vw, 45vw"
+                    className="object-cover"
+                  />
+                </div>
+              </Reveal>
+            )}
+
+            <div
+              className={`col-span-12 ${
+                images[0] ? 'md:col-span-6 md:col-start-7' : 'md:col-span-8 md:col-start-3'
+              } px-6 sm:px-10 md:px-0 md:pr-10`}
+            >
               {entries.map((entry, i) => (
-                <Reveal key={entry.title} delay={i * 45}>
-                  <div className="grid grid-cols-12 gap-x-5 py-5 border-t border-border">
-                    <p className="col-span-2 text-[13px] text-ink-faint tabular-nums leading-relaxed">
-                      {String(i + 1).padStart(2, '0')}.
+                <Reveal key={entry.title} delay={i * 60} className={i > 0 ? 'mt-12' : ''}>
+                  <p className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-none tracking-[-0.03em] text-ink tabular-nums">
+                    {String(i + 1).padStart(2, '0')}.
+                  </p>
+                  <p className="text-[15px] sm:text-[17px] text-ink leading-[1.3] mt-1">{entry.title}</p>
+                  {entry.body && (
+                    <p className="text-[15px] sm:text-[17px] text-ink leading-[1.3] max-w-[34ch]">
+                      {entry.body}
                     </p>
-                    <div className="col-span-10">
-                      <p className="text-[15px] text-ink tracking-[-0.01em]">{entry.title}</p>
-                      {entry.body && (
-                        <p className="text-[14px] text-ink-muted leading-[1.65] mt-1.5 max-w-[46ch]">
-                          {entry.body}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                  )}
                 </Reveal>
               ))}
-              <div className="border-t border-border" />
             </div>
           </div>
         </section>
       )
     }
 
-    // Two thoughts, type only, no photograph to divide attention.
-    case 'pair':
+    // The grey band. Full bleed, so it sits outside the shell.
+    case 'stat':
+      return (
+        <section className="mb-28 sm:mb-40 bg-[#C3C3C3]">
+          <div className={`${SHELL} py-20 sm:py-28`}>
+            <div className="grid grid-cols-12 gap-x-6 gap-y-6 items-center">
+              {s.stat && (
+                <Reveal className="col-span-12 md:col-span-6">
+                  <p className="text-[clamp(4.5rem,13vw,11rem)] leading-[0.85] tracking-[-0.05em] text-[#535A41] tabular-nums">
+                    {s.stat}
+                  </p>
+                </Reveal>
+              )}
+              <Reveal
+                delay={90}
+                className={`col-span-12 ${
+                  s.stat ? 'md:col-span-5 md:col-start-8' : 'md:col-span-8 md:col-start-3'
+                }`}
+              >
+                {!s.stat && (
+                  <Heading
+                    text={s.title}
+                    className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05] mb-5"
+                  />
+                )}
+                {s.body && <Body text={s.body} className="max-w-[34ch]" />}
+              </Reveal>
+            </div>
+          </div>
+        </section>
+      )
+
+    // Pieces in a grid, each ruled and numbered under its photograph.
+    case 'catalogue': {
+      const entries: string[] = s.items ?? (s.cards ?? []).map((c) => c.title)
       return (
         <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <Reveal className="max-w-[40ch] mb-14">
-            {s.label && <p className="text-[11px] text-ink-faint mb-5">{s.label}</p>}
-            <Heading text={s.title} className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1]" />
+          <Reveal className="mb-12">
+            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
+            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
           </Reveal>
-          <div className="grid grid-cols-12 gap-x-6 gap-y-10">
-            {(s.cards ?? []).map((card, i) => (
-              <Reveal
-                key={card.title}
-                delay={i * 90}
-                className={`col-span-12 md:col-span-4 ${i === 0 ? 'md:col-start-1' : 'md:col-start-7 md:mt-16'}`}
-              >
-                <div className="border-t border-ink pt-5">
-                  <p className="text-[15px] text-ink tracking-[-0.01em] mb-2">{card.title}</p>
-                  <p className="text-[14px] text-ink-muted leading-[1.65]">{card.body}</p>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+            {entries.map((entry, i) => (
+              <Reveal key={entry} delay={(i % 4) * 50}>
+                <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9]">
+                  {images.length > 0 && (
+                    <Image
+                      src={images[i % images.length]}
+                      alt=""
+                      fill
+                      sizes="(max-width: 768px) 50vw, 25vw"
+                      className="object-cover"
+                    />
+                  )}
                 </div>
+                <p className="mt-3 pt-2.5 border-t border-ink text-[14px] text-ink">
+                  <span className="tabular-nums">{i + 1}.</span> {entry}
+                </p>
               </Reveal>
             ))}
           </div>
+
+          {s.linkLabel && s.linkHref && (
+            <Reveal className="mt-14">
+              <Link
+                href={s.linkHref}
+                className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+              >
+                {s.linkLabel}
+              </Link>
+            </Reveal>
+          )}
         </section>
       )
+    }
 
-    // One thought, a lot of air. The figure, where there is one, is the visual.
-    case 'statement':
+    // Two photographs at different sizes, the second dropped well below the
+    // first so the pair never reads as a row.
+    case 'captioned':
       return (
         <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <div className="grid grid-cols-12 gap-x-6 gap-y-8">
-            {s.stat && (
-              <Reveal className="col-span-12 md:col-span-3 md:col-start-1">
-                <p className="text-[clamp(3rem,8vw,6rem)] leading-none tracking-[-0.04em] text-ink-faint tabular-nums">
-                  {s.stat}
-                </p>
+          {(s.title || s.body) && (
+            <Reveal className="mb-14 max-w-[42ch]">
+              <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
+              {s.body && <Body text={s.body} className="mt-5" />}
+            </Reveal>
+          )}
+          <div className="grid grid-cols-12 gap-x-6 gap-y-14">
+            {images[0] && (
+              <Reveal className="col-span-12 md:col-span-6 md:col-start-2">
+                <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
               </Reveal>
             )}
-            <Reveal
-              delay={s.stat ? 90 : 0}
-              className={`col-span-12 ${s.stat ? 'md:col-span-7 md:col-start-5' : 'md:col-span-8 md:col-start-3'}`}
-            >
-              <Heading text={s.title} className="text-[clamp(1.9rem,4vw,3rem)] leading-[1.08] mb-6" />
-              {s.body && <Body text={s.body} className="max-w-[48ch]" />}
-            </Reveal>
+            {images[1] && (
+              <Reveal delay={90} className="col-span-12 md:col-span-4 md:col-start-9 md:mt-32">
+                <Figure src={images[1]} ratio="aspect-[4/5]" caption={cap(1)} />
+              </Reveal>
+            )}
           </div>
         </section>
       )
 
-    // The gallery: several photographs at different sizes and offsets.
+    // Several photographs, irregular.
     case 'gallery': {
       const places = [
         'md:col-span-4 md:col-start-1 md:mt-0',
@@ -510,21 +609,17 @@ function Section({ s }: { s: SectionDef }) {
         'md:col-span-3 md:col-start-3 md:mt-12',
         'md:col-span-4 md:col-start-7 md:-mt-6',
       ]
-      const ratios = [
-        'aspect-[4/5]',
-        'aspect-square',
-        'aspect-[3/2]',
-        'aspect-[3/4]',
-        'aspect-[5/4]',
-      ]
+      const ratios = ['aspect-[4/5]', 'aspect-square', 'aspect-[3/2]', 'aspect-[3/4]', 'aspect-[5/4]']
       return (
         <section className={`${SHELL} mb-28 sm:mb-40`}>
           <Reveal className="max-w-[40ch] mb-14">
-            {s.label && <p className="text-[11px] text-ink-faint mb-5">{s.label}</p>}
-            <Heading text={s.title} className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] mb-5" />
-            {s.body && <Body text={s.body} className="max-w-[42ch]" />}
+            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
+            <Heading
+              text={s.title}
+              className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05] mb-5"
+            />
+            {s.body && <Body text={s.body} />}
           </Reveal>
-
           <div className="grid grid-cols-12 gap-x-5 gap-y-8 items-start">
             {images.map((src, i) => (
               <Reveal
@@ -532,12 +627,32 @@ function Section({ s }: { s: SectionDef }) {
                 delay={(i % 3) * 70}
                 className={`col-span-6 ${places[i % places.length]}`}
               >
-                <Figure src={src} ratio={ratios[i % ratios.length]} />
+                <Figure src={src} ratio={ratios[i % ratios.length]} caption={cap(i)} />
               </Reveal>
             ))}
           </div>
         </section>
       )
     }
+
+    // Heading and body, nothing else.
+    case 'plain':
+      return (
+        <section className={`${SHELL} mb-28 sm:mb-40`}>
+          <Reveal className="max-w-[52ch]">
+            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
+            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
+            {s.body && <Body text={s.body} className="mt-6" />}
+            {s.linkLabel && s.linkHref && (
+              <Link
+                href={s.linkHref}
+                className="inline-block mt-10 border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+              >
+                {s.linkLabel}
+              </Link>
+            )}
+          </Reveal>
+        </section>
+      )
   }
 }

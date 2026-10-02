@@ -176,6 +176,49 @@ export function ContentForm({
     })
   }
 
+  /**
+   * Captions are index-matched to images, so the array is padded out to the
+   * photo's position rather than pushed onto. Writing index 2 of a one-entry
+   * array would otherwise land at index 1 and caption the wrong photograph.
+   */
+  function setAboutCaption(id: string, index: number, field: 'title' | 'body', value: string) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      const next = [...(slide.captions ?? [])]
+      while (next.length <= index) next.push({})
+      next[index] = { ...next[index], [field]: value }
+      return {
+        ...prev,
+        [tab]: { ...slice, about: { ...slice.about, [id]: { ...slide, captions: next } } },
+      }
+    })
+  }
+
+  /** Drops a photo and the caption that belongs to it, keeping the pairing. */
+  function removeAboutPhoto(id: string, index: number) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      return {
+        ...prev,
+        [tab]: {
+          ...slice,
+          about: {
+            ...slice.about,
+            [id]: {
+              ...slide,
+              images: (slide.images ?? []).filter((_, j) => j !== index),
+              captions: (slide.captions ?? []).filter((_, j) => j !== index),
+            },
+          },
+        },
+      }
+    })
+  }
+
   async function uploadAboutPhotos(
     id: string,
     current: string[],
@@ -518,30 +561,48 @@ export function ContentForm({
                       {original.images.length === 1 ? 'fotografia' : 'fotografias'}. Enquanto
                       não juntar as suas, aparecem imagens temporárias.
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="space-y-3">
                       {(slideCopy.images ?? []).map((src, i) => (
-                        <div key={src} className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
-                          <img src={src} alt="" className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            aria-label="Remover fotografia"
-                            onClick={() =>
-                              setAboutImages(
-                                slide.id,
-                                (slideCopy.images ?? []).filter((_, j) => j !== i)
-                              )
-                            }
-                            className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
-                          >
-                            <X size={10} />
-                          </button>
+                        <div key={src} className="flex gap-3 items-start">
+                          <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
+                            <img src={src} alt="" className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              aria-label="Remover fotografia"
+                              onClick={() => removeAboutPhoto(slide.id, i)}
+                              className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+
+                          {/* The legend the site prints under this photograph:
+                              a small title and a line or two beneath it. Both
+                              optional - leave them empty and the photograph
+                              shows on its own. */}
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <Input
+                              value={slideCopy.captions?.[i]?.title ?? ''}
+                              onChange={(e) => setAboutCaption(slide.id, i, 'title', e.target.value)}
+                              placeholder="Título da imagem (opcional)"
+                              className={`${inputClass} h-8 text-xs`}
+                            />
+                            <Textarea
+                              value={slideCopy.captions?.[i]?.body ?? ''}
+                              onChange={(e) => setAboutCaption(slide.id, i, 'body', e.target.value)}
+                              placeholder="Descrição da imagem (opcional)"
+                              rows={2}
+                              className={`${inputClass} text-xs resize-none`}
+                            />
+                          </div>
                         </div>
                       ))}
-                      <label className="w-20 h-20 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex flex-col items-center justify-center cursor-pointer hover:border-[#0D0D0D] transition-colors">
+
+                      <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex items-center justify-center gap-2 cursor-pointer hover:border-[#0D0D0D] transition-colors">
                         <Upload size={14} className="text-gray-500" />
-                        <span className="text-[10px] text-gray-500 mt-0.5">
-                          {uploadingId === slide.id ? '...' : 'Juntar'}
+                        <span className="text-xs text-gray-600">
+                          {uploadingId === slide.id ? 'A carregar...' : 'Juntar fotografia'}
                         </span>
                         <input
                           type="file"

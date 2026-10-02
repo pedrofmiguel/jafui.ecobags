@@ -16,6 +16,13 @@ export interface AboutSlideCopy {
   image?: string
   /** Only used by the gallery section, which shows several at once. */
   images?: string[]
+  /**
+   * Index-matched to `images`. The redesign rules a short line under each
+   * photograph, then a small title and a paragraph, so a caption is two
+   * fields rather than one string. An entry may be left blank: a photograph
+   * with no caption simply renders without the rule.
+   */
+  captions?: { title?: string; body?: string }[]
 }
 
 /**
