@@ -197,49 +197,94 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           )}
 
           {Object.keys(byType).length > 0 && (
-            <div className="space-y-6">
-              {Object.entries(byType).map(([type, items]) => (
-                <div key={type}>
-                  <p className="text-[11px] text-ink-faint mb-3">{items[0]?.label || type}</p>
-                  <div className="flex flex-wrap gap-x-5 gap-y-2.5">
-                    {items.map((v) => {
-                      const isSelected = selectedVariant?.id === v.id
-                      const outOfStock = v.stock === 0
-                      return (
-                        <button
-                          key={v.id}
-                          onClick={() => !outOfStock && handleVariantChange(v)}
-                          disabled={outOfStock}
-                          aria-pressed={isSelected}
-                          className={`group relative text-[14px] leading-none pb-1 transition-[color,scale] duration-150 active:scale-[0.96] ${
-                            outOfStock
-                              ? 'text-ink-faint line-through cursor-not-allowed'
-                              : isSelected
-                              ? 'text-ink'
-                              : 'text-ink-muted hover:text-ink'
-                          }`}
-                        >
-                          {v.value}
-                          {v.price_modifier !== 0 && (
-                            <span className="ml-1.5 tabular-nums">
-                              {v.price_modifier < 0 ? '-' : ''}€
-                              {Math.abs(v.price_modifier).toFixed(2)}
-                            </span>
-                          )}
-                          {!outOfStock && (
-                            <span
-                              aria-hidden
-                              className={`pointer-events-none absolute left-0 -bottom-px h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-                                isSelected ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+            <div className="space-y-7">
+              {Object.entries(byType).map(([type, items]) => {
+                // A group renders as swatches only when its options actually
+                // carry colours. A group of sizes has none, so it falls back
+                // to names rather than painting a row of identical dots.
+                const asSwatches = items.some((v) => v.color)
+                const chosen = items.find((v) => v.id === selectedVariant?.id)
+
+                return (
+                  <div key={type}>
+                    {/* The design names the chosen option here rather than the
+                        group, so the swatches below need no caption. */}
+                    <p className="text-[14px] text-ink mb-3">
+                      {chosen?.value ?? items[0]?.label ?? type}
+                    </p>
+
+                    {asSwatches ? (
+                      <div className="flex flex-wrap gap-2.5">
+                        {items.map((v) => {
+                          const isSelected = selectedVariant?.id === v.id
+                          const outOfStock = v.stock === 0
+                          return (
+                            <button
+                              key={v.id}
+                              onClick={() => !outOfStock && handleVariantChange(v)}
+                              disabled={outOfStock}
+                              aria-pressed={isSelected}
+                              // The name is the accessible label: a colour
+                              // alone tells a screen reader nothing.
+                              aria-label={outOfStock ? `${v.value} (esgotado)` : v.value}
+                              title={v.value}
+                              className={`relative w-[18px] h-[18px] rounded-full transition-[box-shadow,opacity,scale] duration-150 active:scale-[0.92] ${
+                                outOfStock ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-80'
+                              } ${
+                                isSelected
+                                  ? 'ring-1 ring-ink ring-offset-2 ring-offset-paper'
+                                  : 'ring-1 ring-[oklch(0_0_0/0.15)]'
                               }`}
+                              style={{ backgroundColor: v.color ?? '#EFEFEF' }}
                             />
-                          )}
-                        </button>
-                      )
-                    })}
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-x-5 gap-y-2.5">
+                        {items.map((v) => {
+                          const isSelected = selectedVariant?.id === v.id
+                          const outOfStock = v.stock === 0
+                          return (
+                            <button
+                              key={v.id}
+                              onClick={() => !outOfStock && handleVariantChange(v)}
+                              disabled={outOfStock}
+                              aria-pressed={isSelected}
+                              className={`group relative text-[14px] leading-none pb-1 transition-[color,scale] duration-150 active:scale-[0.96] ${
+                                outOfStock
+                                  ? 'text-ink-faint line-through cursor-not-allowed'
+                                  : isSelected
+                                  ? 'text-ink'
+                                  : 'text-ink-muted hover:text-ink'
+                              }`}
+                            >
+                              {v.value}
+                              {!outOfStock && (
+                                <span
+                                  aria-hidden
+                                  className={`pointer-events-none absolute left-0 -bottom-px h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                                    isSelected ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                                  }`}
+                                />
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+
+                    {/* Price difference moves off the swatch, which has no
+                        room for it, onto its own line. */}
+                    {chosen && chosen.price_modifier !== 0 && (
+                      <p className="text-[12px] text-ink-muted mt-2.5 tabular-nums">
+                        {chosen.price_modifier < 0 ? '-' : '+'}€
+                        {Math.abs(chosen.price_modifier).toFixed(2)}
+                      </p>
+                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
 

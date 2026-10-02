@@ -25,11 +25,14 @@ interface ProductFormProps {
 
 interface VariantDraft {
   id: string
-  type: 'color' | 'surprise'
+  /** Group key. Free text: she names the group, so a union would exclude hers. */
+  type: string
   label: string
   value: string
   stock: number
   price_modifier: number
+  /** Hex swatch, or '' when this group has no colour to show. */
+  color: string
   images: string[]
   /** Overrides the product's type for shipping weight. */
   category_id: string
@@ -72,6 +75,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     (product?.variants ?? []).map((v) => ({
       ...v,
       images: variantImages(v),
+      color: v.color ?? '',
       category_id: v.category_id ?? '',
     })) as VariantDraft[]
   )
@@ -210,7 +214,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, images: [], category_id: '' },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, color: '', images: [], category_id: '' },
     ])
   }
 
@@ -272,6 +276,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           value: v.value,
           stock: v.stock,
           price_modifier: v.price_modifier,
+          color: v.color || null,
           images: v.images,
           // The legacy singular column is kept in sync so anything still
           // reading it during the transition shows the lead photo.
@@ -498,7 +503,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
 
             {/* Fields */}
             <div className="flex-1 space-y-2">
-              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
+              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto_72px_72px_auto] gap-2 items-end">
                 {/* Replaces the old single-option "Tipo" select, which did
                     nothing since Surpresa went on hold. This one decides the
                     variant's shipping weight. */}
@@ -526,6 +531,41 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Nome</p>
                   <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
+                </div>
+                {/* A swatch she clicks, never a hex she types. Optional on
+                    purpose: a group of sizes has no colour, and the shop
+                    falls back to showing the option's name. */}
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Cor</p>
+                  <div className="flex items-center gap-1.5 h-9">
+                    <label
+                      className="relative w-9 h-9 rounded-sm border border-gray-300 overflow-hidden cursor-pointer flex-shrink-0"
+                      title={v.color ? `Cor: ${v.color}` : 'Escolher cor'}
+                    >
+                      {v.color ? (
+                        <span className="block w-full h-full" style={{ backgroundColor: v.color }} />
+                      ) : (
+                        // Diagonal rule reads as "none" without needing a word.
+                        <span className="block w-full h-full bg-white bg-[linear-gradient(to_top_right,transparent_47%,#d1d5db_47%,#d1d5db_53%,transparent_53%)]" />
+                      )}
+                      <input
+                        type="color"
+                        value={v.color || '#000000'}
+                        onChange={(e) => updateVariant(v.id, 'color', e.target.value)}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        aria-label="Cor da variante"
+                      />
+                    </label>
+                    {v.color && (
+                      <button
+                        type="button"
+                        onClick={() => updateVariant(v.id, 'color', '')}
+                        className="text-[10px] text-gray-500 hover:text-red-500 transition-colors leading-tight"
+                      >
+                        sem<br />cor
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Stock</p>

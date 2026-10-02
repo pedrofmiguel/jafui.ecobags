@@ -14,7 +14,17 @@ export interface Tag {
 export interface ProductVariant {
   id: string
   product_id: string
-  type: 'color' | 'surprise'
+  /**
+   * The group this option belongs to: 'color' for most products, but a
+   * product may instead group by 'size', 'material' or anything else she
+   * names. Free text rather than a union, because the set is hers to extend
+   * from the backoffice and a union here would silently exclude new groups.
+   *
+   * A product carries ONE group. Every bag is one of a kind, so a variant is
+   * a physical piece, not a point in a size-by-colour matrix.
+   */
+  type: string
+  /** The group's display name, e.g. "Cor". Repeated on each option in it. */
   label: string
   value: string
   stock: number
@@ -23,6 +33,11 @@ export interface ProductVariant {
   image?: string
   /** The variant gallery. Replaces the product gallery while selected. */
   images?: string[]
+  /**
+   * Hex swatch for this option, e.g. '#244B51'. Only meaningful for a colour
+   * group; a size group leaves it null and the option renders as its name.
+   */
+  color?: string | null
   /**
    * The variant's own product type. Takes precedence over the product's for
    * shipping weight, so a collection can hold a porta-chaves and a mochila
@@ -102,6 +117,8 @@ export interface Collection {
   is_featured: boolean
   sort_order: number
   created_at?: string
+  /** Hex band behind this colecao in the front page hero, e.g. '#8A9A6B'. */
+  accent_color?: string | null
   /** Populated on listing pages. */
   products?: Product[]
 }
