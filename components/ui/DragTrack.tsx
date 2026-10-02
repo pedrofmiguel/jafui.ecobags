@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DragTrackProps {
@@ -8,131 +9,118 @@ interface DragTrackProps {
   /** Accessible name for the group, e.g. the section's heading. */
   label: string
   className?: string
+  /** Applied to the inner flex row, for bleed margins and the like. */
   trackClassName?: string
 }
 
+const MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(MOTION_QUERY)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(MOTION_QUERY).matches,
+    () => false
+  )
+}
+
+type Embla = ReturnType<typeof useEmblaCarousel>[1]
+
 /**
- * A horizontal track you can drag, scroll, or step through with buttons.
+ * Reads one boolean off the carousel, kept in step with its own events.
  *
- * `overflow-x-auto` alone is not a slider. It gives touch and trackpad
- * gestures and nothing else: browsers do not implement click-and-drag
- * scrolling, so with the scrollbar hidden a mouse user has no way to move it
- * and no sign that it moves at all. Hence the pointer handlers and the
- * arrows, which are also the only affordance that shows up in a screenshot.
+ * Calling setState from an effect body to seed this trips
+ * react-hooks/set-state-in-effect. Subscribing instead is both the rule's
+ * intent and simpler: the snapshot is read on demand, so there is no moment
+ * where React's copy and the carousel's disagree.
+ */
+function useEmblaFlag(embla: Embla, read: (e: NonNullable<Embla>) => boolean): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!embla) return () => {}
+      embla.on('select', onChange).on('reInit', onChange)
+      return () => {
+        embla.off('select', onChange).off('reInit', onChange)
+      }
+    },
+    [embla]
+  )
+  return useSyncExternalStore(
+    subscribe,
+    () => (embla ? read(embla) : false),
+    () => false
+  )
+}
+
+const readPrev = (e: NonNullable<Embla>) => e.canScrollPrev()
+const readNext = (e: NonNullable<Embla>) => e.canScrollNext()
+
+/**
+ * A horizontal track you can drag, flick, or step through with buttons.
  *
- * Scroll snapping is left to CSS. The buttons step by the first child's
- * width so a step always lands on a slide, whatever the breakpoint sizes
- * them to.
+ * This was hand-rolled on `overflow-x-auto` plus CSS scroll snapping, and
+ * dragging it felt awful. The reason is that `snap-mandatory` and a script
+ * writing `scrollLeft` are fighting for the same value: every frame the drag
+ * moved the track, the snap rule pulled it back toward the nearest slide, so
+ * the motion arrived as a stutter rather than as movement. Throttling the
+ * handler would not have helped, because the jitter was the browser
+ * correcting the script rather than the script running too often.
+ *
+ * Embla owns the transform instead of the scroll position, so nothing
+ * competes with it. It is also what shadcn's carousel is built on, and it
+ * brings the parts that are genuinely tedious to get right: pointer and
+ * touch unified, momentum after a flick, and a drag threshold that does not
+ * swallow clicks on links inside a slide.
  */
 export function DragTrack({ children, label, className = '', trackClassName = '' }: DragTrackProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [atStart, setAtStart] = useState(true)
-  const [atEnd, setAtEnd] = useState(true)
-  const [dragging, setDragging] = useState(false)
+  const still = usePrefersReducedMotion()
 
-  // Drag bookkeeping lives in a ref: it changes on every pointermove and
-  // would re-render the whole track on each frame as state.
-  const drag = useRef({ active: false, startX: 0, startLeft: 0, moved: 0 })
+  const [emblaRef, embla] = useEmblaCarousel({
+    align: 'start',
+    // Stops the last slide being dragged into empty space at the end.
+    containScroll: 'trimSnaps',
+    // Snapping to the nearest slide is the point, so dragFree stays off.
+    dragFree: false,
+    // Embla's units, not milliseconds. 0 makes a step arrive instantly,
+    // which is what someone asking for reduced motion wants.
+    duration: still ? 0 : 22,
+  })
 
-  const measure = useCallback(() => {
-    const el = ref.current
-    if (!el) return
-    const max = el.scrollWidth - el.clientWidth
-    setAtStart(el.scrollLeft <= 1)
-    // 1px of slack: fractional widths mean scrollLeft rarely equals max.
-    setAtEnd(el.scrollLeft >= max - 1)
-  }, [])
+  // reInit fires when slides change or the container resizes, which is what
+  // keeps these honest across breakpoints.
+  const canPrev = useEmblaFlag(embla, readPrev)
+  const canNext = useEmblaFlag(embla, readNext)
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [measure])
-
-  function step(direction: 1 | -1) {
-    const el = ref.current
-    if (!el) return
-    const first = el.firstElementChild as HTMLElement | null
-    const by = first ? first.offsetWidth + 24 : el.clientWidth * 0.8
-    el.scrollBy({ left: by * direction, behavior: 'smooth' })
-  }
-
-  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    // Touch already scrolls natively; hijacking it would fight the browser.
-    if (e.pointerType === 'touch') return
-    const el = ref.current
-    if (!el) return
-    drag.current = { active: true, startX: e.clientX, startLeft: el.scrollLeft, moved: 0 }
-    setDragging(true)
-    el.setPointerCapture(e.pointerId)
-  }
-
-  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!drag.current.active) return
-    const el = ref.current
-    if (!el) return
-    const dx = e.clientX - drag.current.startX
-    drag.current.moved = Math.max(drag.current.moved, Math.abs(dx))
-    el.scrollLeft = drag.current.startLeft - dx
-  }
-
-  function endDrag(e: React.PointerEvent<HTMLDivElement>) {
-    if (!drag.current.active) return
-    drag.current.active = false
-    setDragging(false)
-    ref.current?.releasePointerCapture(e.pointerId)
-  }
-
-  /**
-   * Swallows the click that ends a drag.
-   *
-   * Without this, dragging across a slide that happens to be a link would
-   * also follow it on release. Only a real drag is suppressed, so a plain
-   * click still works.
-   */
-  function onClickCapture(e: React.MouseEvent) {
-    if (drag.current.moved > 6) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    drag.current.moved = 0
-  }
-
-  const canScroll = !(atStart && atEnd)
+  const scrollable = canPrev || canNext
 
   return (
-    <div className={`relative ${className}`}>
-      <div
-        ref={ref}
-        onScroll={measure}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onClickCapture={onClickCapture}
-        role="group"
-        aria-label={label}
-        tabIndex={0}
-        className={`flex gap-6 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink ${
-          canScroll ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
-        } ${dragging ? 'select-none [&_img]:pointer-events-none' : ''} ${trackClassName}`}
-      >
-        {children}
+    <div className={className}>
+      {/* Embla measures and clips this element, so a bleed margin belongs
+          here rather than on the row inside it: on the row it would just be
+          cropped by this overflow. */}
+      <div ref={emblaRef} className={`overflow-hidden ${trackClassName}`}>
+        <div
+          className={`flex gap-6 ${scrollable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+          role="group"
+          aria-label={label}
+        >
+          {children}
+        </div>
       </div>
 
-      {canScroll && (
+      {scrollable && (
         <div className="flex gap-2 mt-4">
           {([
-            ['prev', -1, atStart, ChevronLeft, 'Anterior'],
-            ['next', 1, atEnd, ChevronRight, 'Seguinte'],
-          ] as const).map(([key, dir, disabled, Icon, aria]) => (
+            ['prev', () => embla?.scrollPrev(), !canPrev, ChevronLeft, 'Anterior'],
+            ['next', () => embla?.scrollNext(), !canNext, ChevronRight, 'Seguinte'],
+          ] as const).map(([key, go, disabled, Icon, aria]) => (
             <button
               key={key}
               type="button"
-              onClick={() => step(dir)}
+              onClick={go}
               disabled={disabled}
               aria-label={aria}
               className="w-9 h-9 flex items-center justify-center border border-ink text-ink transition-[background-color,color,opacity,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96] disabled:opacity-25 disabled:pointer-events-none"

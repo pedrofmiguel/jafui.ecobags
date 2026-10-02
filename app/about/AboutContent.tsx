@@ -411,7 +411,7 @@ function Section({ s }: { s: SectionDef }) {
                 {images.map((src, i) => (
                   <div
                     key={src ?? i}
-                    className="snap-start shrink-0 w-[78%] sm:w-[52%] md:w-[38%] last:pr-6 sm:last:pr-10"
+                    className="shrink-0 w-[78%] sm:w-[52%] md:w-[38%]"
                   >
                     <Figure src={src} ratio="aspect-[4/3]" caption={cap(i)} />
                   </div>
