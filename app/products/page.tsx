@@ -1,20 +1,34 @@
+import Link from 'next/link'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
-import { ProductGrid } from '@/components/products/ProductGrid'
-import { dictionaries } from '@/lib/i18n/dictionaries'
-import type { Collection, Product, Tag } from '@/types'
+import { ProductCard } from '@/components/products/ProductCard'
+import { getT } from '@/lib/i18n/server'
+import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
 
+/** Products shown beside a coleção before you have to open it. */
+const PREVIEW = 4
+
+/**
+ * The Loja is a stack of coleções, one per row: the name, her description,
+ * then a band whose first cell is the coleção's cover and whose remaining
+ * cells are a few of its pieces.
+ *
+ * Products that belong to no coleção are not dropped. They collect in a
+ * final row, because a loose piece is still for sale and the row structure
+ * would otherwise make it unreachable from here.
+ */
 export default async function ProductsPage() {
   const supabase = await createClient()
+  const t = await getT()
 
-  const [{ data: rawProducts }, { data: tags }, { data: rawCollections }] = await Promise.all([
+  const [{ data: rawProducts }, { data: rawCollections }] = await Promise.all([
     supabase
       .from('products')
-      .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*)')
+      .select('*, product_variants(*)')
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
-    supabase.from('tags').select('*').order('name'),
     supabase
       .from('collections')
       .select('*')
@@ -23,11 +37,9 @@ export default async function ProductsPage() {
       .order('name'),
   ])
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const products: Product[] = (rawProducts ?? []).map((p: any) => ({
+  const products = ((rawProducts ?? []) as Product[]).map((p) => ({
     ...p,
-    tags: p.product_tags?.map((pt: { tags: unknown }) => pt.tags).filter(Boolean) ?? [],
-    variants: p.product_variants ?? [],
+    variants: p.variants ?? [],
   }))
 
   const byCollection = new Map<string, Product[]>()
@@ -38,35 +50,91 @@ export default async function ProductsPage() {
     byCollection.set(p.collection_id, list)
   }
 
-  // An empty coleção is hidden: there is nothing to browse into, and that is
-  // the state every coleção is in the moment it is created.
-  const collections: Collection[] = ((rawCollections ?? []) as Collection[])
+  // An empty coleção has nothing to show beside its cover, so it is skipped
+  // rather than rendered as a title above four gaps.
+  const collections = ((rawCollections ?? []) as Collection[])
     .map((c) => ({ ...c, products: byCollection.get(c.id) ?? [] }))
     .filter((c) => (c.products?.length ?? 0) > 0)
 
-  return (
-    // pt-32 clears the fixed header, which carries no surface of its own and
-    // so cannot push content down the way a solid bar would.
-    <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-32 pb-28">
-      <header className="rise flex items-baseline justify-between gap-6 mb-12">
-        <div>
-          <h1 className="text-[28px] sm:text-[34px] leading-none tracking-[-0.02em] text-ink">
-            {dictionaries.pt.nav.shop}
-          </h1>
-          <p className="text-[13px] text-ink-muted mt-1.5">{dictionaries.en.nav.shop}</p>
-        </div>
-        <p className="text-[11px] text-ink-faint tabular-nums flex-shrink-0">
-          {String(products.length).padStart(2, '0')}
-        </p>
-      </header>
+  const loose = products.filter((p) => !p.collection_id)
 
-      <div className="rise" style={{ animationDelay: '100ms' }}>
-        <ProductGrid
-          products={products}
-          collections={collections}
-          tags={(tags as Tag[]) ?? []}
-        />
-      </div>
+  return (
+    <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-28 pb-28">
+      {collections.map((collection, i) => (
+        <section
+          key={collection.id}
+          className="rise mb-24 sm:mb-32"
+          style={{ animationDelay: `${Math.min(i, 4) * 70}ms` }}
+        >
+          <h2 className="text-[clamp(1.9rem,3.4vw,2.75rem)] leading-[1.05] tracking-[-0.03em] text-ink">
+            {collection.name}
+          </h2>
+
+          {collection.description && (
+            <p className="mt-5 text-[14px] text-ink-muted leading-[1.5] max-w-[34ch] whitespace-pre-line">
+              {collection.description}
+            </p>
+          )}
+
+          {/* One band: the cover leads, its pieces follow. Below lg it drops
+              to two columns, where a five-across row would be unreadable. */}
+          <div className="mt-10 grid grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-10">
+            <div className="flex flex-col">
+              <Link
+                href={`/collections/${collection.slug}`}
+                className="group self-start mb-3 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+              >
+                {t.shop.seeCollection}
+                <span
+                  aria-hidden
+                  className="block h-px w-full bg-current origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+                />
+              </Link>
+
+              <Link
+                href={`/collections/${collection.slug}`}
+                className="relative flex-1 min-h-[200px] overflow-hidden bg-[#EFEFEF] group"
+                aria-label={collection.name}
+              >
+                {collection.image && (
+                  <Image
+                    src={collection.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1024px) 50vw, 20vw"
+                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                  />
+                )}
+                <span
+                  aria-hidden
+                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+                />
+              </Link>
+            </div>
+
+            {(collection.products ?? []).slice(0, PREVIEW).map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {loose.length > 0 && (
+        <section className="rise">
+          <h2 className="text-[clamp(1.9rem,3.4vw,2.75rem)] leading-[1.05] tracking-[-0.03em] text-ink mb-10">
+            {t.shop.looseTitle}
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
+            {loose.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {collections.length === 0 && loose.length === 0 && (
+        <p className="py-32 text-center text-[13px] text-ink-muted">{t.shop.noResults}</p>
+      )}
     </div>
   )
 }

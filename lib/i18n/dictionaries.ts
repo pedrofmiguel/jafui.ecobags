@@ -78,6 +78,8 @@ const pt = {
     rights: 'Porto',
   },
   shop: {
+    seeCollection: 'Ver toda a coleção',
+    looseTitle: 'Outras peças',
     all: 'Todos',
     productTypes: 'Tipo',
     search: 'Pesquisar artigos...',
@@ -275,6 +277,8 @@ const en: Dictionary = {
     rights: 'Porto',
   },
   shop: {
+    seeCollection: 'See the whole collection',
+    looseTitle: 'Other pieces',
     all: 'All',
     productTypes: 'Type',
     search: 'Search items...',
