@@ -78,11 +78,15 @@ export default async function ProductsPage() {
 
           {/* One band: the cover leads, its pieces follow. Below lg it drops
               to two columns, where a five-across row would be unreadable. */}
-          <div className="mt-10 grid grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-10">
-            <div className="flex flex-col">
+          <div className="mt-12 grid grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-10 items-start">
+            {/* The link floats above the cover instead of sitting in the
+                flow. In the flow it pushed the cover down by its own height,
+                so the coleccao's picture started lower than the pieces beside
+                it and the row never lined up. */}
+            <div className="relative">
               <Link
                 href={`/collections/${collection.slug}`}
-                className="group self-start mb-3 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+                className="group absolute -top-7 left-0 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
               >
                 {t.shop.seeCollection}
                 <span
@@ -91,9 +95,11 @@ export default async function ProductsPage() {
                 />
               </Link>
 
+              {/* Same ratio as a ProductCard's photograph, so the cover and
+                  the pieces share a top and a bottom edge. */}
               <Link
                 href={`/collections/${collection.slug}`}
-                className="relative flex-1 min-h-[200px] overflow-hidden bg-[#EFEFEF] group"
+                className="relative block aspect-[4/5] overflow-hidden bg-[#D9D9D9] group"
                 aria-label={collection.name}
               >
                 {collection.image && (

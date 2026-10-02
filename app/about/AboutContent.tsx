@@ -88,7 +88,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'essencia',
-    slots: 2,
+    slots: 5,
     layout: 'essay',
     title: 'A Nossa *Essência*',
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
@@ -400,16 +400,27 @@ function Section({ s }: { s: SectionDef }) {
             </Reveal>
           )}
           {images.length > 0 && (
-            <div className="mt-14 grid grid-cols-12 gap-x-6 gap-y-12">
-              <Reveal delay={90} className="col-span-12 md:col-span-6 md:col-start-3">
-                <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
-              </Reveal>
-              {images.length > 1 && (
-                <Reveal delay={150} className="col-span-12 md:col-span-4 md:col-start-9">
-                  <Figure src={images[1]} ratio="aspect-[4/3]" caption={cap(1)} />
-                </Reveal>
-              )}
-            </div>
+            <Reveal delay={90} className="mt-14 md:pl-[16.666%]">
+              {/* Scroll-snap rather than scripted: it is already draggable and
+                  keyboard-scrollable with no JavaScript, and arrows can be
+                  layered on later without changing the markup. The negative
+                  margin lets the track bleed to the viewport edge while the
+                  first slide stays on the text's column. */}
+              <div
+                className="-mr-6 sm:-mr-10 flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                role="group"
+                aria-label={s.title.replace(/\*/g, '')}
+              >
+                {images.map((src, i) => (
+                  <div
+                    key={src ?? i}
+                    className="snap-start shrink-0 w-[78%] sm:w-[52%] md:w-[38%] last:pr-6 sm:last:pr-10"
+                  >
+                    <Figure src={src} ratio="aspect-[4/3]" caption={cap(i)} />
+                  </div>
+                ))}
+              </div>
+            </Reveal>
           )}
         </section>
       )
