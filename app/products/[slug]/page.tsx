@@ -91,8 +91,11 @@ export default async function ProductPage({ params }: PageProps) {
     <>
       <ProductInteractive product={product} />
 
+      {/* Matches the product block's own container, and keeps real air above
+          it: flush against the photograph the row read as part of the piece
+          rather than as other pieces. */}
       {related.length > 0 && (
-        <section className="max-w-[1400px] mx-auto px-6 sm:px-8 pb-24 sm:pb-32">
+        <section className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24 sm:pb-32">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {related.map((p) => (
               <ProductCard key={p.id} product={{ ...p, variants: p.variants ?? [] }} />

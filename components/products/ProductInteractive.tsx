@@ -6,9 +6,9 @@ import Link from 'next/link'
 import { useCartStore } from '@/lib/stores/cart'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Heart, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Heart, ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { galleryFor, variantImages as variantGallery } from '@/lib/products'
+import { galleryFor } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 
 interface ProductInteractiveProps {
@@ -16,13 +16,17 @@ interface ProductInteractiveProps {
 }
 
 /**
- * The same split as the front page: photograph on one side, a narrow column
- * of type on the other, butted together with no container between them.
+ * Built to the 20260613 frame.
  *
- * Variants are set as plain type with a rule under the chosen one, the same
- * device the catalogue filters and the header use. The bordered buttons this
- * replaced were the heaviest objects in the column and competed with the one
- * control that matters here, which is the add to basket.
+ * Two details carry the composition. The type column hangs from the bottom
+ * rather than starting at the top: in the frame the button's baseline and the
+ * thumbnail strip's baseline are the same line, which is what stops the two
+ * columns reading as separate things that happen to sit side by side.
+ *
+ * And the photograph sits on white with no well, contained rather than
+ * cropped. The frame uses cut-out studio shots; a photograph with its own
+ * background letterboxes instead of being cut into, which is the kinder
+ * failure of the two.
  */
 export function ProductInteractive({ product }: ProductInteractiveProps) {
   const { t } = useT()
@@ -33,34 +37,32 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
   const [activeImage, setActiveImage] = useState<string | null>(
     galleryFor(product, firstVariant)[0] ?? fallback
   )
-
-  // The strip under the main image is the selected variant's own gallery.
-  // When a variant has no photos the product gallery further down covers it,
-  // so the strip stays hidden rather than repeating those thumbnails.
-  const variantStrip = selectedVariant ? variantGallery(selectedVariant) : []
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
 
   const { addItem: addToCart } = useCartStore()
   const { addItem: addToWish, removeItem: removeWish, hasItem } = useWishlistStore()
   const wished = hasItem(product.id)
 
-  // Keyboard navigation + scroll lock for lightbox
+  // The strip is whatever gallery is in play: the chosen variant's own
+  // photographs when it has them, the product's otherwise.
+  const gallery = galleryFor(product, selectedVariant)
+  const activeIndex = Math.max(0, gallery.indexOf(activeImage ?? ''))
+
+  // Keyboard navigation and scroll lock for the lightbox.
   useEffect(() => {
-    if (lightboxIndex === null) return
+    if (!lightboxOpen) return
     document.body.style.overflow = 'hidden'
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setLightboxIndex(null)
-      if (e.key === 'ArrowLeft')
-        setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
-      if (e.key === 'ArrowRight')
-        setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
+      if (e.key === 'Escape') setLightboxOpen(false)
+      if (e.key === 'ArrowLeft') setActiveImage(gallery[(activeIndex - 1 + gallery.length) % gallery.length])
+      if (e.key === 'ArrowRight') setActiveImage(gallery[(activeIndex + 1) % gallery.length])
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [lightboxIndex, product.images.length])
+  }, [lightboxOpen, gallery, activeIndex])
 
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
@@ -116,135 +118,139 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
   )
 
   const finalPrice = product.price + (selectedVariant?.price_modifier ?? 0)
+  const backHref = product.collection ? `/collections/${product.collection.slug}` : '/products'
+  const backLabel = product.collection ? product.collection.name : t.product.backToShop
 
   return (
     <>
-      <section className="grid grid-cols-1 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_480px] lg:min-h-[100dvh]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-28">
 
-        {/* ── Photograph ── */}
-        <div className="relative min-h-[58dvh] lg:min-h-0 bg-[#EFEFEF]">
-          {activeImage ? (
-            <Image
-              src={activeImage}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 65vw"
-              className="object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-[12px] text-ink-faint">{t.product.noImage}</span>
-            </div>
-          )}
+        {/* Set large, and at the page's own margin rather than on the content
+            grid, exactly as the frame places it. */}
+        <Link
+          href={backHref}
+          className="group inline-flex items-center gap-3 text-[18px] sm:text-[21px] tracking-[-0.01em] text-ink hover:text-ink-muted transition-colors duration-150"
+        >
+          <ArrowLeft
+            size={22}
+            strokeWidth={1.5}
+            aria-hidden
+            className="transition-transform duration-200 ease-out group-hover:-translate-x-1 motion-reduce:transition-none"
+          />
+          {backLabel}
+        </Link>
 
+        <div className="mt-10 sm:mt-14 grid grid-cols-12 gap-x-6 lg:gap-x-10 gap-y-12">
 
-          {/* Variant gallery, over the photograph rather than beside it, so
-              the type column stays a single uninterrupted reading order. */}
-          {variantStrip.length > 1 && (
-            <div className="absolute left-6 bottom-6 sm:left-8 sm:bottom-8 flex gap-2">
-              {variantStrip.map((img, i) => (
-                <button
-                  key={img}
-                  onClick={() => setActiveImage(img)}
-                  aria-label={`${product.name} ${i + 1}`}
-                  aria-pressed={activeImage === img}
-                  className={`relative w-12 h-12 sm:w-14 sm:h-14 overflow-hidden bg-white/10 backdrop-blur-[2px] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
-                    activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-90'
-                  }`}
-                >
-                  <Image src={img} alt="" fill sizes="56px" className="object-cover" />
-                  <span
-                    aria-hidden
-                    className={`absolute inset-0 outline -outline-offset-1 transition-[outline-color] duration-150 ${
-                      activeImage === img ? 'outline-2 outline-white' : 'outline-1 outline-white/40'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          {/* ── Photographs ── */}
+          <div className="col-span-12 lg:col-span-5 lg:col-start-2">
+            <button
+              type="button"
+              onClick={() => activeImage && setLightboxOpen(true)}
+              aria-label={t.product.morePhotos}
+              className="relative block w-full aspect-square overflow-hidden transition-[scale] duration-150 active:scale-[0.995]"
+            >
+              {activeImage ? (
+                <Image
+                  src={activeImage}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-contain"
+                />
+              ) : (
+                <span className="absolute inset-0 bg-[#D9D9D9]" />
+              )}
+            </button>
 
-        {/* ── Type column ── */}
-        <div className="flex flex-col gap-10 px-6 sm:px-8 pt-10 pb-12 lg:pt-24">
-
-          <Link
-            href={product.collection ? `/collections/${product.collection.slug}` : '/products'}
-            className="inline-flex items-center gap-1 self-start text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
-          >
-            <ChevronLeft size={14} strokeWidth={1.5} aria-hidden />
-            {product.collection ? product.collection.name : t.product.backToShop}
-          </Link>
-
-          <div>
-            <h1 className="text-[26px] sm:text-[32px] leading-[1.05] tracking-[-0.02em] text-ink text-balance">
-              {product.name}
-            </h1>
-            <p className="mt-2.5 text-[15px] text-ink tabular-nums">€{finalPrice.toFixed(2)}</p>
+            {gallery.length > 1 && (
+              <>
+                {/* Rules off the image column only, as in the frame. */}
+                <div className="border-t border-ink mt-4" />
+                <div className="mt-5 grid grid-cols-5 gap-5">
+                  {gallery.map((img, i) => (
+                    <button
+                      key={img}
+                      onClick={() => setActiveImage(img)}
+                      aria-label={`${product.name} ${i + 1}`}
+                      aria-pressed={activeImage === img}
+                      className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
+                        activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-85'
+                      }`}
+                    >
+                      <Image src={img} alt="" fill sizes="110px" className="object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
-          {product.tags && product.tags.length > 0 && (
-            <p className="text-[11px] text-ink-faint">
-              {product.tags.map((tag) => tag.name).join(', ')}
-            </p>
-          )}
+          {/* ── Type ──
+              justify-end is the composition: the button's baseline lands on
+              the thumbnail strip's, rather than the column starting level
+              with the top of the photograph. */}
+          <div className="col-span-12 lg:col-span-4 lg:col-start-8 flex flex-col justify-end">
+            <h1 className="text-[20px] sm:text-[22px] tracking-[0.01em] uppercase text-ink">
+              {product.name}
+            </h1>
+            <p className="mt-1.5 text-[18px] text-ink tabular-nums">€{finalPrice.toFixed(2)}</p>
 
-          {product.description && (
-            <p className="text-[14px] text-ink-muted leading-[1.6] max-w-[44ch] whitespace-pre-line">
-              {product.description}
-            </p>
-          )}
+            {product.tags && product.tags.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {product.tags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="inline-flex items-center h-[22px] px-3 rounded-full border border-ink text-[10px] tracking-[0.12em] uppercase text-ink"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
 
-          {Object.keys(byType).length > 0 && (
-            <div className="space-y-7">
-              {Object.entries(byType).map(([type, items]) => {
-                // A group renders as swatches only when its options actually
-                // carry colours. A group of sizes has none, so it falls back
-                // to names rather than painting a row of identical dots.
-                const asSwatches = items.some((v) => v.color)
-                const chosen = items.find((v) => v.id === selectedVariant?.id)
+            {Object.keys(byType).length > 0 && (
+              <div className="mt-7 space-y-6">
+                {Object.entries(byType).map(([type, items]) => {
+                  // Swatches only where the options actually carry colours; a
+                  // group of sizes would otherwise be a row of identical dots.
+                  const asSwatches = items.some((v) => v.color)
+                  const chosen = items.find((v) => v.id === selectedVariant?.id)
 
-                return (
-                  <div key={type}>
-                    {/* The design names the chosen option here rather than the
-                        group, so the swatches below need no caption. */}
-                    <p className="text-[14px] text-ink mb-3">
-                      {chosen?.value ?? items[0]?.label ?? type}
-                    </p>
+                  return (
+                    <div key={type}>
+                      <p className="text-[15px] text-ink mb-3">
+                        {chosen?.value ?? items[0]?.label ?? type}
+                      </p>
 
-                    {asSwatches ? (
-                      <div className="flex flex-wrap gap-2.5">
+                      <div className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}>
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id
                           const outOfStock = v.stock === 0
-                          return (
-                            <button
-                              key={v.id}
-                              onClick={() => !outOfStock && handleVariantChange(v)}
-                              disabled={outOfStock}
-                              aria-pressed={isSelected}
-                              // The name is the accessible label: a colour
-                              // alone tells a screen reader nothing.
-                              aria-label={outOfStock ? `${v.value} (esgotado)` : v.value}
-                              title={v.value}
-                              className={`relative w-[18px] h-[18px] rounded-full transition-[box-shadow,opacity,scale] duration-150 active:scale-[0.92] ${
-                                outOfStock ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-80'
-                              } ${
-                                isSelected
-                                  ? 'ring-1 ring-ink ring-offset-2 ring-offset-paper'
-                                  : 'ring-1 ring-[oklch(0_0_0/0.15)]'
-                              }`}
-                              style={{ backgroundColor: v.color ?? '#EFEFEF' }}
-                            />
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-x-5 gap-y-2.5">
-                        {items.map((v) => {
-                          const isSelected = selectedVariant?.id === v.id
-                          const outOfStock = v.stock === 0
+
+                          if (asSwatches) {
+                            return (
+                              <button
+                                key={v.id}
+                                onClick={() => !outOfStock && handleVariantChange(v)}
+                                disabled={outOfStock}
+                                aria-pressed={isSelected}
+                                // A colour alone tells a screen reader nothing.
+                                aria-label={outOfStock ? `${v.value} (esgotado)` : v.value}
+                                title={v.value}
+                                className={`w-[21px] h-[21px] rounded-full transition-[box-shadow,opacity,scale] duration-150 active:scale-[0.92] ${
+                                  outOfStock ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-80'
+                                } ${
+                                  isSelected
+                                    ? 'ring-1 ring-ink ring-offset-2 ring-offset-paper'
+                                    : 'ring-1 ring-[oklch(0_0_0/0.15)]'
+                                }`}
+                                style={{ backgroundColor: v.color ?? '#D9D9D9' }}
+                              />
+                            )
+                          }
+
                           return (
                             <button
                               key={v.id}
@@ -272,116 +278,98 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                           )
                         })}
                       </div>
-                    )}
 
-                    {/* Price difference moves off the swatch, which has no
-                        room for it, onto its own line. */}
-                    {chosen && chosen.price_modifier !== 0 && (
-                      <p className="text-[12px] text-ink-muted mt-2.5 tabular-nums">
-                        {chosen.price_modifier < 0 ? '-' : '+'}€
-                        {Math.abs(chosen.price_modifier).toFixed(2)}
-                      </p>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
+                      {chosen && chosen.price_modifier !== 0 && (
+                        <p className="text-[12px] text-ink-muted mt-2.5 tabular-nums">
+                          {chosen.price_modifier < 0 ? '-' : '+'}€
+                          {Math.abs(chosen.price_modifier).toFixed(2)}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
 
-          <div className="flex items-stretch gap-3 pt-2">
-            <button
-              onClick={handleAddToCart}
-              className="flex-1 bg-ink text-paper text-[13px] py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
-            >
-              {t.product.addToCart}
-            </button>
-            <button
-              onClick={toggleWishlist}
-              aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
-              aria-pressed={wished}
-              className="w-12 flex items-center justify-center border border-border hover:border-ink transition-[border-color,scale] duration-150 active:scale-[0.96]"
-            >
-              <Heart
-                size={16}
-                strokeWidth={1.5}
-                className={wished ? 'fill-ink stroke-ink' : 'stroke-ink-muted'}
-              />
-            </button>
-          </div>
+            {product.description && (
+              <p className="mt-7 text-[16px] text-ink leading-[1.35] whitespace-pre-line">
+                {product.description}
+              </p>
+            )}
 
-          <p className="text-[11px] text-ink-faint leading-[1.6] whitespace-pre-line mt-auto">
-            {t.product.craftNote}
-          </p>
-        </div>
-      </section>
+            {/* The frame prints an English paragraph in grey beneath the
+                Portuguese one. Not built: products carry a single
+                `description`, so showing a second would need a column on
+                products and a second field for her to fill in a language she
+                may not write. Worth deciding rather than assuming. */}
 
-      {/* ── Further photographs ── */}
-      {product.images.length > 1 && (
-        <section className="max-w-[1400px] mx-auto px-6 sm:px-8 py-20 sm:py-24">
-          <p className="text-[11px] text-ink-faint mb-5">{t.product.morePhotos}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-5">
-            {product.images.map((img, i) => (
+            <div className="mt-9 flex items-stretch gap-3">
               <button
-                key={img}
-                onClick={() => setLightboxIndex(i)}
-                className="group relative aspect-[4/5] overflow-hidden bg-[#EFEFEF] transition-[scale] duration-150 active:scale-[0.99]"
+                onClick={handleAddToCart}
+                className="flex-1 h-[47px] border border-ink text-ink text-[13px] tracking-[0.08em] uppercase transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]"
               >
-                <Image
-                  src={img}
-                  alt={`${product.name} ${i + 1}`}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                />
-                <span
-                  aria-hidden
-                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+                {t.product.addToCart}
+              </button>
+
+              {/* Kept, though the frame has no heart here. Without it the one
+                  piece someone is actually looking at is the only piece on the
+                  site they cannot save. */}
+              <button
+                onClick={toggleWishlist}
+                aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
+                aria-pressed={wished}
+                className="w-[47px] flex items-center justify-center border border-ink transition-[background-color,scale] duration-150 hover:bg-ink/5 active:scale-[0.96]"
+              >
+                <Heart
+                  size={16}
+                  strokeWidth={1.5}
+                  className={wished ? 'fill-ink stroke-ink' : 'stroke-ink'}
                 />
               </button>
-            ))}
+            </div>
+
+            <p className="mt-6 text-[11px] text-ink-faint leading-[1.6] whitespace-pre-line">
+              {t.product.craftNote}
+            </p>
           </div>
-        </section>
-      )}
+        </div>
+      </div>
 
       {/* ── Lightbox ── */}
-      {lightboxIndex !== null && (
+      {lightboxOpen && activeImage && (
         <div
           className="fixed inset-0 z-50 bg-paper flex items-center justify-center rise"
-          onClick={() => setLightboxIndex(null)}
+          onClick={() => setLightboxOpen(false)}
           role="dialog"
           aria-modal="true"
         >
           <button
-            onClick={() => setLightboxIndex(null)}
+            onClick={() => setLightboxOpen(false)}
             className="absolute top-6 right-6 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
             aria-label="Fechar"
           >
             <X size={20} strokeWidth={1.5} />
           </button>
 
-          <span className="absolute top-6 left-1/2 -translate-x-1/2 text-[11px] text-ink-faint tabular-nums">
-            {String(lightboxIndex + 1).padStart(2, '0')} / {String(product.images.length).padStart(2, '0')}
-          </span>
+          {gallery.length > 1 && (
+            <span className="absolute top-6 left-1/2 -translate-x-1/2 text-[11px] text-ink-faint tabular-nums">
+              {String(activeIndex + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}
+            </span>
+          )}
 
           <div
             className="relative w-full max-w-4xl h-[78vh] mx-6 sm:mx-20"
             onClick={(e) => e.stopPropagation()}
           >
-            <Image
-              src={product.images[lightboxIndex]}
-              alt={`${product.name} ${lightboxIndex + 1}`}
-              fill
-              sizes="100vw"
-              className="object-contain"
-            />
+            <Image src={activeImage} alt={product.name} fill sizes="100vw" className="object-contain" />
           </div>
 
-          {product.images.length > 1 && (
+          {gallery.length > 1 && (
             <>
               <button
                 onClick={(e) => {
                   e.stopPropagation()
-                  setLightboxIndex((i) => (i === null ? 0 : (i - 1 + product.images.length) % product.images.length))
+                  setActiveImage(gallery[(activeIndex - 1 + gallery.length) % gallery.length])
                 }}
                 className="absolute left-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
                 aria-label="Imagem anterior"
@@ -391,7 +379,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               <button
                 onClick={(e) => {
                   e.stopPropagation()
-                  setLightboxIndex((i) => (i === null ? 0 : (i + 1) % product.images.length))
+                  setActiveImage(gallery[(activeIndex + 1) % gallery.length])
                 }}
                 className="absolute right-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
                 aria-label="Próxima imagem"
