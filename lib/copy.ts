@@ -70,27 +70,7 @@ export function normaliseCopy(raw: unknown): LocalisedCopy {
   return { pt: o as SiteCopy }
 }
 
-/**
- * One panel of the front page hero.
- *
- * The band's colour is per slide rather than global: the designer's frames
- * show the same composition in sage, burnt orange, tan and blue, cycling.
- * Copy is optional so a slide can be a photograph and a colour alone.
- */
-export interface HeroSlide {
-  image?: string
-  /** Hex for the band beside the photograph, e.g. '#8A9A6B'. */
-  accent?: string
-  eyebrow?: string
-  body?: string
-  /** Label and target for the slide's link, both optional. */
-  ctaLabel?: string
-  ctaHref?: string
-}
-
 export interface SiteCopy {
-  /** Front page hero panels, in order. Empty falls back to a single plain one. */
-  hero?: HeroSlide[]
   navShop?: string
   navAbout?: string
   navHowItWorks?: string

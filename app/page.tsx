@@ -2,10 +2,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { CollectionRow } from '@/components/products/CollectionRow'
-import { HeroSlider } from '@/components/home/HeroSlider'
-import { dictionaries } from '@/lib/i18n/dictionaries'
-import { getLocale, getSiteCopy, getT } from '@/lib/i18n/server'
-import type { HeroSlide } from '@/lib/copy'
+import { Hero } from '@/components/home/Hero'
+import { getT } from '@/lib/i18n/server'
 import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
@@ -21,12 +19,7 @@ export const revalidate = 60
  * dictionaries instead of following the visitor's chosen locale.
  */
 export default async function HomePage() {
-  const [supabase, locale, copy, t] = await Promise.all([
-    createClient(),
-    getLocale(),
-    getSiteCopy(),
-    getT(),
-  ])
+  const [supabase, t] = await Promise.all([createClient(), getT()])
 
   // The front page shows coleções, not individual products: it is a way in
   // to the work rather than a catalogue, and the catalogue lives at /products.
@@ -79,30 +72,14 @@ export default async function HomePage() {
     variants: p.variants ?? [],
   }))
 
-  const pt = dictionaries.pt.home
-  const en = dictionaries.en.home
-  const slice = (copy?.[locale] ?? copy?.pt) ?? {}
-
-  // Until she adds panels in the backoffice the hero still has something to
-  // show: the brand line on the default band, with an empty well where the
-  // photograph goes. Deliberately no stock shot - the same grey the rest of
-  // the site uses for a picture that is not there yet, so it reads as
-  // unfilled rather than as a choice someone made.
-  const slides: HeroSlide[] =
-    slice.hero && slice.hero.length > 0
-      ? slice.hero
-      : [
-          {
-            eyebrow: pt.eyebrow,
-            body: `${pt.tagline} ${pt.taglineSecond}`,
-            ctaLabel: en.newArrival,
-            ctaHref: '/products',
-          },
-        ]
-
   return (
     <>
-      <HeroSlider slides={slides} />
+      <Hero
+        eyebrow={t.home.eyebrow}
+        body={`${t.home.tagline} ${t.home.taglineSecond}`}
+        ctaLabel={t.home.newArrival}
+        ctaHref="/products"
+      />
 
       {/* ── Coleções ────────────────────────────────────────────
           One row each: the cover, then two of its pieces. The Loja
