@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { getT } from '@/lib/i18n/server'
+import { mapsUrl } from '@/lib/maps'
+import { ArrowUpRight } from 'lucide-react'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = { title: 'Onde Encontrar — Já Fui Ecobags' }
+export const metadata: Metadata = { title: 'Onde Estamos — Já Fui Ecobags' }
 export const revalidate = 3600
 
 /**
@@ -11,8 +13,11 @@ export const revalidate = 3600
  *
  * The interactive map was the single heaviest thing on the site: mapbox-gl
  * plus its stylesheet, loaded so someone could read an address they were
- * always going to copy into their own maps app anyway. Each row links out to
- * the place's own site where there is one.
+ * always going to copy into their own maps app anyway.
+ *
+ * So the address is the link, and it goes straight to Google Maps. On a
+ * phone that opens the Maps app at the place, which is what someone reading
+ * this list is actually trying to reach.
  */
 export default async function WhereToFindPage() {
   const supabase = await createClient()
@@ -49,9 +54,32 @@ export default async function WhereToFindPage() {
 
               <div className="col-span-12 sm:col-span-5 sm:col-start-4">
                 <h2 className="text-[15px] text-ink tracking-[-0.01em]">{store.name}</h2>
-                <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">
-                  {store.address}
-                </p>
+                {(() => {
+                  const href = mapsUrl(store)
+                  const address = (
+                    <span className="whitespace-pre-line">{store.address}</span>
+                  )
+                  return href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-start gap-1.5 text-[14px] text-ink-muted hover:text-ink leading-[1.6] mt-1 transition-colors duration-150"
+                    >
+                      {address}
+                      <ArrowUpRight
+                        size={13}
+                        strokeWidth={1.5}
+                        aria-hidden
+                        className="mt-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                      />
+                    </a>
+                  ) : (
+                    <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">
+                      {store.address}
+                    </p>
+                  )
+                })()}
               </div>
 
               {store.website && (

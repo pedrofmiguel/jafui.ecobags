@@ -489,7 +489,7 @@ export function ContentForm({
           <Field label="Loja" value={current.navShop ?? ''} onChange={(v) => set('navShop', v)} original={d.nav.shop} />
           <Field label="Sobre" value={current.navAbout ?? ''} onChange={(v) => set('navAbout', v)} original={d.nav.about} />
           <Field label="Como Funciona" value={current.navHowItWorks ?? ''} onChange={(v) => set('navHowItWorks', v)} original={d.nav.howItWorks} />
-          <Field label="Onde Encontrar" value={current.navWhereToFind ?? ''} onChange={(v) => set('navWhereToFind', v)} original={d.nav.whereToFind} />
+          <Field label="Onde Estamos" value={current.navWhereToFind ?? ''} onChange={(v) => set('navWhereToFind', v)} original={d.nav.whereToFind} />
           <Field label="Contactos" value={current.navContact ?? ''} onChange={(v) => set('navContact', v)} original={d.nav.contact} />
           <Field label="Favoritos" value={current.navWishlist ?? ''} onChange={(v) => set('navWishlist', v)} original={d.nav.wishlist} />
         </Section>

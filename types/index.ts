@@ -127,8 +127,14 @@ export interface StoreLocation {
   id: string
   name: string
   address: string
-  lat: number
-  lng: number
+  /**
+   * What to type into Google Maps to find this place, e.g.
+   * "Mercado da Alegria, Porto". The site turns it into a search link.
+   */
+  maps_query?: string | null
+  /** Optional since the move to maps_query; kept where a row still has them. */
+  lat?: number | null
+  lng?: number | null
   website?: string
   created_at: string
 }

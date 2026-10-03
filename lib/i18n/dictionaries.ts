@@ -21,7 +21,7 @@ const pt = {
     shop: 'Loja',
     about: 'Sobre',
     howItWorks: 'Como Funciona',
-    whereToFind: 'Onde Encontrar',
+    whereToFind: 'Onde Estamos',
     contact: 'Contactos',
     openMenu: 'Abrir menu',
     openCart: 'Abrir cesto',
@@ -188,7 +188,7 @@ const pt = {
   },
   whereToFind: {
     eyebrow: 'Encontra-nos pessoalmente',
-    title: 'Onde Encontrar',
+    title: 'Onde Estamos',
     empty: 'Ainda sem localizações. Volta em breve.',
   },
   comingSoon: {
@@ -220,7 +220,7 @@ const en: Dictionary = {
     shop: 'Shop',
     about: 'About',
     howItWorks: 'How It Works',
-    whereToFind: 'Where To Find Us',
+    whereToFind: 'Where We Are',
     contact: 'Contact',
     openMenu: 'Open menu',
     openCart: 'Open basket',
@@ -385,7 +385,7 @@ const en: Dictionary = {
   },
   whereToFind: {
     eyebrow: 'Find us in person',
-    title: 'Where To Find Us',
+    title: 'Where We Are',
     empty: 'No locations yet. Check back soon.',
   },
   comingSoon: {

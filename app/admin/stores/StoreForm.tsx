@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
+import { mapsUrl } from '@/lib/maps'
 import type { StoreLocation } from '@/types'
 
 interface StoreFormProps {
@@ -20,19 +21,22 @@ export function StoreForm({ store, mode }: StoreFormProps) {
   const [loading, setLoading] = useState(false)
   const [name, setName] = useState(store?.name ?? '')
   const [address, setAddress] = useState(store?.address ?? '')
-  const [lat, setLat] = useState(store?.lat?.toString() ?? '')
-  const [lng, setLng] = useState(store?.lng?.toString() ?? '')
+  const [mapsQuery, setMapsQuery] = useState(store?.maps_query ?? '')
   const [website, setWebsite] = useState(store?.website ?? '')
+
+  // What the row will actually link to, shown back to her before she saves.
+  const preview = mapsUrl({ maps_query: mapsQuery, name, address })
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     const supabase = createClient()
+    // lat and lng are left alone. They are optional now, and a row that
+    // already has real coordinates should keep them.
     const data = {
       name,
       address,
-      lat: parseFloat(lat),
-      lng: parseFloat(lng),
+      maps_query: mapsQuery.trim() || null,
       website: website || null,
     }
     const { error } = mode === 'create'
@@ -62,19 +66,30 @@ export function StoreForm({ store, mode }: StoreFormProps) {
         <Label className={labelClass}>Morada *</Label>
         <Input required value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass} />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Latitude *</Label>
-          <Input required type="number" step="any" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="41.1579" className={inputClass} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className={labelClass}>Longitude *</Label>
-          <Input required type="number" step="any" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="-8.6291" className={inputClass} />
-        </div>
+      <div className="space-y-1.5">
+        <Label className={labelClass}>Nome no Google Maps</Label>
+        <Input
+          value={mapsQuery}
+          onChange={(e) => setMapsQuery(e.target.value)}
+          placeholder="Ex. Mercado da Alegria, Porto"
+          className={inputClass}
+        />
+        <p className="text-[13px] text-gray-600">
+          Escreva o nome tal como o procuraria no Google Maps. É isto que abre
+          quando alguém clica na localização no site. Se deixar vazio, usamos o
+          nome e a morada acima.
+        </p>
+        {preview && (
+          <a
+            href={preview}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-[13px] text-[#0D0D0D] underline underline-offset-4 hover:no-underline"
+          >
+            Experimentar este link →
+          </a>
+        )}
       </div>
-      <p className="text-[13px] text-gray-600">
-        Dica: clica com o botão direito num local no Google Maps → copiar coordenadas
-      </p>
       <div className="space-y-1.5">
         <Label className={labelClass}>Website (opcional)</Label>
         <Input type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." className={inputClass} />
