@@ -23,7 +23,7 @@ interface CollectionRowProps {
  * named here rather than interpolated.
  */
 const COLUMNS: Record<number, string> = {
-  2: 'grid-cols-2 lg:grid-cols-3',
+  3: 'grid-cols-2 lg:grid-cols-4',
   4: 'grid-cols-2 lg:grid-cols-5',
 }
 

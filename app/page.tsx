@@ -82,8 +82,9 @@ export default async function HomePage() {
       />
 
       {/* ── Coleções ────────────────────────────────────────────
-          One row each: the cover, then two of its pieces. The Loja
-          runs the same row four pieces wide. */}
+          One row each: the cover, then three of its pieces. Three wide
+          the cards stood as tall as the hero; four wide they sit just
+          above the Loja's five. */}
       <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-24 sm:pt-32 pb-24 sm:pb-32">
         {collections.map((collection, i) => (
           <div
@@ -93,7 +94,7 @@ export default async function HomePage() {
           >
             <CollectionRow
               collection={collection}
-              preview={2}
+              preview={3}
               seeLabel={t.shop.seeCollection}
               headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
             />

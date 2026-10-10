@@ -19,21 +19,24 @@ interface HeroProps {
  * colour say the same thing without a row in the database or a kilobyte of
  * client JavaScript.
  *
- * Proportions are measured off the frame rather than estimated: the
- * photograph takes 32.6% of the width, the band is #838F5B, and the whole
- * thing sits at 2.26:1. The ratio is applied only from lg, because at phone
- * widths a 2.26:1 band would be a stripe.
+ * From lg it fills the screen. The frame's 2.26:1 left it at about 640px
+ * on a laptop, a strip with the first coleção showing under it. Capped at
+ * 75vw so a tall window does not stretch it into a column.
+ *
+ * The photograph's share is 5/12 rather than the frame's 32.6%: at full
+ * height that narrower column turns the photograph into a sliver, and 5/12
+ * keeps the crop close to the frame's 3:4. The band is #838F5B.
  */
 export function Hero({ eyebrow, body, ctaLabel, ctaHref }: HeroProps) {
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-[32.6%_1fr] min-h-[58dvh] lg:min-h-0 lg:aspect-[2.26/1]">
+    <section className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] min-h-[58dvh] lg:min-h-[600px] lg:h-[min(100svh,75vw)]">
       <div className="relative min-h-[32dvh] lg:min-h-0 bg-[#D9D9D9]">
         <Image
           src="/hero/melao.jpg"
           alt=""
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 33vw"
+          sizes="(max-width: 1024px) 100vw, 42vw"
           className="object-cover"
         />
       </div>
@@ -44,12 +47,12 @@ export function Hero({ eyebrow, body, ctaLabel, ctaHref }: HeroProps) {
             or five lines the design shows rather than running the full band. */}
         <div className="max-w-[46ch]">
           {eyebrow && (
-            <p className="text-[11px] leading-[1.7] tracking-[0.14em] uppercase text-white">
+            <p className="text-[11px] lg:text-[12px] leading-[1.7] tracking-[0.14em] uppercase text-white">
               {eyebrow}
             </p>
           )}
           {body && (
-            <p className="mt-3 text-[11px] leading-[1.7] tracking-[0.14em] uppercase text-white">
+            <p className="mt-3 text-[11px] lg:text-[12px] leading-[1.7] tracking-[0.14em] uppercase text-white">
               {body}
             </p>
           )}
@@ -59,7 +62,7 @@ export function Hero({ eyebrow, body, ctaLabel, ctaHref }: HeroProps) {
           {ctaLabel && ctaHref ? (
             <Link
               href={ctaHref}
-              className="group inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] uppercase text-white transition-[opacity,scale] duration-150 hover:opacity-80 active:scale-[0.96]"
+              className="group inline-flex items-center gap-1.5 text-[11px] lg:text-[12px] tracking-[0.14em] uppercase text-white transition-[opacity,scale] duration-150 hover:opacity-80 active:scale-[0.96]"
             >
               {ctaLabel}
               <ArrowUpRight
@@ -79,7 +82,7 @@ export function Hero({ eyebrow, body, ctaLabel, ctaHref }: HeroProps) {
             aria-hidden
             width={609}
             height={604}
-            className="hidden sm:block w-[86px] h-auto select-none"
+            className="hidden sm:block w-[86px] lg:w-[112px] h-auto select-none"
           />
         </div>
       </div>
