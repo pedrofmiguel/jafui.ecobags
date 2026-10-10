@@ -28,8 +28,12 @@ export function Navbar() {
   const [cartOpen, setCartOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const mounted = useIsMounted()
-  const totalItems = useCartStore((s) => s.totalItems)
-  const wishlistTotal = useWishlistStore((s) => s.totalItems)
+  // Select the counts, not the stores' totalItems functions: a function
+  // reference never changes, so the badges would only update when something
+  // else happened to re-render the bar, and stayed stale after an add or an
+  // order.
+  const cartTotal = useCartStore((s) => s.items.reduce((n, i) => n + i.quantity, 0))
+  const wishlistTotal = useWishlistStore((s) => s.items.length)
 
   // Close the menu on navigation. Deriving from pathname during render avoids
   // an effect that would setState on every route change.
@@ -56,8 +60,8 @@ export function Navbar() {
 
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 
-  const cartCount = mounted ? totalItems() : 0
-  const wishCount = mounted ? wishlistTotal() : 0
+  const cartCount = mounted ? cartTotal : 0
+  const wishCount = mounted ? wishlistTotal : 0
 
   const links = [
     { href: '/products', label: t.nav.shop },
