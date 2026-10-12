@@ -67,7 +67,7 @@ export default function WishlistPage() {
       >
         {items.map((item) => (
           <div key={item.product_id} className="group bg-paper">
-            <div className="relative aspect-[4/5] overflow-hidden bg-[#EFEFEF]">
+            <div className="relative aspect-[4/3] overflow-hidden bg-[#EFEFEF]">
               <Link href={`/products/${item.slug}`} className="block w-full h-full">
                 {item.image ? (
                   <Image

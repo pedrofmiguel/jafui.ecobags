@@ -68,7 +68,7 @@ export function CollectionRow({
               pieces share a top and a bottom edge. */}
           <Link
             href={`/collections/${collection.slug}`}
-            className="relative block aspect-[4/5] overflow-hidden bg-[#D9D9D9] group"
+            className="relative block aspect-[4/3] overflow-hidden bg-[#D9D9D9] group"
             aria-label={collection.name}
           >
             {collection.image && (

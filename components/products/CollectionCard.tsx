@@ -22,7 +22,7 @@ export function CollectionCard({ collection, count }: CollectionCardProps) {
 
   return (
     <Link href={`/collections/${collection.slug}`} className="group block bg-paper">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#EFEFEF]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#EFEFEF]">
         {collection.image ? (
           <Image
             src={collection.image}
