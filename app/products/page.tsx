@@ -2,41 +2,25 @@ import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { ProductCard } from '@/components/products/ProductCard'
 import { CollectionRow } from '@/components/products/CollectionRow'
-import { ShopFilters, type FilterOption, type FilterableProduct } from '@/components/products/ShopFilters'
+import { ShopFilters, type FilterOption } from '@/components/products/ShopFilters'
 import { getT } from '@/lib/i18n/server'
-import { slugify } from '@/lib/slug'
-import type { Collection, Product, ProductCategory, ProductVariant, Tag } from '@/types'
+import type { Collection, Product, ProductVariant, Tag } from '@/types'
 
 export const revalidate = 60
 
 /** Products shown beside a coleção before you have to open it. */
 const PREVIEW = 4
 
-type RawVariant = ProductVariant & { is_active?: boolean }
 type RawProduct = Product & {
-  product_variants?: RawVariant[]
+  product_variants?: ProductVariant[]
   product_tags?: { tags: Tag | null }[]
-}
-
-/**
- * The types a product is sold as. A variant's own type wins over the
- * product's, the same rule shipping weight follows, so a product whose
- * pieces are a porta-chaves and a mochila is found under both and not under
- * whatever the product row says.
- */
-function typesOf(p: RawProduct): ProductCategory[] {
-  const variants = (p.product_variants ?? []).filter((v) => v.is_active !== false)
-  const types = variants.length
-    ? variants.map((v) => v.category ?? p.category ?? null)
-    : [p.category ?? null]
-  return types.filter((c): c is ProductCategory => c !== null)
 }
 
 /**
  * The Loja is a stack of coleções, one per row: the name, her description,
  * then a band whose first cell is the coleção's cover and whose remaining
- * cells are a few of its pieces. Above it, filters by Tipo de Produto and by
- * tag, which swap the rows for a flat grid of matches.
+ * cells are a few of its pieces. Above it, a tag filter, which swaps the
+ * rows for a flat grid of matches.
  *
  * Products that belong to no coleção are not dropped. They collect in a
  * final row, because a loose piece is still for sale and the row structure
@@ -46,13 +30,10 @@ export default async function ProductsPage() {
   const supabase = await createClient()
   const t = await getT()
 
-  const categoryCols = 'id, name, weight_g, sort_order'
   const [{ data: rawProducts }, { data: rawCollections }] = await Promise.all([
     supabase
       .from('products')
-      .select(
-        `*, category:product_categories(${categoryCols}), product_tags(tags(id, name, slug, type)), product_variants(*, category:product_categories(${categoryCols}))`
-      )
+      .select('*, product_tags(tags(id, name, slug, type)), product_variants(*)')
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
     supabase
@@ -63,28 +44,16 @@ export default async function ProductsPage() {
       .order('name'),
   ])
 
-  const typeOptions = new Map<string, ProductCategory>()
   const tagOptions = new Map<string, FilterOption>()
 
-  const products: FilterableProduct[] = ((rawProducts ?? []) as RawProduct[]).map((p) => {
-    const types = typesOf(p)
+  const products: Product[] = ((rawProducts ?? []) as RawProduct[]).map((p) => {
     const tags = (p.product_tags ?? []).map((pt) => pt.tags).filter((tg): tg is Tag => tg !== null)
-    for (const c of types) typeOptions.set(slugify(c.name), c)
     for (const tg of tags) tagOptions.set(tg.slug, { slug: tg.slug, name: tg.name })
-
-    return {
-      ...p,
-      variants: p.product_variants ?? [],
-      tags,
-      typeSlugs: [...new Set(types.map((c) => slugify(c.name)))],
-    }
+    return { ...p, variants: p.product_variants ?? [], tags }
   })
 
-  // Only options something is filed under: a type or tag with no pieces
-  // would be a filter that can only ever return nothing.
-  const types: FilterOption[] = [...typeOptions.entries()]
-    .sort(([, a], [, b]) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name, 'pt'))
-    .map(([slug, c]) => ({ slug, name: c.name }))
+  // Only tags something is filed under: a tag with no pieces would be a
+  // filter that can only ever return nothing.
   const tags: FilterOption[] = [...tagOptions.values()].sort((a, b) =>
     a.name.localeCompare(b.name, 'pt')
   )
@@ -142,7 +111,7 @@ export default async function ProductsPage() {
           boundary if this route is ever prerendered. The plain rows are the
           honest fallback: the Loja without its filters. */}
       <Suspense fallback={rows}>
-        <ShopFilters products={products} types={types} tags={tags}>
+        <ShopFilters products={products} tags={tags}>
           {rows}
         </ShopFilters>
       </Suspense>
