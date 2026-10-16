@@ -12,9 +12,10 @@ export interface AboutSlideCopy {
   title?: string
   body?: string
   cards?: AboutCardCopy[]
-  /** Photograph beside or behind this section. Empty falls back to the placeholder. */
-  image?: string
-  /** Only used by the gallery section, which shows several at once. */
+  /**
+   * The section's photographs, in page order. Shared by both languages, so
+   * they are kept on the Portuguese slice only; see aboutCopyFor().
+   */
   images?: string[]
   /**
    * Index-matched to `images`. The redesign rules a short line under each
@@ -223,12 +224,59 @@ export function applyCopy(
   }
 }
 
-/** Sobre slide overrides for this locale, empty when none are set. */
+/**
+ * Sobre slide overrides for this locale, empty when none are set.
+ *
+ * Photographs are uploaded once and shown in both languages; only their
+ * captions are translated. English borrows the Portuguese photographs, and a
+ * caption left blank in English borrows the Portuguese one, the way every
+ * untranslated field on Sobre shows the Portuguese text. A slide that still
+ * holds photographs of its own, from before they were shared, keeps them.
+ */
 export function aboutCopyFor(
   locale: Locale,
   all: LocalisedCopy | null | undefined
 ): Record<string, AboutSlideCopy> {
-  return all?.[locale]?.about ?? {}
+  const own = all?.[locale]?.about ?? {}
+  if (locale === 'pt') return own
+
+  const merged = { ...own }
+  for (const [id, source] of Object.entries(all?.pt?.about ?? {})) {
+    const slide = own[id] ?? {}
+    if (slide.images?.length || !source.images?.length) continue
+    merged[id] = {
+      ...slide,
+      images: source.images,
+      captions: source.images.map((_, i) => ({
+        title: pick(slide.captions?.[i]?.title, source.captions?.[i]?.title ?? ''),
+        body: pick(slide.captions?.[i]?.body, source.captions?.[i]?.body ?? ''),
+      })),
+    }
+  }
+  return merged
+}
+
+/**
+ * Moves Sobre photographs onto the Portuguese slice, where the backoffice
+ * keeps them for both languages. For about a week they were saved under
+ * whichever tab was open, so an English-only upload is carried across rather
+ * than lost; English copies are dropped where Portuguese has its own.
+ */
+export function shareAboutPhotos(copy: LocalisedCopy): LocalisedCopy {
+  const en = copy.en?.about
+  if (!en) return copy
+
+  const pt = { ...copy.pt?.about }
+  const enWithout: Record<string, AboutSlideCopy> = {}
+  for (const [id, { images, ...rest }] of Object.entries(en)) {
+    if (images?.length && !pt[id]?.images?.length) pt[id] = { ...pt[id], images }
+    enWithout[id] = rest
+  }
+  return {
+    ...copy,
+    pt: { ...copy.pt, about: pt },
+    en: { ...copy.en, about: enWithout },
+  }
 }
 
 /**
@@ -240,7 +288,7 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   {
     id: 'intro',
     name: '1 — Abertura',
-    hint: 'Nos títulos, o que estiver entre asteriscos aparece em itálico. Ex: "Damos uma nova vida aos *tecidos*"',
+    hint: 'Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "Damos uma nova vida aos *tecidos*"',
   },
   { id: 'essencia', name: '2 — A Nossa Essência' },
   { id: 'paixao', name: '3 — Paixão pela Transformação' },
@@ -251,5 +299,5 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   { id: 'nome', name: '8 — Porquê "Já Fui"?' },
   { id: 'impacto', name: '9 — Impacto' },
   { id: 'marca', name: '10 — A marca no mundo', hint: 'Galeria de fotografias: mercados, pessoas a usar as peças' },
-  { id: 'cta', name: '11 — Chamada final', hint: 'Os botões não são editáveis' },
+  { id: 'cta', name: '11 — Chamada final' },
 ]

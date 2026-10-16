@@ -1,7 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { ContentForm } from './ContentForm'
 import { getDictionary } from '@/lib/i18n/dictionaries'
-import { resolveHowItWorks, normaliseCopy, type LegacyHowItWorks } from '@/lib/copy'
+import {
+  resolveHowItWorks,
+  normaliseCopy,
+  shareAboutPhotos,
+  type LegacyHowItWorks,
+} from '@/lib/copy'
 
 export default async function AdminContentPage() {
   const supabase = await createClient()
@@ -13,7 +18,7 @@ export default async function AdminContentPage() {
     .eq('id', 1)
     .single()
 
-  const copy = normaliseCopy(data?.copy)
+  const copy = shareAboutPhotos(normaliseCopy(data?.copy))
   const legacy = (data as LegacyHowItWorks) ?? null
 
   return (

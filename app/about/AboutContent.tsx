@@ -9,7 +9,7 @@ import type { AboutSlideCopy } from '@/lib/copy'
 // ─── Types ───────────────────────────────────────────────────
 
 /**
- * Seven families across eleven sections, and never three of the same in a
+ * Nine families across eleven sections, and never three of the same in a
  * row. The page is a long read, and a single repeated shape turns it into
  * pagination.
  */
@@ -27,13 +27,6 @@ type Layout =
 interface CardDef {
   title: string
   body: string
-}
-
-/** Retained so the backoffice's existing shape keeps type-checking. */
-interface FloatDef {
-  place: string
-  offset: string
-  ratio: string
 }
 
 interface SectionDef {
@@ -60,11 +53,7 @@ interface SectionDef {
    * caption is two fields rather than one string.
    */
   captions?: { title?: string; body?: string }[]
-  floats?: FloatDef[]
 }
-
-// ─── Placeholder photography ─────────────────────────────────
-
 
 // ─── Data ────────────────────────────────────────────────────
 
@@ -131,6 +120,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'criamos',
+    slots: 10,
     layout: 'catalogue',
     title: 'O Que *Criamos*',
     linkLabel: 'Ver a loja',
@@ -192,6 +182,38 @@ export const SECTIONS: SectionDef[] = [
     body: 'Visita-nos e dá uma nova história a estas peças!',
   },
 ]
+
+// ─── Photographs ─────────────────────────────────────────────
+
+/**
+ * What each layout does with photographs. A `fixed` layout has a place for
+ * exactly `slots` of them and ignores any beyond that; the slider and the
+ * gallery take as many as she uploads. `captions` is whether the layout
+ * prints a caption under each one.
+ */
+const PHOTO_LAYOUTS: Partial<Record<Layout, { fixed: boolean; captions: boolean }>> = {
+  opener: { fixed: true, captions: true },
+  essay: { fixed: false, captions: true },
+  wide: { fixed: true, captions: false },
+  numbered: { fixed: true, captions: false },
+  catalogue: { fixed: true, captions: false },
+  captioned: { fixed: true, captions: true },
+  gallery: { fixed: false, captions: true },
+}
+
+/**
+ * The photographs a section takes, read by the backoffice so it offers only
+ * what the page will show: how many the section is drawn around, the most it
+ * can show (undefined when there is no limit), and whether each gets a
+ * caption. Null for a section without photographs.
+ */
+export function photoSlots(
+  s: SectionDef
+): { slots: number; max?: number; captions: boolean } | null {
+  const rule = PHOTO_LAYOUTS[s.layout]
+  if (!rule || !s.slots) return null
+  return { slots: s.slots, max: rule.fixed ? s.slots : undefined, captions: rule.captions }
+}
 
 // ─── Motion ──────────────────────────────────────────────────
 
@@ -332,15 +354,28 @@ function Figure({
 
 const SHELL = 'max-w-[1440px] mx-auto px-6 sm:px-10'
 
+/**
+ * A blank override means "not set": the backoffice promises that emptying a
+ * field brings the original back.
+ */
+function pick<T extends string | undefined>(override: string | undefined, fallback: T): string | T {
+  return override?.trim() ? override : fallback
+}
+
 export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }) {
   const sections = SECTIONS.map((s) => {
     const over = copy?.[s.id]
     return {
       ...s,
-      label: over?.label ?? s.label,
-      title: over?.title ?? s.title,
-      body: over?.body ?? s.body,
-      cards: over?.cards?.length ? (over.cards as CardDef[]) : s.cards,
+      label: pick(over?.label, s.label),
+      title: pick(over?.title, s.title),
+      body: pick(over?.body, s.body),
+      // Card overrides are padded with empty entries, so they are merged one
+      // field at a time; editing one card must not blank its neighbours.
+      cards: s.cards?.map((card, i) => ({
+        title: pick(over?.cards?.[i]?.title, card.title),
+        body: pick(over?.cards?.[i]?.body, card.body),
+      })),
       images: over?.images?.length ? over.images : s.images,
       captions: over?.captions?.length ? over.captions : s.captions,
     }
@@ -554,10 +589,12 @@ function Section({ s }: { s: SectionDef }) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
             {entries.map((entry, i) => (
               <Reveal key={entry} delay={(i % 4) * 50}>
+                {/* One photograph per piece, in list order; a piece without
+                    one keeps its well rather than borrowing another's. */}
                 <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9]">
-                  {uploaded.length > 0 && (
+                  {uploaded[i] && (
                     <Image
-                      src={uploaded[i % uploaded.length]}
+                      src={uploaded[i]}
                       alt=""
                       fill
                       sizes="(max-width: 768px) 50vw, 25vw"

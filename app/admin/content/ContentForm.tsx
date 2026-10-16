@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Plus, X, Upload, ChevronUp, ChevronDown } from 'lucide-react'
-import { SECTIONS } from '@/app/about/AboutContent'
+import { SECTIONS, photoSlots } from '@/app/about/AboutContent'
 import {
   ABOUT_SLIDES,
   HOW_IT_WORKS_DEFAULTS,
@@ -66,6 +66,20 @@ function Section({
 function aboutPhotoPath(file: File): string {
   const ext = file.name.split('.').pop()
   return `about/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+}
+
+const photoCount = (n: number) => `${n} ${n === 1 ? 'fotografia' : 'fotografias'}`
+
+/** What a Sobre section does with photographs, in her terms. */
+function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean): string {
+  if (perPiece) {
+    return 'Uma fotografia por peça, pela ordem da lista. As peças sem fotografia mostram um espaço cinzento.'
+  }
+  const fit =
+    photos.max !== undefined
+      ? `Esta secção tem lugar para ${photoCount(photos.max)}.`
+      : `Esta secção foi desenhada para ${photoCount(photos.slots)}, mas podes juntar mais.`
+  return `${fit} Enquanto não juntares nenhuma, aparecem espaços cinzentos no lugar delas.`
 }
 
 function Field({
@@ -162,17 +176,66 @@ export function ContentForm({
 
   const [uploadingId, setUploadingId] = useState<string | null>(null)
 
-  function setAboutImages(id: string, images: string[]) {
+  // Photographs are the same in both languages, so they always live on the
+  // Portuguese slice, whichever tab is open. Captions are text and belong to
+  // the tab, index-matched to the photographs.
+
+  function addAboutPhotos(id: string, urls: string[]) {
     setDirty(true)
     setCopy((prev) => {
-      const slice = prev[tab] ?? {}
+      const slice = prev.pt ?? {}
+      const slide = slice.about?.[id] ?? {}
       return {
         ...prev,
-        [tab]: {
+        pt: {
           ...slice,
-          about: { ...slice.about, [id]: { ...slice.about?.[id], images } },
+          about: { ...slice.about, [id]: { ...slide, images: [...(slide.images ?? []), ...urls] } },
         },
       }
+    })
+  }
+
+  /**
+   * Applies one positional change, a removal or a swap, to a section's
+   * photographs and to its captions in every language at once, so each
+   * caption stays with its photograph.
+   */
+  function reshapeAboutPhotos(id: string, reshape: <T>(list: T[]) => T[]) {
+    setDirty(true)
+    setCopy((prev) => {
+      const images = prev.pt?.about?.[id]?.images ?? []
+      const next = { ...prev }
+      for (const l of LOCALES) {
+        const slice = prev[l] ?? {}
+        const slide = slice.about?.[id] ?? {}
+        // Padded to the photographs first, so a swap carries a blank caption
+        // along rather than leaving the next one in its place.
+        const captions = reshape(images.map((_, j) => slide.captions?.[j] ?? {}))
+        next[l] = {
+          ...slice,
+          about: {
+            ...slice.about,
+            [id]: l === 'pt' ? { ...slide, images: reshape(images), captions } : { ...slide, captions },
+          },
+        }
+      }
+      return next
+    })
+  }
+
+  function removeAboutPhoto(id: string, index: number) {
+    reshapeAboutPhotos(id, (list) => list.filter((_, j) => j !== index))
+  }
+
+  function moveAboutPhoto(id: string, index: number, direction: -1 | 1) {
+    reshapeAboutPhotos(id, (list) => {
+      const target = index + direction
+      if (target < 0 || target >= list.length) return list
+      const next = [...list]
+      const swap = next[index]
+      next[index] = next[target]
+      next[target] = swap
+      return next
     })
   }
 
@@ -196,40 +259,29 @@ export function ContentForm({
     })
   }
 
-  /** Drops a photo and the caption that belongs to it, keeping the pairing. */
-  function removeAboutPhoto(id: string, index: number) {
-    setDirty(true)
-    setCopy((prev) => {
-      const slice = prev[tab] ?? {}
-      const slide = slice.about?.[id] ?? {}
-      return {
-        ...prev,
-        [tab]: {
-          ...slice,
-          about: {
-            ...slice.about,
-            [id]: {
-              ...slide,
-              images: (slide.images ?? []).filter((_, j) => j !== index),
-              captions: (slide.captions ?? []).filter((_, j) => j !== index),
-            },
-          },
-        },
-      }
-    })
-  }
-
+  /**
+   * `room` is how many more the section can show, undefined when there is no
+   * limit. Files past it are left out rather than uploaded to sit unseen.
+   */
   async function uploadAboutPhotos(
     id: string,
-    current: string[],
+    room: number | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const chosen = Array.from(e.target.files ?? [])
+    if (chosen.length === 0) return
+    const files = chosen.slice(0, room)
+    if (files.length < chosen.length) {
+      toast.message(
+        room === 1
+          ? 'Só havia lugar para mais uma fotografia nesta secção. Juntei a primeira.'
+          : `Só havia lugar para mais ${room} fotografias nesta secção. Juntei as primeiras.`
+      )
+    }
     setUploadingId(id)
     const supabase = createClient()
     const urls: string[] = []
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       const path = aboutPhotoPath(file)
       const { error } = await supabase.storage.from('product-images').upload(path, file)
       if (error) {
@@ -239,7 +291,7 @@ export function ContentForm({
         urls.push(data.publicUrl)
       }
     }
-    setAboutImages(id, [...current, ...urls])
+    if (urls.length > 0) addAboutPhotos(id, urls)
     setUploadingId(null)
     // Lets the same file be chosen again after a removal.
     e.target.value = ''
@@ -353,7 +405,7 @@ export function ContentForm({
 
   const sobreWhere = isEn
     ? 'Estes ecrãs não têm tradução automática — escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
-    : 'Os 10 ecrãs da tua história. A ordem e o desenho mantêm-se — só mudas as palavras.'
+    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se — mudas as palavras e as fotografias.`
 
   const hiwWhere = isEn
     ? 'Os campos vêm preenchidos com o texto português — traduz por cima. Podes acrescentar ou remover passos.'
@@ -472,6 +524,10 @@ export function ContentForm({
             const original = SECTIONS.find((s) => s.id === slide.id)
             if (!original) return null
             const slideCopy = current.about?.[slide.id] ?? {}
+            const photos = photoSlots(original)
+            const images = copy.pt?.about?.[slide.id]?.images ?? []
+            const ptCaptions = copy.pt?.about?.[slide.id]?.captions
+            const room = photos?.max === undefined ? undefined : photos.max - images.length
 
             return (
               <div
@@ -551,25 +607,26 @@ export function ContentForm({
                   </div>
                 )}
 
-                {original.images && original.images.length > 0 && (
+                {photos && (
                   <div className="space-y-2 pt-1">
                     <p className="text-[13px] font-semibold text-gray-700">
                       Fotografias
                     </p>
                     <p className="text-xs text-gray-500">
-                      Esta secção mostra {original.images.length}{' '}
-                      {original.images.length === 1 ? 'fotografia' : 'fotografias'}. Enquanto
-                      não juntar as suas, aparecem imagens temporárias.
+                      {photoHelp(photos, original.layout === 'catalogue')}
+                      {isEn &&
+                        photos.captions &&
+                        ' As fotografias são as mesmas nas duas línguas; aqui só traduzes as legendas.'}
                     </p>
                     <div className="space-y-3">
-                      {(slideCopy.images ?? []).map((src, i) => (
+                      {images.map((src, i) => (
                         <div key={src} className="flex gap-3 items-start">
                           <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
                             {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
                             <img src={src} alt="" className="w-full h-full object-cover" />
                             <button
                               type="button"
-                              aria-label="Remover fotografia"
+                              aria-label={`Remover fotografia ${i + 1}`}
                               onClick={() => removeAboutPhoto(slide.id, i)}
                               className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
                             >
@@ -580,38 +637,79 @@ export function ContentForm({
                           {/* The legend the site prints under this photograph:
                               a small title and a line or two beneath it. Both
                               optional - leave them empty and the photograph
-                              shows on its own. */}
+                              shows on its own. Layouts that print no legend
+                              get the piece or position instead. */}
                           <div className="flex-1 min-w-0 space-y-1.5">
-                            <Input
-                              value={slideCopy.captions?.[i]?.title ?? ''}
-                              onChange={(e) => setAboutCaption(slide.id, i, 'title', e.target.value)}
-                              placeholder="Título da imagem (opcional)"
-                              className={`${inputClass} h-8 text-xs`}
-                            />
-                            <Textarea
-                              value={slideCopy.captions?.[i]?.body ?? ''}
-                              onChange={(e) => setAboutCaption(slide.id, i, 'body', e.target.value)}
-                              placeholder="Descrição da imagem (opcional)"
-                              rows={2}
-                              className={`${inputClass} text-xs resize-none`}
-                            />
+                            {photos.captions ? (
+                              <>
+                                <Input
+                                  value={slideCopy.captions?.[i]?.title ?? ''}
+                                  onChange={(e) => setAboutCaption(slide.id, i, 'title', e.target.value)}
+                                  placeholder={(isEn && ptCaptions?.[i]?.title) || 'Título da imagem (opcional)'}
+                                  className={`${inputClass} h-8 text-xs`}
+                                />
+                                <Textarea
+                                  value={slideCopy.captions?.[i]?.body ?? ''}
+                                  onChange={(e) => setAboutCaption(slide.id, i, 'body', e.target.value)}
+                                  placeholder={(isEn && ptCaptions?.[i]?.body) || 'Descrição da imagem (opcional)'}
+                                  rows={2}
+                                  className={`${inputClass} text-xs resize-none`}
+                                />
+                              </>
+                            ) : (
+                              <p className="text-xs text-gray-600 pt-1">
+                                {original.items?.[i]
+                                  ? `${i + 1}. ${original.items[i]}`
+                                  : `Fotografia ${i + 1}`}
+                              </p>
+                            )}
                           </div>
+
+                          {images.length > 1 && (
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => moveAboutPhoto(slide.id, i, -1)}
+                                disabled={i === 0}
+                                aria-label="Mover para cima"
+                                className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveAboutPhoto(slide.id, i, 1)}
+                                disabled={i === images.length - 1}
+                                aria-label="Mover para baixo"
+                                className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
 
-                      <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex items-center justify-center gap-2 cursor-pointer hover:border-[#0D0D0D] transition-colors">
-                        <Upload size={14} className="text-gray-500" />
-                        <span className="text-xs text-gray-600">
-                          {uploadingId === slide.id ? 'A carregar...' : 'Juntar fotografia'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          className="hidden"
-                          onChange={(e) => uploadAboutPhotos(slide.id, slideCopy.images ?? [], e)}
-                        />
-                      </label>
+                      {room === undefined || room > 0 ? (
+                        <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex items-center justify-center gap-2 cursor-pointer hover:border-[#0D0D0D] transition-colors has-[:disabled]:cursor-wait">
+                          <Upload size={14} className="text-gray-500" />
+                          <span className="text-xs text-gray-600">
+                            {uploadingId === slide.id ? 'A carregar...' : 'Juntar fotografia'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple={room === undefined || room > 1}
+                            disabled={uploadingId !== null}
+                            className="hidden"
+                            onChange={(e) => uploadAboutPhotos(slide.id, room, e)}
+                          />
+                        </label>
+                      ) : (
+                        <p className="text-xs text-gray-500">
+                          Já tens todas as fotografias desta secção. Para trocar uma, remove-a primeiro.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
