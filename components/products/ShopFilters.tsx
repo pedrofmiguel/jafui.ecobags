@@ -10,20 +10,23 @@ export interface FilterOption {
   name: string
 }
 
+/** A product as the filter sees it, with every type it is sold as. */
+export type FilterableProduct = Product & { typeSlugs: string[] }
+
 interface ShopFiltersProps {
-  products: Product[]
-  /** Only tags something is filed under, so a choice always has a match. */
-  tags: FilterOption[]
+  products: FilterableProduct[]
+  /** Only types something is sold as, so a choice always has a match. */
+  types: FilterOption[]
   /** The unfiltered Loja: the coleção rows, rendered on the server. */
   children: React.ReactNode
 }
 
 /**
- * The Loja's tag filter, over the coleção rows.
+ * The Loja's Tipo de Produto filter, over the coleção rows.
  *
  * With nothing chosen the page is the frame's stack of coleções. Choosing a
- * tag swaps it for one flat grid of matches, because a tag cuts across
- * coleções: matches from three coleções would otherwise be scattered through
+ * type swaps it for one flat grid of matches, because a type cuts across
+ * coleções: Estojos from three coleções would otherwise be scattered through
  * three rows, each capped at a few pieces.
  *
  * The choice lives only in the URL, so opening a piece and coming back lands
@@ -32,28 +35,28 @@ interface ShopFiltersProps {
  * stale on Back, because the router restores the page it cached before the
  * filter changed while the address bar keeps the filter. replaceState rather
  * than pushState, so Back leaves the Loja instead of stepping through every
- * tag that was tried on the way.
+ * type that was tried on the way.
  */
-export function ShopFilters({ products, tags, children }: ShopFiltersProps) {
+export function ShopFilters({ products, types, children }: ShopFiltersProps) {
   const { t } = useT()
   const searchParams = useSearchParams()
 
-  // A stale or hand-typed link falls back to the unfiltered Loja rather than
-  // an empty grid.
-  const raw = searchParams.get('tag')
-  const tag = tags.some((o) => o.slug === raw) ? raw : null
+  // A stale or hand-typed link, or an old ?tag= one, falls back to the
+  // unfiltered Loja rather than an empty grid.
+  const raw = searchParams.get('tipo')
+  const type = types.some((o) => o.slug === raw) ? raw : null
 
   function update(next: string | null) {
-    window.history.replaceState(null, '', next ? `?tag=${encodeURIComponent(next)}` : window.location.pathname)
+    window.history.replaceState(null, '', next ? `?tipo=${encodeURIComponent(next)}` : window.location.pathname)
   }
 
-  if (tags.length === 0) return <>{children}</>
+  if (types.length === 0) return <>{children}</>
 
-  const matches = tag ? products.filter((p) => (p.tags ?? []).some((pt) => pt.slug === tag)) : []
+  const matches = type ? products.filter((p) => p.typeSlugs.includes(type)) : []
 
-  // Plain type, not chips, as the filter this restores was: selection is
-  // carried by ink and a rule under the word, the device the header uses for
-  // the current page. Choosing the selected tag again clears it.
+  // Plain type, not chips: selection is carried by ink and a rule under the
+  // word, the device the header uses for the current page. Choosing the
+  // selected type again clears it.
   const item = (active: boolean) =>
     `group relative text-[13px] leading-none pb-1 transition-[color,scale] duration-150 active:scale-[0.96] ${
       active ? 'text-ink' : 'text-ink-muted hover:text-ink'
@@ -67,42 +70,42 @@ export function ShopFilters({ products, tags, children }: ShopFiltersProps) {
     <>
       <div
         role="group"
-        aria-label={t.shop.tags}
+        aria-label={t.shop.productTypes}
         className="rise pb-5 mb-12 sm:mb-16 border-b border-border flex flex-col sm:flex-row sm:items-baseline gap-x-6 gap-y-2.5"
       >
-        <p className="text-[11px] text-ink-faint sm:w-14 flex-shrink-0">{t.shop.tags}</p>
+        <p className="text-[11px] text-ink-faint sm:w-14 flex-shrink-0">{t.shop.productTypes}</p>
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2.5">
           <button
             type="button"
             onClick={() => update(null)}
-            aria-pressed={tag === null}
-            className={item(tag === null)}
+            aria-pressed={type === null}
+            className={item(type === null)}
           >
             {t.shop.all}
-            <span aria-hidden className={rule(tag === null)} />
+            <span aria-hidden className={rule(type === null)} />
           </button>
 
-          {tags.map((o) => (
+          {types.map((o) => (
             <button
               key={o.slug}
               type="button"
-              onClick={() => update(tag === o.slug ? null : o.slug)}
-              aria-pressed={tag === o.slug}
-              className={item(tag === o.slug)}
+              onClick={() => update(type === o.slug ? null : o.slug)}
+              aria-pressed={type === o.slug}
+              className={item(type === o.slug)}
             >
               {o.name}
-              <span aria-hidden className={rule(tag === o.slug)} />
+              <span aria-hidden className={rule(type === o.slug)} />
             </button>
           ))}
         </div>
       </div>
 
-      {!tag ? (
+      {!type ? (
         children
       ) : (
-        // Keyed by the tag so each new result set rises in rather than
+        // Keyed by the type so each new result set rises in rather than
         // swapping under the cursor.
-        <section key={tag} className="rise">
+        <section key={type} className="rise">
           <div className="flex items-baseline justify-between gap-6 mb-8">
             <p className="text-[11px] text-ink-faint tabular-nums">
               {String(matches.length).padStart(2, '0')}{' '}
