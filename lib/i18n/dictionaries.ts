@@ -8,6 +8,18 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)
 }
 
+/** One of the statements the front page's green frame holds while it scrolls. */
+export interface HomeStatement {
+  /** Set above the statement at the same size, as its heading. */
+  title?: string
+  /** The statement's first line, before the body. */
+  lead?: string
+  /** A line break starts a new line. */
+  body: string
+  /** A figure set very large beside the statement, as in "100%". */
+  stat?: string
+}
+
 /**
  * Portuguese is the source of truth — `Dictionary` is derived from it, so
  * adding a key here forces the English file to define it too.
@@ -43,6 +55,9 @@ const pt = {
     processNote: 'Submetes o pedido sem pagamento imediato. Verificamos o stock no atelier e enviamos-te um email com os detalhes de pagamento.',
     processLink: 'Como funciona',
     remove: 'Remover',
+    close: 'Fechar o cesto',
+    decrease: 'Diminuir quantidade',
+    increase: 'Aumentar quantidade',
   },
   product: {
     addToCart: 'Adicionar ao Cesto',
@@ -94,12 +109,28 @@ const pt = {
     manyProducts: 'produtos',
   },
   home: {
-    eyebrow: 'Porto · Artesanal · Upcycling',
-    tagline: 'Malas feitas de tecidos com história.',
-    taglineSecond: 'Cada peça é única e irrepetível.',
+    eyebrow: 'Portugal · Artesanal · Upcycling',
+    tagline: 'Damos uma nova vida aos tecidos.',
+    taglineSecond: 'Peças únicas e com história.',
     /* The hero caption. Read as a bilingual pair rather than through the
        switcher, so both dictionaries are rendered together there. */
     newArrival: 'Novo Lançamento',
+    /* The green frame under the hero, one statement at a time. Worded as
+       the Sobre page words them. */
+    story: [
+      {
+        body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
+      },
+      {
+        title: 'De onde vêm os Tecidos?',
+        lead: 'Indústria Têxtil',
+        body: 'Maioritariamente trabalhamos com tecidos de sofás e lençóis, provenientes de retalhos e sobras da indústria têxtil.',
+      },
+      {
+        body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
+        stat: '100%',
+      },
+    ] as HomeStatement[],
   },
   checkout: {
     eyebrow: 'Quase lá',
@@ -244,6 +275,9 @@ const en: Dictionary = {
     processNote: 'You place the order with no immediate payment. We check stock at the atelier and email you the payment details.',
     processLink: 'How it works',
     remove: 'Remove',
+    close: 'Close the basket',
+    decrease: 'Decrease quantity',
+    increase: 'Increase quantity',
   },
   product: {
     addToCart: 'Add to Basket',
@@ -295,10 +329,24 @@ const en: Dictionary = {
     manyProducts: 'products',
   },
   home: {
-    eyebrow: 'Porto · Handmade · Upcycled',
-    tagline: 'Bags made from fabrics with a history.',
-    taglineSecond: 'Every piece is unique and unrepeatable.',
+    eyebrow: 'Portugal · Handmade · Upcycled',
+    tagline: 'We give fabrics a new life.',
+    taglineSecond: 'Unique pieces, each with a history.',
     newArrival: 'New Arrival',
+    story: [
+      {
+        body: 'We turn what would be waste into one-of-a-kind treasures, each with its own story and design.\nEvery piece carries the memory of the fabric it came from (a sofa, a curtain, a bedsheet) and takes on a new purpose.',
+      },
+      {
+        title: 'Where do the fabrics come from?',
+        lead: 'The textile industry',
+        body: 'We mostly work with sofa and bedsheet fabrics, from offcuts and leftovers of the textile industry.',
+      },
+      {
+        body: 'Every piece is truly one of a kind. No two are alike, because we work with whatever comes our way: materials with memories, mixed with our own touch and design.',
+        stat: '100%',
+      },
+    ],
   },
   checkout: {
     eyebrow: 'Almost there',

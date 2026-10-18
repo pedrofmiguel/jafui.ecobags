@@ -119,6 +119,122 @@
   }
 }
 
+/* ── Front page story (HomeStory) ─────────────────────────────
+   Slow on purpose: the brief is a calm, unhurried read. Every timing is
+   here so the pace can be tuned in one place.
+
+   A statement leaves upward and fast-ish (--story-out), the next rises from
+   below after a pause (--story-gap) and slowly (--story-in), whole: the
+   text arrives at full strength, with no word-by-word lighting. Leaving is
+   quicker than arriving, so the frame never holds two sentences at once.
+
+   All of it is motion-only: without the media query below the statements
+   simply render, which is the reduced-motion layout. */
+.story {
+  --story-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --story-out: 700ms;
+  --story-gap: 450ms;
+  --story-in: 1100ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The hero mark settles in when the page opens, and leaves by drifting
+     slightly larger as it fades, as if the reader moved past it. */
+  .story-intro {
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity var(--story-out) var(--story-ease),
+      transform var(--story-out) var(--story-ease);
+  }
+  .story-intro[data-state='before'] {
+    transform: scale(1.04);
+  }
+  .story[data-shown='true'] .story-intro[data-state='active'] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 1400ms;
+    transition-delay: 150ms;
+  }
+
+  /* The counter, its tag and the progress bar arrive with the first
+     statement. The bar's fill follows the scroll from HomeStory; this rule
+     only fades it in and out. */
+  .story-chrome {
+    opacity: 0;
+    transition: opacity var(--story-out) var(--story-ease);
+  }
+  .story-chrome[data-state='active'] {
+    opacity: 1;
+    transition-duration: var(--story-in);
+    transition-delay: var(--story-gap);
+  }
+
+  .story-swap {
+    opacity: 0;
+    transform: translateY(36px);
+    transition:
+      opacity var(--story-out) var(--story-ease),
+      transform var(--story-out) var(--story-ease);
+  }
+  .story-swap[data-state='before'] {
+    transform: translateY(-28px);
+  }
+  .story[data-shown='true'] .story-swap[data-state='active'] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--story-in);
+    transition-delay: var(--story-gap);
+  }
+
+  /* The counter's number rolls: down and out, the next up from below. */
+  .story-digit {
+    opacity: 0;
+    transform: translateY(100%);
+    transition:
+      opacity 500ms var(--story-ease),
+      transform 500ms var(--story-ease);
+  }
+  .story-digit[data-state='before'] {
+    transform: translateY(-100%);
+  }
+  .story-digit[data-state='active'] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 900ms;
+    transition-delay: 250ms;
+  }
+
+  /* A large figure grows into place from its corner, after its statement. */
+  .story-stat {
+    opacity: 0;
+    transform: scale(0.94);
+    transform-origin: left bottom;
+    transition:
+      opacity var(--story-out) var(--story-ease),
+      transform var(--story-out) var(--story-ease);
+  }
+  .story[data-shown='true'] .story-stat[data-state='active'] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 1400ms;
+    transition-delay: calc(var(--story-gap) + 500ms);
+  }
+
+  /* Front page blocks below the story fade up as they scroll into view. */
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition:
+      opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .scroll-reveal[data-shown='true'] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 :root {
   /* The shadcn/base-ui semantic layer, pointed at the new palette.
      Neutral throughout: no hue anywhere, so a stray `bg-muted` can

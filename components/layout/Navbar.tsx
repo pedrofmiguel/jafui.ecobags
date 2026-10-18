@@ -21,6 +21,9 @@ import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
  * outdoor shot it vanished. Moving the whole menu behind one control solves
  * that structurally rather than managing it image by image: what remains
  * over the photograph is the mark and three glyphs.
+ *
+ * Those turn white over any section marked data-header="light" (the front
+ * page's green frame) and stay black everywhere else.
  */
 export function Navbar() {
   const { t } = useT()
@@ -42,6 +45,47 @@ export function Navbar() {
     setMenuPath(pathname)
     if (menuOpen) setMenuOpen(false)
   }
+
+  // White over dark sections. A section marked data-header="light" turns the
+  // mark and glyphs white while it passes behind them, judged on a one-pixel
+  // line through the glyphs' middle, so the switch happens as the edge
+  // crosses them rather than the top of the screen. The header knows nothing
+  // about which page it is on. The result carries the path it was measured
+  // on, so a page with no marked section never inherits the last page's.
+  const [tone, setTone] = useState({ path: '', dark: false })
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll('[data-header="light"]'))
+    if (sections.length === 0) return
+    const behind = new Set<Element>()
+    let observer: IntersectionObserver | undefined
+
+    const watch = () => {
+      observer?.disconnect()
+      behind.clear()
+      const line = window.innerWidth >= 640 ? 56 : 44
+      observer = new IntersectionObserver(
+        (records) => {
+          for (const r of records) {
+            if (r.isIntersecting) behind.add(r.target)
+            else behind.delete(r.target)
+          }
+          setTone({ path: pathname, dark: behind.size > 0 })
+        },
+        { rootMargin: `-${line}px 0px -${Math.max(window.innerHeight - line - 1, 0)}px 0px` }
+      )
+      sections.forEach((s) => observer!.observe(s))
+    }
+
+    watch()
+    // The line is measured from the bottom too, so it moves when the window does.
+    window.addEventListener('resize', watch)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', watch)
+    }
+  }, [pathname])
+  // The open menu is white whatever is behind it.
+  const light = tone.path === pathname && tone.dark && !menuOpen
 
   // The overlay covers the page, so the page behind it must not scroll.
   useEffect(() => {
@@ -71,40 +115,46 @@ export function Navbar() {
     { href: '/contactos', label: t.nav.contact },
   ]
 
-  const badge =
-    'absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] bg-ink text-paper rounded-full text-[9px] leading-[15px] text-center tabular-nums'
+  const badge = `absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] rounded-full text-[9px] leading-[15px] text-center tabular-nums transition-colors duration-300 ${
+    light ? 'bg-paper text-ink' : 'bg-ink text-paper'
+  }`
+  const glyph = `relative transition-[color,scale] duration-300 active:scale-[0.96] ${
+    light ? 'text-paper/85 hover:text-paper' : 'text-ink-muted hover:text-ink'
+  }`
+  // Both marks stay mounted and cross-fade, as the menu glyphs do.
+  const mark = 'w-10 h-auto sm:w-12 transition-opacity duration-300 motion-reduce:transition-none'
 
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
         <div className="flex items-start justify-between p-6 sm:p-8">
 
-          <Link href="/" aria-label="Já Fui" className="pointer-events-auto">
+          <Link href="/" aria-label="Já Fui" className="relative pointer-events-auto">
             <Image
               src="/brand/jafui-mark-black.png"
-              alt="Já Fui"
+              alt=""
               width={609}
               height={604}
-              className="w-10 h-auto sm:w-12"
+              className={`${mark} ${light ? 'opacity-0' : 'opacity-100'}`}
+              priority
+            />
+            <Image
+              src="/brand/jafui-mark-white.png"
+              alt=""
+              width={609}
+              height={604}
+              className={`${mark} absolute inset-0 ${light ? 'opacity-100' : 'opacity-0'}`}
               priority
             />
           </Link>
 
           <div className="flex items-center gap-5 pointer-events-auto">
-            <Link
-              href="/wishlist"
-              aria-label={t.nav.wishlist}
-              className="relative text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-            >
+            <Link href="/wishlist" aria-label={t.nav.wishlist} className={glyph}>
               <Heart size={17} strokeWidth={1.5} />
               {wishCount > 0 && <span className={badge}>{wishCount}</span>}
             </Link>
 
-            <button
-              onClick={() => setCartOpen(true)}
-              className="relative text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-              aria-label={t.nav.openCart}
-            >
+            <button onClick={() => setCartOpen(true)} className={glyph} aria-label={t.nav.openCart}>
               <ShoppingBag size={17} strokeWidth={1.5} />
               {cartCount > 0 && <span className={badge}>{cartCount}</span>}
             </button>
@@ -112,7 +162,9 @@ export function Navbar() {
             {/* Both glyphs stay mounted and cross-fade, so the control never
                 jumps between two icons mid-press. */}
             <button
-              className="relative w-[18px] h-[18px] text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+              className={`relative w-[18px] h-[18px] transition-[color,scale] duration-300 active:scale-[0.96] ${
+                light ? 'text-paper' : 'text-ink'
+              }`}
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={t.nav.openMenu}
               aria-expanded={menuOpen}

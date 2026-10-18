@@ -87,7 +87,7 @@ export default function CartPage() {
                 <div className="flex items-center gap-3 mt-auto pt-5">
                   <button
                     onClick={() => updateQuantity(item.product_id, item.quantity - 1, item.variant?.id)}
-                    aria-label="-"
+                    aria-label={t.cart.decrease}
                     className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
                   >
                     <Minus size={12} strokeWidth={1.5} />
@@ -95,7 +95,7 @@ export default function CartPage() {
                   <span className="text-[14px] w-6 text-center tabular-nums">{item.quantity}</span>
                   <button
                     onClick={() => updateQuantity(item.product_id, item.quantity + 1, item.variant?.id)}
-                    aria-label="+"
+                    aria-label={t.cart.increase}
                     className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
                   >
                     <Plus size={12} strokeWidth={1.5} />

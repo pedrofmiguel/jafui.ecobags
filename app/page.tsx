@@ -2,21 +2,20 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { CollectionRow } from '@/components/products/CollectionRow'
-import { Hero } from '@/components/home/Hero'
+import { HomeStory } from '@/components/home/HomeStory'
+import { ScrollReveal } from '@/components/home/ScrollReveal'
+import { SmoothScroll } from '@/components/home/SmoothScroll'
 import { getT } from '@/lib/i18n/server'
 import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
 
 /**
- * The hero is the designer's frame taken literally: photograph and type panel
- * butted together, edge to edge, filling the viewport. No container, no
- * margin, no ground colour behind them, because in the frame there is no seam
- * between the two - they are one surface split in an asymmetric ratio.
- *
- * The type panel reads PT in ink over EN in grey. That pairing is the brand
- * statement rather than a translation aid, which is why it renders both
- * dictionaries instead of following the visitor's chosen locale.
+ * The page opens on one green frame (HomeStory): the JÁ FUI mark as the
+ * hero, then three statements that fade in on the same green while the frame
+ * holds, so the opening reads as one surface changing rather than sections
+ * scrolling past. The coleções follow, fading up as they come into view, and
+ * the whole page scrolls smoothly and a little slower than native.
  */
 export default async function HomePage() {
   const [supabase, t] = await Promise.all([createClient(), getT()])
@@ -73,32 +72,28 @@ export default async function HomePage() {
   }))
 
   return (
-    <>
-      <Hero
-        eyebrow={t.home.eyebrow}
-        body={`${t.home.tagline} ${t.home.taglineSecond}`}
-        ctaLabel={t.home.newArrival}
-        ctaHref="/products"
+    <SmoothScroll>
+      <HomeStory
+        tag={t.home.eyebrow}
+        tagline={[t.home.tagline, t.home.taglineSecond]}
+        statements={t.home.story}
       />
 
       {/* ── Coleções ────────────────────────────────────────────
           One row each: the cover, then three of its pieces. Three wide
           the cards stood as tall as the hero; four wide they sit just
-          above the Loja's five. */}
+          above the Loja's five. Each fades up as it scrolls into view,
+          at the same unhurried pace as the story above. */}
       <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-24 sm:pt-32 pb-24 sm:pb-32">
-        {collections.map((collection, i) => (
-          <div
-            key={collection.id}
-            className="rise mb-24 sm:mb-32"
-            style={{ animationDelay: `${Math.min(i, 4) * 70}ms` }}
-          >
+        {collections.map((collection) => (
+          <ScrollReveal key={collection.id} className="mb-24 sm:mb-32">
             <CollectionRow
               collection={collection}
               preview={3}
               seeLabel={t.shop.seeCollection}
               headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
             />
-          </div>
+          </ScrollReveal>
         ))}
 
         {/* Only reached when nothing is featured at all. */}
@@ -117,6 +112,6 @@ export default async function HomePage() {
           </div>
         )}
       </div>
-    </>
+    </SmoothScroll>
   )
 }
