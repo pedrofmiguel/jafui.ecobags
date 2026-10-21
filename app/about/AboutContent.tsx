@@ -1,28 +1,37 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { DragTrack } from '@/components/ui/DragTrack'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useT } from '@/components/i18n/I18nProvider'
 import type { AboutSlideCopy } from '@/lib/copy'
 
 // ─── Types ───────────────────────────────────────────────────
 
 /**
- * Nine families across eleven sections, and never three of the same in a
- * row. The page is a long read, and a single repeated shape turns it into
- * pagination.
+ * The page is Figma "Frame 17": seven sections, each its own composition,
+ * shown one at a time like the slides of a presentation.
  */
 type Layout =
-  | 'opener'    // one photograph held off to the right, nothing beside it
-  | 'essay'     // heading at the margin, body indented past it, captioned photographs under
-  | 'wide'      // one full-bleed band, words beneath
-  | 'numbered'  // heading to the right, photograph bleeding off the left, 01./02./03. between
-  | 'stat'      // the grey band: one enormous figure, a paragraph beside it
-  | 'catalogue' // a grid of pieces, each ruled and numbered
-  | 'captioned' // two photographs at different sizes and heights, each with its caption
-  | 'plain'     // heading and body, nothing else
-  | 'gallery'   // several photographs, irregular
+  | 'feature'   // text left, a slider of photographs running off the right edge
+  | 'text'      // heading and body, nothing else
+  | 'columns'   // heading, then the cards in three numbered columns
+  | 'stat'      // an enormous figure, a paragraph beside it
+  | 'catalogue' // the pieces, five to a row, each photographed, numbered and linked
+  | 'split'     // heading and cards on the left, a photograph on the right
+  | 'quote'     // the body as a large quotation, signed
+
+/** Each section's ground. Olive and ochre are dark, so the header turns white over them. */
+type Tone = 'sand' | 'paper' | 'olive' | 'beige' | 'ochre'
+
+const TONES: Record<Tone, { band: string; light: boolean }> = {
+  sand: { band: 'bg-[#D4C4A8] text-black', light: false },
+  paper: { band: 'bg-paper text-black', light: false },
+  olive: { band: 'bg-[#677D36] text-white', light: true },
+  beige: { band: 'bg-[#D5C5B0] text-black', light: false },
+  ochre: { band: 'bg-[#B36414] text-white', light: true },
+}
 
 interface CardDef {
   title: string
@@ -31,71 +40,73 @@ interface CardDef {
 
 interface SectionDef {
   id: string
-  title: string
   layout: Layout
+  tone: Tone
+  title: string
+  /** The frame shows no heading for this section; it is kept for screen readers. */
+  hiddenTitle?: boolean
+  /** Unused by this design, kept so the backoffice's shape still type-checks. */
   label?: string
   body?: string
-  linkLabel?: string
-  linkHref?: string
   cards?: CardDef[]
   items?: string[]
   stat?: string
-  images?: string[]
+  /** Who the quote is signed by. */
+  cite?: string
   /**
-   * How many photographs this section is composed around. Until she uploads
-   * her own, that many empty wells are drawn, which is how the design shows
-   * them. `images` always wins when it has entries.
+   * How many photographs the section is drawn around; the backoffice offers
+   * that many (or more, where the layout takes more).
    */
   slots?: number
   /**
-   * Index-matched to `images`. The design rules a short line under each
-   * photograph and sets a small title with a paragraph beneath it, so a
-   * caption is two fields rather than one string.
+   * Starting photographs, index-matched to the slots. A photograph uploaded
+   * in the backoffice at the same position takes its place.
    */
+  images?: (string | undefined)[]
+  /** Index-matched to the photographs: a short title and a line or two. */
   captions?: { title?: string; body?: string }[]
+  /**
+   * Index-matched to `items`: where a piece's card goes. On the page this is
+   * the Loja filtered to the types picked for it in the backoffice; here it
+   * is only the fallback for a piece that is not a Tipo de Produto at all.
+   */
+  hrefs?: (string | undefined)[]
 }
 
 // ─── Data ────────────────────────────────────────────────────
 
+const CRIAMOS = '/about/criamos'
+
 /**
  * Exported so the backoffice can show the current wording as placeholders.
- * Every id here must match a key the backoffice writes, so ids and content
- * fields are unchanged from the previous design; only `layout` moved.
+ * Every id here must match a key the backoffice writes, so ids are kept from
+ * the previous design even where the section changed.
  *
- * Asterisks in a title set that word in a heavier weight of the same family:
- * "A Nossa *Essencia*". The marker lives in the text so the treatment
- * survives the client editing the heading. It used to switch to an italic
- * serif, which no longer exists on this site.
+ * Asterisks in a title set that word in a heavier weight of the same
+ * family, as in "A Nossa *Essência*"; the defaults use none, as the frame
+ * sets every title in one weight.
  */
 export const SECTIONS: SectionDef[] = [
   {
-    id: 'intro',
-    slots: 1,
-    layout: 'opener',
-    label: 'Atelier Já Fui',
-    title: 'Damos uma nova vida\naos *tecidos*',
-    body: 'Malas, mochilas e acessórios feitos à mão no Porto, a partir de tecidos que já tiveram outra vida.',
-  },
-  {
     id: 'essencia',
+    layout: 'feature',
+    tone: 'sand',
     slots: 5,
-    layout: 'essay',
-    title: 'A Nossa *Essência*',
+    title: 'A Nossa Essência',
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
   },
   {
     id: 'paixao',
-    slots: 1,
-    layout: 'wide',
-    title: 'Paixão pela *Transformação*',
+    layout: 'text',
+    tone: 'paper',
+    title: 'Paixão pela Transformação',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
   },
   {
     id: 'tecidos',
-    slots: 1,
-    layout: 'numbered',
-    label: 'Os Materiais',
-    title: 'De onde vêm\nos *tecidos*?',
+    layout: 'columns',
+    tone: 'olive',
+    title: 'De onde vêm os tecidos?',
     cards: [
       {
         title: 'Indústria Têxtil',
@@ -114,17 +125,19 @@ export const SECTIONS: SectionDef[] = [
   {
     id: 'unico',
     layout: 'stat',
-    title: 'Único e *Artesanal*',
+    tone: 'beige',
+    title: 'Único e Artesanal',
+    hiddenTitle: true,
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
   },
   {
     id: 'criamos',
-    slots: 10,
     layout: 'catalogue',
-    title: 'O Que *Criamos*',
-    linkLabel: 'Ver a loja',
-    linkHref: '/products',
+    tone: 'paper',
+    title: 'O Que Criamos',
+    hiddenTitle: true,
+    slots: 10,
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -137,12 +150,29 @@ export const SECTIONS: SectionDef[] = [
       'Capas de livro',
       'Pedidos personalizados',
     ],
+    // The frame's own product photographs, matched to the list by eye.
+    // Mochilas, Sacos de Praia and Pedidos personalizados had none.
+    images: [
+      `${CRIAMOS}/bolsas-de-cintura.webp`,
+      `${CRIAMOS}/bolsas-tiracolo.webp`,
+      undefined,
+      `${CRIAMOS}/totebags.webp`,
+      `${CRIAMOS}/necessaires.webp`,
+      undefined,
+      `${CRIAMOS}/almofadas-de-praia.webp`,
+      `${CRIAMOS}/acessorios.webp`,
+      `${CRIAMOS}/capas-de-livro.webp`,
+      undefined,
+    ],
+    // A commission is a conversation, not a type in the Loja.
+    hrefs: [...Array<undefined>(9), '/contactos'],
   },
   {
     id: 'filosofia',
-    layout: 'essay',
-    label: 'Filosofia',
-    title: 'Desperdício *Zero*',
+    layout: 'split',
+    tone: 'olive',
+    slots: 1,
+    title: 'Filosofia Desperdício Zero',
     cards: [
       {
         title: 'Circuito Fechado',
@@ -156,30 +186,12 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'nome',
-    layout: 'plain',
-    title: 'Porquê *"Já Fui"*?',
-    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
-  },
-  {
-    id: 'impacto',
-    slots: 2,
-    layout: 'captioned',
-    title: 'Impacto na\n*Economia Circular*',
-    body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
-  },
-  {
-    id: 'marca',
-    slots: 5,
-    layout: 'gallery',
-    label: 'A Marca',
-    title: 'A Já Fui *no mundo*',
-    body: 'Mercados, feiras e as pessoas que levam estas peças consigo.',
-  },
-  {
-    id: 'cta',
-    layout: 'plain',
-    title: 'Vamos dar uma\n*nova vida*?',
-    body: 'Visita-nos e dá uma nova história a estas peças!',
+    layout: 'quote',
+    tone: 'ochre',
+    title: 'Porquê "Já Fui"?',
+    hiddenTitle: true,
+    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
+    cite: 'Atelier Já Fui',
   },
 ]
 
@@ -187,18 +199,14 @@ export const SECTIONS: SectionDef[] = [
 
 /**
  * What each layout does with photographs. A `fixed` layout has a place for
- * exactly `slots` of them and ignores any beyond that; the slider and the
- * gallery take as many as she uploads. `captions` is whether the layout
- * prints a caption under each one.
+ * exactly `slots` of them and ignores any beyond that; the slider takes as
+ * many as she uploads. `captions` is whether the layout prints a caption
+ * under each one.
  */
 const PHOTO_LAYOUTS: Partial<Record<Layout, { fixed: boolean; captions: boolean }>> = {
-  opener: { fixed: true, captions: true },
-  essay: { fixed: false, captions: true },
-  wide: { fixed: true, captions: false },
-  numbered: { fixed: true, captions: false },
+  feature: { fixed: false, captions: true },
   catalogue: { fixed: true, captions: false },
-  captioned: { fixed: true, captions: true },
-  gallery: { fixed: false, captions: true },
+  split: { fixed: true, captions: false },
 }
 
 /**
@@ -215,62 +223,31 @@ export function photoSlots(
   return { slots: s.slots, max: rule.fixed ? s.slots : undefined, captions: rule.captions }
 }
 
-// ─── Motion ──────────────────────────────────────────────────
+// ─── Type ────────────────────────────────────────────────────
 
-/**
- * Fades and lifts children the first time they enter view.
- *
- * The transition is a class rather than an inline style so motion-reduce can
- * switch it off; inline would win over the media query. State is set from the
- * observer callback rather than the effect body, which keeps
- * react-hooks/set-state-in-effect quiet.
- */
-function Reveal({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode
-  delay?: number
-  className?: string
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(false)
+// Every size is the frame's own, at 1440 by 900, in --s: one frame pixel,
+// shrunk to whichever of the window's width or height is tighter, so a
+// section always fits its screen the way a slide does (and never grown past
+// the frame). Each has a floor, so on a phone the type stays readable.
+// The frame's line height is 0.88 throughout; on smaller screens, where
+// lines are shorter and the type is set smaller, body copy opens up.
+const T70 = 'text-[max(34px,calc(70*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
+const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
+const B35 = `text-[max(19px,calc(35*var(--s)))] ${BODY_LEADING}`
+const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
+const B25 = `text-[max(16px,calc(25*var(--s)))] ${BODY_LEADING}`
+const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
+const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
+const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
 
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShown(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
 
-  return (
-    <div
-      ref={ref}
-      className={`transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${className}`}
-      style={{
-        opacity: shown ? 1 : 0,
-        transform: shown ? 'none' : 'translateY(18px)',
-        transitionDelay: `${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  )
-}
+const pad = (n: number) => String(n).padStart(2, '0')
 
-// ---- Type helpers -------------------------------------------
-
-/** `*word*` becomes the same family at a heavier weight, as in "O Que Criamos". */
+/** `*word*` becomes the same family at a heavier weight. */
 function Accent({ text }: { text: string }) {
   const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean)
   return (
@@ -288,19 +265,13 @@ function Accent({ text }: { text: string }) {
   )
 }
 
-function Heading({ text, className = '' }: { text: string; className?: string }) {
+/** Paragraphs split on a blank line, one blank line apart, as the frame spaces them. */
+function Paragraphs({ text, className = '' }: { text?: string; className?: string }) {
+  if (!text) return null
   return (
-    <h2 className={`tracking-[-0.03em] text-ink whitespace-pre-line font-normal ${className}`}>
-      <Accent text={text} />
-    </h2>
-  )
-}
-
-function Body({ text, className = '' }: { text: string; className?: string }) {
-  return (
-    <div className={`space-y-4 ${className}`}>
+    <div className={className}>
       {text.split('\n\n').map((para, i) => (
-        <p key={i} className="text-[15px] sm:text-[17px] text-ink leading-[1.3]">
+        <p key={i} className={`whitespace-pre-line ${i > 0 ? 'mt-[0.88em]' : ''}`}>
           {para}
         </p>
       ))}
@@ -309,399 +280,771 @@ function Body({ text, className = '' }: { text: string; className?: string }) {
 }
 
 /**
- * A photograph and, when there is one, its caption: a short rule, a small
- * title, then the description. The rule stops well short of the image's own
- * width in the design, so it is sized to the text rather than the picture.
+ * Rises into place each time its section arrives (globals.css, "Sobre: a
+ * presentation"), `d` milliseconds after the section's first element.
  */
-function Figure({
+function Rise({ d = 0, className = '', children }: { d?: number; className?: string; children: React.ReactNode }) {
+  return (
+    <div data-rise="" style={{ '--d': `${d}ms` } as React.CSSProperties} className={className}>
+      {children}
+    </div>
+  )
+}
+
+// ─── The counter ─────────────────────────────────────────────
+
+/** The outlined pill: "02/07" in the mono face. */
+function Pill({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center h-8 px-[13px] rounded-[68px] border border-current font-mono text-[15px] leading-none tracking-[2.1px]">
+      {children}
+    </span>
+  )
+}
+
+function Tag({ text }: { text?: string }) {
+  if (!text) return null
+  return <p className="mt-3 text-[11px] leading-none tracking-[1.1px] uppercase font-medium">{text}</p>
+}
+
+/**
+ * One counter for the whole deck, fixed at the top left where every
+ * section's pill sits in the frame. As a section arrives its number rolls
+ * in (the old one out the top, the new one up from below, reversed going
+ * back), and the pill turns white over the olive and ochre grounds. It
+ * steps aside once the page scrolls on to the footer.
+ */
+function Counter({
+  index,
+  count,
+  light,
+  away,
+  tag,
+}: {
+  index: number
+  count: number
+  light: boolean
+  away: boolean
+  tag?: string
+}) {
+  const state = (i: number) => (i === index ? 'active' : i < index ? 'before' : 'after')
+
+  return (
+    <div
+      aria-hidden
+      className={`jf-counter hidden deck:block fixed inset-x-0 z-40 top-[max(104px,calc(130*var(--s)))] pointer-events-none transition-[opacity,color] duration-500 ${
+        away ? 'opacity-0' : 'opacity-100'
+      } ${light ? 'text-white' : 'text-black'}`}
+    >
+      <div className={SHELL}>
+        <Pill>
+          <span className="inline-grid overflow-hidden">
+            {Array.from({ length: count }, (_, i) => (
+              <span
+                key={i}
+                data-state={state(i)}
+                className="[grid-area:1/1] opacity-0 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=active]:opacity-100 data-[state=after]:translate-y-full data-[state=before]:-translate-y-full motion-reduce:transition-none"
+              >
+                {pad(i + 1)}
+              </span>
+            ))}
+          </span>
+          /{pad(count)}
+        </Pill>
+        <Tag text={tag} />
+      </div>
+    </div>
+  )
+}
+
+// ─── Photographs ─────────────────────────────────────────────
+
+/** A photograph, or the frame's grey well until there is one. */
+function Photo({
   src,
   ratio,
-  caption,
+  sizes,
   className = '',
 }: {
   src?: string
   ratio: string
-  caption?: { title?: string; body?: string }
+  sizes: string
   className?: string
 }) {
   return (
-    <figure className={className}>
-      <div className={`relative w-full ${ratio} overflow-hidden bg-[#D9D9D9]`}>
-        {src && (
-          <>
-            <Image src={src} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-            <span
-              aria-hidden
-              className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-            />
-          </>
-        )}
-      </div>
-      {caption && (caption.title || caption.body) && (
-        <figcaption className="mt-3 max-w-[42ch]">
-          <span aria-hidden className="block h-px w-[60%] bg-ink mb-1.5" />
-          {caption.title && <p className="text-[10px] text-ink mb-2.5">{caption.title}</p>}
-          {caption.body && (
-            <p className="text-[13px] text-ink leading-[1.4] whitespace-pre-line">{caption.body}</p>
-          )}
-        </figcaption>
+    <div className={`relative w-full overflow-hidden bg-[#D9D9D9] ${ratio}`}>
+      {src && (
+        <Image src={src} alt="" fill sizes={sizes} draggable={false} className={`object-cover ${className}`} />
       )}
-    </figure>
+    </div>
   )
 }
 
-// ---- Page ---------------------------------------------------
-
-const SHELL = 'max-w-[1440px] mx-auto px-6 sm:px-10'
+const ARROW =
+  'grid size-8 place-items-center rounded-full border border-current transition-[opacity,background-color,scale] duration-200 hover:bg-black/[0.06] active:scale-[0.94] disabled:opacity-25 disabled:pointer-events-none'
 
 /**
- * A blank override means "not set": the backoffice promises that emptying a
- * field brings the original back.
+ * A row of photographs running off the right edge of the screen, one in
+ * view at a time. It moves by the arrows, by dragging or swiping sideways,
+ * by a sideways trackpad swipe, or by the arrow keys once focused; never by
+ * itself. Under it, the photograph's own caption and where you are, "02/05".
  */
+function Slider({
+  images,
+  captions,
+}: {
+  images: (string | undefined)[]
+  captions?: { title?: string; body?: string }[]
+}) {
+  const { t } = useT()
+  const n = images.length
+  const [current, setCurrent] = useState(0)
+  const viewport = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; x: number; dx: number } | null>(null)
+
+  const to = (i: number) => setCurrent(Math.min(Math.max(i, 0), n - 1))
+
+  // A sideways trackpad swipe: one swipe, one photograph. Not passive, so
+  // the same swipe does not also send the browser Back.
+  useEffect(() => {
+    const el = viewport.current
+    if (!el || n < 2) return
+    let last = 0
+    let armed = false
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now - last > 200) armed = true
+      last = now
+      if (!armed || Math.abs(e.deltaX) < 4) return
+      armed = false
+      setCurrent((c) => Math.min(Math.max(c + Math.sign(e.deltaX), 0), n - 1))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [n])
+
+  // Dragging writes straight to the track's style rather than to state, so a
+  // drag does not re-render the slider on every pointer move.
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (n < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return
+    drag.current = { id: e.pointerId, x: e.clientX, dx: 0 }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    track.current?.style.setProperty('transition', 'none')
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    let dx = e.clientX - d.x
+    // Past either end it gives, but grudgingly.
+    if ((current === 0 && dx > 0) || (current === n - 1 && dx < 0)) dx /= 3
+    d.dx = dx
+    track.current?.style.setProperty('--dx', `${dx}px`)
+  }
+
+  function onPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    track.current?.style.removeProperty('transition')
+    track.current?.style.setProperty('--dx', '0px')
+    if (d.dx < -50) to(current + 1)
+    else if (d.dx > 50) to(current - 1)
+  }
+
+  const captioned = captions?.some((c) => c?.title || c?.body)
+
+  return (
+    <div>
+      <div
+        ref={viewport}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={t.about.photos}
+        tabIndex={n > 1 ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') to(current - 1)
+          else if (e.key === 'ArrowRight') to(current + 1)
+        }}
+        // Bleeds to the screen's right edge, as the frame's photograph does.
+        className="overflow-hidden -mr-6 sm:-mr-10 md:-mr-[50vw] touch-pan-y select-none outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
+      >
+        <div
+          ref={track}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          className={`flex gap-[var(--gap)] [--gap:max(10px,calc(16*var(--s)))] [--w:86%] md:[--w:max(300px,calc(676*var(--s)))] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            n > 1 ? 'cursor-grab active:cursor-grabbing' : ''
+          }`}
+          style={{ transform: `translate3d(calc(${-current} * (var(--w) + var(--gap)) + var(--dx, 0px)), 0, 0)` }}
+        >
+          {images.map((src, i) => (
+            <div key={i} aria-hidden={i !== current} className="w-[var(--w)] shrink-0">
+              <Photo src={src} ratio="aspect-[676/376]" sizes="(max-width: 768px) 86vw, 47vw" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {(n > 1 || captioned) && (
+        <div className="mt-4 flex items-start justify-between gap-6">
+          {/* Every caption is laid in the same cell, so the row is as tall as
+              the longest and nothing below it moves as they change. */}
+          <div className="grid min-w-0 flex-1">
+            {images.map((_, i) => {
+              const c = captions?.[i]
+              return (
+                <div
+                  key={i}
+                  aria-hidden={i !== current}
+                  className={`[grid-area:1/1] transition-opacity duration-500 ${i === current ? 'opacity-100' : 'opacity-0'}`}
+                >
+                  {(c?.title || c?.body) && (
+                    <>
+                      <span aria-hidden className="block h-px w-[238px] max-w-full bg-current" />
+                      {c.title && <p className="mt-2 text-[10px] leading-[1.01] text-[#363636]">{c.title}</p>}
+                      {c.body && (
+                        <p
+                          className={`mt-[max(10px,calc(20*var(--s)))] max-w-[max(260px,calc(382*var(--s)))] whitespace-pre-line ${B17}`}
+                        >
+                          {c.body}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {n > 1 && (
+            <div className="flex shrink-0 items-center gap-2">
+              <span aria-live="polite" className="mr-2 font-mono text-[12px] tracking-[1.6px] tabular-nums">
+                {pad(current + 1)}/{pad(n)}
+              </span>
+              <button
+                type="button"
+                onClick={() => to(current - 1)}
+                disabled={current === 0}
+                aria-label={t.about.previousPhoto}
+                className={ARROW}
+              >
+                <ArrowLeft size={14} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => to(current + 1)}
+                disabled={current === n - 1}
+                aria-label={t.about.nextPhoto}
+                className={ARROW}
+              >
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── The deck ────────────────────────────────────────────────
+
+/** Where a whole section fits its screen. Must match the `deck` variant in globals.css. */
+const DECK_QUERY = '(min-width: 48rem) and (min-height: 35rem)'
+
+function subscribeDeck(onChange: () => void) {
+  const query = window.matchMedia(DECK_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useDeck() {
+  return useSyncExternalStore(
+    subscribeDeck,
+    () => window.matchMedia(DECK_QUERY).matches,
+    () => false
+  )
+}
+
+/** How long a change of section holds before the next one is taken. */
+const TURN_MS = 850
+
+/** Anything open over the page (the menu, the cart) keeps the scroll for itself. */
+function busy(target: EventTarget | null) {
+  return (
+    document.body.style.overflow === 'hidden' ||
+    document.documentElement.hasAttribute('data-base-ui-scroll-locked') ||
+    document.body.hasAttribute('data-base-ui-scroll-locked') ||
+    (target instanceof Element && target.closest('[role="dialog"]') !== null)
+  )
+}
+
+const NOSCRIPT =
+  '<style>.jf-deck{height:auto!important}.jf-deck>[data-slide]{position:relative!important;opacity:1!important;visibility:visible!important}.jf-deck [data-rise]{opacity:1!important;translate:none!important}.jf-counter{display:none!important}</style>'
+
+// ─── Page ────────────────────────────────────────────────────
+
+/** A blank override means "not set": emptying a field brings the original back. */
 function pick<T extends string | undefined>(override: string | undefined, fallback: T): string | T {
   return override?.trim() ? override : fallback
 }
 
-export function AboutContent({ copy }: { copy?: Record<string, AboutSlideCopy> }) {
-  const sections = SECTIONS.map((s) => {
+/**
+ * The Sobre page, built to Figma "Frame 17" and run like a presentation.
+ *
+ * Where a whole section fits the screen, one gesture moves one section: a
+ * flick of the wheel or trackpad, a swipe, or the arrow, Page and space
+ * keys. The next section fades in over the last and its content rises, and
+ * the counter's number rolls. Scrolling on from the last section reaches the
+ * footer. The section is kept in the address (/about#criamos), so coming
+ * Back from the Loja returns to it.
+ *
+ * On phones each section is a screen of its own the page snaps to, with its
+ * own pill, and its content rises as it arrives.
+ */
+export function AboutContent({
+  copy,
+  tag,
+  typeSlugs,
+}: {
+  copy?: Record<string, AboutSlideCopy>
+  /** The small line under the pill ("Portugal · Artesanal · Upcycling"). */
+  tag?: string
+  /** Each Tipo de Produto's id, to its slug in the Loja's address. */
+  typeSlugs?: Record<string, string>
+}) {
+  const sections: SectionDef[] = SECTIONS.map((s) => {
     const over = copy?.[s.id]
+    const rule = PHOTO_LAYOUTS[s.layout]
+    const uploaded = (over?.images ?? []).filter(Boolean)
     return {
       ...s,
-      label: pick(over?.label, s.label),
       title: pick(over?.title, s.title),
       body: pick(over?.body, s.body),
+      items: s.items?.map((item, i) => pick(over?.items?.[i], item)),
+      stat: pick(over?.stat, s.stat),
+      cite: pick(over?.cite, s.cite),
       // Card overrides are padded with empty entries, so they are merged one
       // field at a time; editing one card must not blank its neighbours.
       cards: s.cards?.map((card, i) => ({
         title: pick(over?.cards?.[i]?.title, card.title),
         body: pick(over?.cards?.[i]?.body, card.body),
       })),
-      images: over?.images?.length ? over.images : s.images,
+      // A fixed layout's uploads replace its starting photographs one place
+      // at a time; the slider shows hers, or its empty wells until she has
+      // uploaded any.
+      images:
+        !rule || !s.slots
+          ? undefined
+          : rule.fixed
+            ? Array.from({ length: s.slots }, (_, i) => over?.images?.[i] ?? s.images?.[i])
+            : uploaded.length
+              ? uploaded
+              : Array.from({ length: s.slots }, (_, i) => s.images?.[i]),
       captions: over?.captions?.length ? over.captions : s.captions,
+      // A piece opens the Loja filtered to the types picked for it, all of
+      // them at once.
+      hrefs: s.items?.map((_, i) => {
+        const slugs = [
+          ...new Set((over?.shopTypes?.[i] ?? []).map((id) => typeSlugs?.[id]).filter(Boolean)),
+        ]
+        return slugs.length ? `/products?tipo=${slugs.join(',')}` : s.hrefs?.[i]
+      }),
     }
   })
+  const count = sections.length
+
+  const deck = useDeck()
+  const [index, setIndex] = useState(0)
+  const indexRef = useRef(0)
+  // Phones: the sections that have scrolled into view, whose content has risen.
+  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]))
+  // The page has scrolled on past the deck, to the footer.
+  const [away, setAway] = useState(false)
+  const deckRef = useRef<HTMLDivElement>(null)
+
+  // The deck: one gesture, one section.
+  useEffect(() => {
+    if (!deck) return
+    const last = count - 1
+    const ids = SECTIONS.map((s) => s.id)
+    let heldUntil = 0
+
+    const show = (next: number) => {
+      const i = Math.min(Math.max(next, 0), last)
+      if (i === indexRef.current) return
+      indexRef.current = i
+      heldUntil = performance.now() + TURN_MS
+      setIndex(i)
+      window.history.replaceState(null, '', i === 0 ? window.location.pathname : `#${ids[i]}`)
+    }
+
+    // Arriving on /about#criamos, as Back from the Loja does.
+    const start = ids.indexOf(decodeURIComponent(window.location.hash.slice(1)))
+    const frame = start > 0 ? requestAnimationFrame(() => show(start)) : 0
+
+    // A trackpad keeps sending wheel events for a second or more after the
+    // fingers lift, so a gesture is a run of events with no pause in it, and
+    // only its first can turn a section. A sharp new push in the middle of a
+    // glide counts as a new gesture. Each gesture is decided once: it turns
+    // sections (deck), or it scrolls the page, to and from the footer.
+    let lastWheel = 0
+    let lastSize = 0
+    let lastTurn = 0
+    let mode: 'deck' | 'page' = 'deck'
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || busy(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const dir = Math.sign(e.deltaY)
+      if (!dir) return
+      const now = performance.now()
+      const size = Math.abs(e.deltaY)
+      const fresh = now - lastWheel > 200 || (size > lastSize * 2 && size > 20 && now - lastTurn > 700)
+      lastWheel = now
+      lastSize = size
+      if (fresh) mode = window.scrollY > 1 || (dir > 0 && indexRef.current === last) ? 'page' : 'deck'
+      if (mode === 'page') return
+      e.preventDefault()
+      if (fresh && now >= heldUntil) {
+        lastTurn = now
+        show(indexRef.current + dir)
+      }
+    }
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || busy(e.target) || window.scrollY > 1) return
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Space on a button presses it.
+      const space = e.key === ' ' && !target?.closest('button, [role="button"]')
+      let dir = 0
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || (space && !e.shiftKey)) dir = 1
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (space && e.shiftKey)) dir = -1
+      else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault()
+        show(e.key === 'Home' ? 0 : last)
+        return
+      }
+      // Past the last section the keys scroll the page on to the footer.
+      if (!dir || (dir > 0 && indexRef.current === last)) return
+      e.preventDefault()
+      if (performance.now() >= heldUntil) show(indexRef.current + dir)
+    }
+
+    // The deck does not pan under a finger (touch-action in globals.css), so
+    // a swipe is read whole when the finger lifts, and the way on to the
+    // footer and back is scrolled for it.
+    let touch: { x: number; y: number } | null = null
+    const onTouchStart = (e: TouchEvent) => {
+      const inside = e.target instanceof Node && deckRef.current?.contains(e.target)
+      touch = e.touches.length === 1 && inside ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+    }
+    const onTouchEnd = (e: TouchEvent) => {
+      const from = touch
+      touch = null
+      if (!from || busy(e.target)) return
+      const dx = e.changedTouches[0].clientX - from.x
+      const dy = e.changedTouches[0].clientY - from.y
+      // Sideways is the slider's.
+      if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx)) return
+      const dir = dy < 0 ? 1 : -1
+      if (window.scrollY > 1) {
+        if (dir < 0) window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else if (dir > 0 && indexRef.current === last) {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+      } else if (performance.now() >= heldUntil) {
+        show(indexRef.current + dir)
+      }
+    }
+
+    const onScroll = () => setAway(window.scrollY > 40)
+
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [deck, count])
+
+  // Phones: a section's content rises the first time a fifth of it is in view.
+  useEffect(() => {
+    if (deck) return
+    const slides = deckRef.current?.querySelectorAll<HTMLElement>('[data-slide]')
+    if (!slides) return
+    const observer = new IntersectionObserver(
+      (records) => {
+        const arrived = records
+          .filter((r) => r.isIntersecting)
+          .map((r) => Number((r.target as HTMLElement).dataset.slide))
+        if (arrived.length === 0) return
+        setSeen((prev) => (arrived.every((i) => prev.has(i)) ? prev : new Set([...prev, ...arrived])))
+      },
+      { threshold: 0.2 }
+    )
+    slides.forEach((s) => observer.observe(s))
+    return () => observer.disconnect()
+  }, [deck])
 
   return (
-    <div className="pt-28 pb-32">
-      {sections.map((s) => (
-        <Section key={s.id} s={s} />
-      ))}
+    <div className="[--s:min(1px,calc(100vw/1440),calc(100svh/900))]">
+      <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT }} />
+      <Counter
+        index={index}
+        count={count}
+        light={TONES[sections[index].tone].light}
+        away={away}
+        tag={tag}
+      />
+      <div ref={deckRef} className="jf-deck">
+        {sections.map((s, i) => (
+          <Slide
+            key={s.id}
+            s={s}
+            index={i}
+            count={count}
+            tag={tag}
+            active={deck ? i === index : seen.has(i)}
+          />
+        ))}
+      </div>
     </div>
   )
 }
 
-function Section({ s }: { s: SectionDef }) {
-  const uploaded = s.images ?? []
-  // undefined entries are deliberate: Figure draws a well for each one.
-  const images: (string | undefined)[] = uploaded.length
-    ? uploaded
-    : Array.from({ length: s.slots ?? 0 })
-  const cap = (i: number) => s.captions?.[i]
+function Slide({
+  s,
+  index,
+  count,
+  tag,
+  active,
+}: {
+  s: SectionDef
+  index: number
+  count: number
+  tag?: string
+  active: boolean
+}) {
+  const tone = TONES[s.tone]
+  return (
+    <section
+      id={s.id}
+      data-slide={index}
+      data-active={active}
+      className={`relative flex flex-col overflow-hidden ${tone.band} pt-24 pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
+    >
+      {/* What turns the header white. In the deck only the section on
+          screen keeps it (globals.css), since all seven lie behind the
+          header at once. */}
+      {tone.light && <span aria-hidden data-header="light" className="pointer-events-none absolute inset-0" />}
+
+      <div className={`${SHELL} relative flex flex-1 flex-col`}>
+        {/* Phones: the section's own pill; the deck has one that stays. */}
+        <div className="deck:hidden mb-10">
+          <Pill>
+            {pad(index + 1)}/{pad(count)}
+          </Pill>
+          <Tag text={tag} />
+        </div>
+
+        {s.hiddenTitle && <h2 className="sr-only">{s.title}</h2>}
+        <div className="flex flex-1 flex-col justify-center">
+          <Composition s={s} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Title({ s, className }: { s: SectionDef; className: string }) {
+  return (
+    <h2 className={`whitespace-pre-line font-medium ${className}`}>
+      <Accent text={s.title} />
+    </h2>
+  )
+}
+
+function Composition({ s }: { s: SectionDef }) {
+  const images = s.images ?? []
 
   switch (s.layout) {
-    // One photograph held off to the right, a lot of air around it.
-    case 'opener':
+    // Text at the left, its foot level with the caption's; the slider starts
+    // higher and runs off the right edge.
+    case 'feature':
       return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <div className="grid grid-cols-12 gap-x-6 gap-y-8">
-            {s.label && (
-              <Reveal className="col-span-12 md:col-span-5">
-                <p className="text-[11px] text-ink-faint">{s.label}</p>
-              </Reveal>
-            )}
-            {images.length > 0 && (
-              <Reveal delay={60} className="col-span-12 md:col-span-7 md:col-start-6">
-                <Figure src={images[0]} ratio="aspect-[16/9]" caption={cap(0)} />
-              </Reveal>
-            )}
-            <Reveal delay={120} className="col-span-12 md:col-span-7 md:col-start-1 mt-8">
-              <Heading text={s.title} className="text-[clamp(2rem,4.2vw,3rem)] leading-[1.05]" />
-              {s.body && <Body text={s.body} className="mt-6 max-w-[42ch]" />}
-            </Reveal>
-          </div>
-        </section>
+        <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-end">
+          <Rise className="md:col-span-5 md:row-start-1">
+            <Title s={s} className={T70} />
+            <Paragraphs
+              text={s.body}
+              className={`mt-[max(20px,calc(48*var(--s)))] md:max-w-[max(300px,calc(441*var(--s)))] ${B30}`}
+            />
+          </Rise>
+          <Rise d={150} className="mt-10 md:mt-0 md:col-start-7 md:col-span-6 lg:col-start-8 lg:col-span-5 md:row-start-1">
+            <Slider images={images} captions={s.captions} />
+          </Rise>
+        </div>
       )
 
-    // Heading at the margin, body indented past it, photographs beneath at
-    // deliberately unequal widths.
-    case 'essay':
+    case 'text':
       return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <Reveal>
-            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
-          </Reveal>
-          {s.body && (
-            <Reveal delay={60} className="mt-6 md:pl-[12%]">
-              <Body text={s.body} className="max-w-[40ch]" />
-            </Reveal>
-          )}
-          {images.length > 0 && (
-            <Reveal delay={90} className="mt-14 md:pl-[16.666%]">
-              {/* The negative margin lets the track bleed to the viewport
-                  edge while the first slide stays on the text's column. */}
-              <DragTrack
-                label={s.title.replace(/\*/g, '')}
-                trackClassName="-mr-6 sm:-mr-10"
-              >
-                {images.map((src, i) => (
-                  <div
-                    key={src ?? i}
-                    className="shrink-0 w-[78%] sm:w-[52%] md:w-[38%]"
-                  >
-                    <Figure src={src} ratio="aspect-[4/3]" caption={cap(i)} />
-                  </div>
-                ))}
-              </DragTrack>
-            </Reveal>
-          )}
-        </section>
+        <>
+          <Rise>
+            <Title s={s} className={`md:max-w-[max(420px,calc(849*var(--s)))] ${T70}`} />
+          </Rise>
+          <Rise d={120}>
+            <Paragraphs
+              text={s.body}
+              className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(550*var(--s)))] ${B25}`}
+            />
+          </Rise>
+        </>
       )
 
-    // One band across the page, the words offset beneath it.
-    case 'wide':
+    // Heading, then the cards in three columns: a big number, a blank line,
+    // then the card's title and its text run together.
+    case 'columns':
       return (
-        <section className="mb-28 sm:mb-40">
-          {images.length > 0 && (
-            <Reveal>
-              <div className="relative w-full aspect-[16/9] md:aspect-[21/8] overflow-hidden bg-[#D9D9D9]">
-                {images[0] && (
-                  <Image src={images[0]} alt="" fill sizes="100vw" className="object-cover" />
-                )}
-              </div>
-            </Reveal>
-          )}
-          <div className={`${SHELL} mt-12`}>
-            <div className="grid grid-cols-12 gap-x-6 gap-y-6">
-              <Reveal className="col-span-12 md:col-span-5">
-                <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
-              </Reveal>
-              {s.body && (
-                <Reveal delay={90} className="col-span-12 md:col-span-6 md:col-start-7">
-                  <Body text={s.body} className="max-w-[46ch]" />
-                </Reveal>
-              )}
-            </div>
+        <>
+          <Rise>
+            <Title s={s} className={`text-[#E4E4E4] ${T60}`} />
+          </Rise>
+          <div className="mt-[max(32px,calc(77*var(--s)))] grid gap-y-10 md:grid-cols-3 md:gap-x-[calc(90*var(--s))] md:pl-[calc(90*var(--s))]">
+            {(s.cards ?? []).map((card, i) => (
+              <Rise key={i} d={120 + i * 120} className="font-medium text-[#E4E4E4]">
+                <p className={`tabular-nums ${T50}`}>{pad(i + 1)}.</p>
+                <p className={`mt-[max(16px,calc(44*var(--s)))] ${B30}`}>{card.title}</p>
+                {card.body && <p className={B30}>{card.body}</p>}
+              </Rise>
+            ))}
           </div>
-        </section>
+        </>
       )
 
-    // Heading to the right, photograph running off the left edge, the
-    // entries numbered between them.
-    case 'numbered': {
-      const entries: CardDef[] = s.cards ?? (s.items ?? []).map((title) => ({ title, body: '' }))
-      return (
-        <section className="mb-28 sm:mb-40 overflow-x-clip">
-          <div className={SHELL}>
-            <Reveal className="md:text-right">
-              {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
-              <Heading
-                text={s.title}
-                className="text-[clamp(1.9rem,3.8vw,2.9rem)] leading-[1.05] md:ml-auto md:max-w-[18ch]"
-              />
-            </Reveal>
-          </div>
-
-          <div className="mt-12 grid grid-cols-12 gap-x-6 gap-y-10 items-start">
-            {images.length > 0 && (
-              <Reveal className="col-span-12 md:col-span-5">
-                {/* Runs off the left edge rather than sitting inside the
-                    gutter, which is what gives this section its asymmetry. */}
-                <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9] md:-ml-[8%] md:w-[108%]">
-                  {images[0] && (
-                    <Image
-                      src={images[0]}
-                      alt=""
-                      fill
-                      sizes="(max-width: 768px) 100vw, 45vw"
-                      className="object-cover"
-                    />
-                  )}
-                </div>
-              </Reveal>
-            )}
-
-            <div
-              className={`col-span-12 ${
-                images.length > 0 ? 'md:col-span-6 md:col-start-7' : 'md:col-span-8 md:col-start-3'
-              } px-6 sm:px-10 md:px-0 md:pr-10`}
-            >
-              {entries.map((entry, i) => (
-                <Reveal key={entry.title} delay={i * 60} className={i > 0 ? 'mt-12' : ''}>
-                  <p className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-none tracking-[-0.03em] text-ink tabular-nums">
-                    {String(i + 1).padStart(2, '0')}.
-                  </p>
-                  <p className="text-[15px] sm:text-[17px] text-ink leading-[1.3] mt-1">{entry.title}</p>
-                  {entry.body && (
-                    <p className="text-[15px] sm:text-[17px] text-ink leading-[1.3] max-w-[34ch]">
-                      {entry.body}
-                    </p>
-                  )}
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )
-    }
-
-    // The grey band. Full bleed, so it sits outside the shell.
+    // The figure at the left, the paragraph at the right, a little lower.
     case 'stat':
       return (
-        <section className="mb-28 sm:mb-40 bg-[#C3C3C3]">
-          <div className={`${SHELL} py-20 sm:py-28`}>
-            <div className="grid grid-cols-12 gap-x-6 gap-y-6 items-center">
-              {s.stat && (
-                <Reveal className="col-span-12 md:col-span-6">
-                  <p className="text-[clamp(4.5rem,13vw,11rem)] leading-[0.85] tracking-[-0.05em] text-[#535A41] tabular-nums">
-                    {s.stat}
-                  </p>
-                </Reveal>
-              )}
-              <Reveal
-                delay={90}
-                className={`col-span-12 ${
-                  s.stat ? 'md:col-span-5 md:col-start-8' : 'md:col-span-8 md:col-start-3'
-                }`}
-              >
-                {!s.stat && (
-                  <Heading
-                    text={s.title}
-                    className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05] mb-5"
-                  />
-                )}
-                {s.body && <Body text={s.body} className="max-w-[34ch]" />}
-              </Reveal>
-            </div>
-          </div>
-        </section>
+        <div className="md:flex md:items-start md:justify-between md:gap-x-10">
+          <Rise>
+            <p className={`-ml-[0.05em] tabular-nums ${STAT}`}>{s.stat}</p>
+          </Rise>
+          <Rise d={150} className="mt-8 md:mt-[calc(64*var(--s))] md:max-w-[max(280px,calc(490*var(--s)))]">
+            <Paragraphs text={s.body} className={B35} />
+          </Rise>
+        </div>
       )
 
-    // Pieces in a grid, each ruled and numbered under its photograph.
-    case 'catalogue': {
-      const entries: string[] = s.items ?? (s.cards ?? []).map((c) => c.title)
+    // Five to a row, each photographed, ruled and numbered, and each a way
+    // into the Loja.
+    case 'catalogue':
       return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <Reveal className="mb-12">
-            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
-            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
-          </Reveal>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-            {entries.map((entry, i) => (
-              <Reveal key={entry} delay={(i % 4) * 50}>
-                {/* One photograph per piece, in list order; a piece without
-                    one keeps its well rather than borrowing another's. */}
-                <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D9D9D9]">
-                  {uploaded[i] && (
-                    <Image
-                      src={uploaded[i]}
-                      alt=""
-                      fill
-                      sizes="(max-width: 768px) 50vw, 25vw"
-                      className="object-cover"
-                    />
+        <ol className="grid grid-cols-2 md:grid-cols-5 gap-x-[max(14px,calc(28*var(--s)))] gap-y-[max(28px,calc(48*var(--s)))] md:max-w-[calc(1308*var(--s))]">
+          {(s.items ?? []).map((item, i) => {
+            const href = s.hrefs?.[i]
+            const card = (
+              <>
+                <Photo
+                  src={images[i]}
+                  ratio="aspect-[3/2]"
+                  sizes="(max-width: 768px) 50vw, 20vw"
+                  className="transition-[scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                />
+                <span aria-hidden className="block mt-[max(12px,calc(20*var(--s)))] h-px w-[89%] bg-current" />
+                <p className={`mt-[max(8px,calc(12*var(--s)))] font-medium ${B20}`}>
+                  <span className="tabular-nums">{i + 1}.</span> {item}
+                  {href && (
+                    <span
+                      aria-hidden
+                      className="inline-block ml-1.5 opacity-0 -translate-x-1 transition-[opacity,translate] duration-300 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0"
+                    >
+                      →
+                    </span>
                   )}
-                </div>
-                <p className="mt-3 pt-2.5 border-t border-ink text-[14px] text-ink">
-                  <span className="tabular-nums">{i + 1}.</span> {entry}
                 </p>
-              </Reveal>
+              </>
+            )
+            return (
+              <li key={i}>
+                <Rise d={(i % 5) * 70 + Math.floor(i / 5) * 140}>
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="group block outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
+                    >
+                      {card}
+                    </Link>
+                  ) : (
+                    card
+                  )}
+                </Rise>
+              </li>
+            )
+          })}
+        </ol>
+      )
+
+    // Heading and the two cards at the left, the photograph at the right.
+    case 'split':
+      return (
+        <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-center">
+          <div className="md:col-span-6">
+            <Rise>
+              <Title s={s} className={`text-[#E4E4E4] ${T60}`} />
+            </Rise>
+            {(s.cards ?? []).map((card, i) => (
+              <Rise
+                key={i}
+                d={(i + 1) * 120}
+                className={i === 0 ? 'mt-[max(28px,calc(56*var(--s)))]' : 'mt-[max(28px,calc(63*var(--s)))]'}
+              >
+                <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>
+                {card.body && (
+                  <p
+                    className={`mt-[max(8px,calc(16*var(--s)))] md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
+                  >
+                    {card.body}
+                  </p>
+                )}
+              </Rise>
             ))}
           </div>
-
-          {s.linkLabel && s.linkHref && (
-            <Reveal className="mt-14">
-              <Link
-                href={s.linkHref}
-                className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-              >
-                {s.linkLabel}
-              </Link>
-            </Reveal>
-          )}
-        </section>
-      )
-    }
-
-    // Two photographs at different sizes, the second dropped well below the
-    // first so the pair never reads as a row.
-    case 'captioned':
-      return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          {(s.title || s.body) && (
-            <Reveal className="mb-14 max-w-[42ch]">
-              <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
-              {s.body && <Body text={s.body} className="mt-5" />}
-            </Reveal>
-          )}
-          <div className="grid grid-cols-12 gap-x-6 gap-y-14">
-            {images.length > 0 && (
-              <Reveal className="col-span-12 md:col-span-6 md:col-start-2">
-                <Figure src={images[0]} ratio="aspect-[4/3]" caption={cap(0)} />
-              </Reveal>
-            )}
-            {images.length > 1 && (
-              <Reveal delay={90} className="col-span-12 md:col-span-4 md:col-start-9 md:mt-32">
-                <Figure src={images[1]} ratio="aspect-[4/5]" caption={cap(1)} />
-              </Reveal>
-            )}
-          </div>
-        </section>
+          <Rise d={150} className="mt-10 md:mt-0 md:col-start-8 md:col-span-5">
+            <div className="md:w-[min(100%,calc(457*var(--s)))]">
+              <Photo src={images[0]} ratio="aspect-[457/527]" sizes="(max-width: 768px) 100vw, 32vw" />
+            </div>
+          </Rise>
+        </div>
       )
 
-    // Several photographs, irregular.
-    case 'gallery': {
-      const places = [
-        'md:col-span-4 md:col-start-1 md:mt-0',
-        'md:col-span-3 md:col-start-6 md:mt-20',
-        'md:col-span-4 md:col-start-9 md:mt-4',
-        'md:col-span-3 md:col-start-3 md:mt-12',
-        'md:col-span-4 md:col-start-7 md:-mt-6',
-      ]
-      const ratios = ['aspect-[4/5]', 'aspect-square', 'aspect-[3/2]', 'aspect-[3/4]', 'aspect-[5/4]']
+    // The body as one large quotation, each line justified, then who said it.
+    case 'quote':
       return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <Reveal className="max-w-[40ch] mb-14">
-            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
-            <Heading
-              text={s.title}
-              className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05] mb-5"
-            />
-            {s.body && <Body text={s.body} />}
-          </Reveal>
-          <div className="grid grid-cols-12 gap-x-5 gap-y-8 items-start">
-            {images.map((src, i) => (
-              <Reveal
-                key={src ?? i}
-                delay={(i % 3) * 70}
-                className={`col-span-6 ${places[i % places.length]}`}
-              >
-                <Figure src={src} ratio={ratios[i % ratios.length]} caption={cap(i)} />
-              </Reveal>
-            ))}
-          </div>
-        </section>
-      )
-    }
-
-    // Heading and body, nothing else.
-    case 'plain':
-      return (
-        <section className={`${SHELL} mb-28 sm:mb-40`}>
-          <Reveal className="max-w-[52ch]">
-            {s.label && <p className="text-[11px] text-ink-faint mb-4">{s.label}</p>}
-            <Heading text={s.title} className="text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]" />
-            {s.body && <Body text={s.body} className="mt-6" />}
-            {s.linkLabel && s.linkHref && (
-              <Link
-                href={s.linkHref}
-                className="inline-block mt-10 border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-              >
-                {s.linkLabel}
-              </Link>
-            )}
-          </Reveal>
-        </section>
+        <Rise>
+          <figure className="mx-auto w-full md:max-w-[calc(1032*var(--s))]">
+            <blockquote className={`tracking-[-0.02em] md:text-justify ${T70}`}>
+              {(s.body ?? '').split('\n').map((line, i, all) => (
+                <span key={i} className="block">
+                  {i === 0 && '“'}
+                  {line}
+                  {i === all.length - 1 && '”'}
+                </span>
+              ))}
+            </blockquote>
+            {s.cite && <figcaption className={`mt-[max(16px,calc(24*var(--s)))] ${T40}`}>— {s.cite}</figcaption>}
+          </figure>
+        </Rise>
       )
   }
 }

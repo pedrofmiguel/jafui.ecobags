@@ -107,12 +107,30 @@ export default function CheckoutPage() {
       })
       const json = await res.json()
 
+      // The server says which answer it is; the words are the dictionary's,
+      // so they follow the language and can be changed in Textos.
+      const c = t.checkout
+      const answers: Record<string, string> = {
+        applied: c.couponApplied,
+        invalid: c.couponInvalid,
+        inactive: c.couponInactive,
+        expired: c.couponExpired,
+        usedUp: c.couponUsedUp,
+        minimum: c.couponMinimum,
+        empty: c.couponEmpty,
+        error: c.couponError,
+      }
+      const answer = answers[json.code]
+      const text = answer
+        ? interpolate(answer, { amount: json.amount ?? '', min: json.amount ?? '' })
+        : (json.message ?? c.couponError)
+
       if (json.valid) {
         setAppliedCoupon({ code: code.toUpperCase(), discount: json.discount })
-        setCouponMsg({ ok: true, text: json.message })
+        setCouponMsg({ ok: true, text })
       } else {
         setAppliedCoupon(null)
-        setCouponMsg({ ok: false, text: json.message })
+        setCouponMsg({ ok: false, text })
       }
     } catch {
       setCouponMsg({ ok: false, text: t.checkout.couponError })
@@ -176,7 +194,10 @@ export default function CheckoutPage() {
       const json = await res.json()
 
       if (!res.ok) {
-        toast.error(json.error ?? t.checkout.genericError)
+        // The server's own reasons are technical and in English; the
+        // customer gets the dictionary's words.
+        console.error('Order failed:', json.error)
+        toast.error(json.code === 'unavailable' ? t.checkout.unavailableError : t.checkout.genericError)
         setLoading(false)
         return
       }

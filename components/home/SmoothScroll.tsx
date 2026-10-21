@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { ReactLenis, useLenis } from 'lenis/react'
+import { gsap, ScrollTrigger } from '@/lib/gsap'
 import 'lenis/dist/lenis.css'
 
 /**
@@ -16,6 +17,8 @@ import 'lenis/dist/lenis.css'
  * - Touch is left native (no `syncTouch`): a phone's own momentum already
  *   feels right, and replacing it feels wrong.
  * - Lenis honours `prefers-reduced-motion` by itself and drops the smoothing.
+ * - It runs on GSAP's clock rather than its own (see RunOnGsapClock), so the
+ *   pinned and scrubbed sections read the same scroll position Lenis paints.
  */
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   return (
@@ -24,16 +27,43 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       options={{
         lerp: 0.06,
         wheelMultiplier: 0.8,
-        autoRaf: true,
+        autoRaf: false,
         // A scrollable list inside a drawer scrolls itself, not the page.
         allowNestedScroll: true,
         prevent: (node) => node.closest('[role="dialog"]') !== null,
       }}
     >
+      <RunOnGsapClock />
       <PauseWhenLocked />
       {children}
     </ReactLenis>
   )
+}
+
+/**
+ * One frame loop for both libraries: GSAP's ticker steps Lenis, and every
+ * Lenis scroll updates ScrollTrigger. With two separate loops the pinned
+ * statement would measure a scroll position a frame behind the one on
+ * screen, and jitter. Lag smoothing is off while this runs, so a slow frame
+ * never makes the scroll jump to catch up.
+ */
+function RunOnGsapClock() {
+  const lenis = useLenis()
+
+  useEffect(() => {
+    if (!lenis) return
+    const unsubscribe = lenis.on('scroll', ScrollTrigger.update)
+    const tick = (time: number) => lenis.raf(time * 1000)
+    gsap.ticker.add(tick)
+    gsap.ticker.lagSmoothing(0)
+    return () => {
+      unsubscribe()
+      gsap.ticker.remove(tick)
+      gsap.ticker.lagSmoothing(500, 33)
+    }
+  }, [lenis])
+
+  return null
 }
 
 /**

@@ -6,8 +6,14 @@ import { ShopFilters, type FilterOption, type FilterableProduct } from '@/compon
 import { getT } from '@/lib/i18n/server'
 import { slugify } from '@/lib/slug'
 import type { Collection, Product, ProductCategory, ProductVariant } from '@/types'
+import type { Metadata } from 'next'
 
 export const revalidate = 60
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.shopTitle, description: t.meta.shopDescription }
+}
 
 /** Products shown beside a coleção before you have to open it. */
 const PREVIEW = 4

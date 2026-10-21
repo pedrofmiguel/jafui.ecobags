@@ -24,6 +24,19 @@ export interface AboutSlideCopy {
    * with no caption simply renders without the rule.
    */
   captions?: { title?: string; body?: string }[]
+  /**
+   * O Que Criamos only: for each piece in the list, by position, the ids of
+   * the Tipos de Produto (product_categories) its card opens the Loja on.
+   * Ids rather than names, so renaming a type keeps the link. Shared by both
+   * languages, so kept on the Portuguese slice like the photographs.
+   */
+  shopTypes?: string[][]
+  /** O Que Criamos only: the pieces' names, by position. */
+  items?: string[]
+  /** Único e Artesanal only: the large figure ("100%"). */
+  stat?: string
+  /** The closing quote only: who signs it ("Atelier Já Fui"). */
+  cite?: string
 }
 
 /**
@@ -72,23 +85,128 @@ export function normaliseCopy(raw: unknown): LocalisedCopy {
 }
 
 export interface SiteCopy {
+  /**
+   * Every interface text she has changed, keyed by its place in the
+   * dictionary ("cart.title", "home.hero.cta") or, for the emails, in
+   * EMAIL_TEXT_DEFAULTS ("email.greeting"). A blank entry means "not set".
+   */
+  text?: Record<string, string>
+  /** @deprecated Before `text`. Read for what was saved under them; see LEGACY_TEXT. */
   navShop?: string
+  /** @deprecated */
   navAbout?: string
+  /** @deprecated */
   navHowItWorks?: string
+  /** @deprecated */
   navWhereToFind?: string
+  /** @deprecated */
   navContact?: string
+  /** @deprecated */
   navWishlist?: string
+  /** @deprecated */
   heroEyebrow?: string
+  /** @deprecated */
   heroTagline?: string
+  /** @deprecated */
   heroTaglineSecond?: string
+  /** @deprecated */
   footerTagline?: string
+  /** @deprecated */
   productNote?: string
+  /** @deprecated */
   contactReply?: string
+  /** @deprecated */
   comingSoonTitle?: string
+  /** @deprecated */
   comingSoonBody?: string
+  /** @deprecated */
   comingSoonBodySecond?: string
   about?: Record<string, AboutSlideCopy>
   howItWorks?: HowItWorksCopy
+}
+
+/**
+ * The fields Textos wrote before every text became editable, each with the
+ * text it overrides. Still read, so nothing saved under them is lost; the
+ * backoffice folds them into `text` when it opens (foldLegacyText) and saves
+ * only that from then on.
+ */
+const LEGACY_TEXT: Record<string, string> = {
+  navShop: 'nav.shop',
+  navAbout: 'nav.about',
+  navHowItWorks: 'nav.howItWorks',
+  navWhereToFind: 'nav.whereToFind',
+  navContact: 'nav.contact',
+  navWishlist: 'nav.wishlist',
+  heroEyebrow: 'home.eyebrow',
+  heroTagline: 'home.tagline',
+  heroTaglineSecond: 'home.taglineSecond',
+  footerTagline: 'footer.tagline',
+  productNote: 'product.craftNote',
+  contactReply: 'contact.replyTime',
+  comingSoonTitle: 'comingSoon.title',
+  comingSoonBody: 'comingSoon.body',
+  comingSoonBodySecond: 'comingSoon.bodySecond',
+}
+
+/**
+ * Texts that are the same in both languages: where to find her (handles,
+ * links, the address) and the emails, which go out in Portuguese. Edited
+ * once, kept on the Portuguese slice, and read from there in either
+ * language.
+ */
+const SHARED_TEXT = ['social.', 'email.']
+
+export function isSharedText(key: string): boolean {
+  return SHARED_TEXT.some((prefix) => key.startsWith(prefix))
+}
+
+/** Every text override in effect in this language, keyed by its place in the dictionary. */
+export function textOverrides(
+  all: LocalisedCopy | null | undefined,
+  locale: Locale
+): Record<string, string> {
+  const copy = (all?.[locale] ?? {}) as SiteCopy & Record<string, unknown>
+  const out: Record<string, string> = {}
+  const take = (key: string, value: unknown) => {
+    if (typeof value === 'string' && value.trim()) out[key] = value
+  }
+  for (const [field, key] of Object.entries(LEGACY_TEXT)) take(key, copy[field])
+  for (const [key, value] of Object.entries(copy.text ?? {})) if (!isSharedText(key)) take(key, value)
+  for (const [key, value] of Object.entries(all?.pt?.text ?? {})) if (isSharedText(key)) take(key, value)
+  return out
+}
+
+/** The text at a dotted path ("home.hero.title"), or undefined if there is none. */
+export function textAt(source: object, key: string): string | undefined {
+  let node: unknown = source
+  for (const part of key.split('.')) {
+    if (!node || typeof node !== 'object' || !Object.hasOwn(node, part)) return undefined
+    node = (node as Record<string, unknown>)[part]
+  }
+  return typeof node === 'string' ? node : undefined
+}
+
+/**
+ * Moves what was saved under the old named fields into `text`, unless `text`
+ * already has its own value, and drops the old fields. For the backoffice,
+ * so each text has one field and one place it is saved.
+ */
+export function foldLegacyText(copy: LocalisedCopy): LocalisedCopy {
+  const next: LocalisedCopy = { ...copy }
+  for (const locale of ['pt', 'en'] as const) {
+    const slice = copy[locale]
+    if (!slice) continue
+    const rest: Record<string, unknown> = { ...slice }
+    const text = { ...slice.text }
+    for (const [field, key] of Object.entries(LEGACY_TEXT)) {
+      const value = rest[field]
+      if (typeof value === 'string' && value.trim() && text[key] === undefined) text[key] = value
+      delete rest[field]
+    }
+    next[locale] = { ...(rest as SiteCopy), text }
+  }
+  return next
 }
 
 export const HOW_IT_WORKS_DEFAULTS = {
@@ -176,52 +294,34 @@ function pick(override: string | undefined, fallback: string): string {
 
 /**
  * Folds the client's edits for this locale into the dictionary. Anything
- * left blank falls back to the built-in translation.
+ * left blank falls back to the built-in translation. Only a text the
+ * dictionary already has can be replaced, so a stale or mistyped key in the
+ * saved copy changes nothing.
  */
 export function applyCopy(
   dict: Dictionary,
   locale: Locale,
   all: LocalisedCopy | null | undefined
 ): Dictionary {
-  const copy = all?.[locale]
-  if (!copy) return dict
+  const overrides = Object.entries(textOverrides(all, locale))
+  if (overrides.length === 0) return dict
 
-  return {
-    ...dict,
-    nav: {
-      ...dict.nav,
-      shop: pick(copy.navShop, dict.nav.shop),
-      about: pick(copy.navAbout, dict.nav.about),
-      howItWorks: pick(copy.navHowItWorks, dict.nav.howItWorks),
-      whereToFind: pick(copy.navWhereToFind, dict.nav.whereToFind),
-      contact: pick(copy.navContact, dict.nav.contact),
-      wishlist: pick(copy.navWishlist, dict.nav.wishlist),
-    },
-    home: {
-      ...dict.home,
-      eyebrow: pick(copy.heroEyebrow, dict.home.eyebrow),
-      tagline: pick(copy.heroTagline, dict.home.tagline),
-      taglineSecond: pick(copy.heroTaglineSecond, dict.home.taglineSecond),
-    },
-    footer: {
-      ...dict.footer,
-      tagline: pick(copy.footerTagline, dict.footer.tagline),
-    },
-    product: {
-      ...dict.product,
-      craftNote: pick(copy.productNote, dict.product.craftNote),
-    },
-    contact: {
-      ...dict.contact,
-      replyTime: pick(copy.contactReply, dict.contact.replyTime),
-    },
-    comingSoon: {
-      ...dict.comingSoon,
-      title: pick(copy.comingSoonTitle, dict.comingSoon.title),
-      body: pick(copy.comingSoonBody, dict.comingSoon.body),
-      bodySecond: pick(copy.comingSoonBodySecond, dict.comingSoon.bodySecond),
-    },
+  const out = structuredClone(dict)
+  for (const [key, value] of overrides) {
+    const parts = key.split('.')
+    const leaf = parts.pop()!
+    let node: unknown = out
+    for (const part of parts) {
+      node = node && typeof node === 'object' && Object.hasOwn(node, part)
+        ? (node as Record<string, unknown>)[part]
+        : undefined
+    }
+    if (node && typeof node === 'object' && Object.hasOwn(node, leaf)) {
+      const parent = node as Record<string, unknown>
+      if (typeof parent[leaf] === 'string') parent[leaf] = value
+    }
   }
+  return out
 }
 
 /**
@@ -232,6 +332,7 @@ export function applyCopy(
  * caption left blank in English borrows the Portuguese one, the way every
  * untranslated field on Sobre shows the Portuguese text. A slide that still
  * holds photographs of its own, from before they were shared, keeps them.
+ * The O Que Criamos links to the Loja are shared the same way.
  */
 export function aboutCopyFor(
   locale: Locale,
@@ -242,16 +343,19 @@ export function aboutCopyFor(
 
   const merged = { ...own }
   for (const [id, source] of Object.entries(all?.pt?.about ?? {})) {
-    const slide = own[id] ?? {}
-    if (slide.images?.length || !source.images?.length) continue
-    merged[id] = {
-      ...slide,
-      images: source.images,
-      captions: source.images.map((_, i) => ({
-        title: pick(slide.captions?.[i]?.title, source.captions?.[i]?.title ?? ''),
-        body: pick(slide.captions?.[i]?.body, source.captions?.[i]?.body ?? ''),
-      })),
+    let slide = own[id] ?? {}
+    if (source.shopTypes?.length) slide = { ...slide, shopTypes: source.shopTypes }
+    if (!slide.images?.length && source.images?.length) {
+      slide = {
+        ...slide,
+        images: source.images,
+        captions: source.images.map((_, i) => ({
+          title: pick(slide.captions?.[i]?.title, source.captions?.[i]?.title ?? ''),
+          body: pick(slide.captions?.[i]?.body, source.captions?.[i]?.body ?? ''),
+        })),
+      }
     }
+    merged[id] = slide
   }
   return merged
 }
@@ -286,18 +390,26 @@ export function shareAboutPhotos(copy: LocalisedCopy): LocalisedCopy {
  */
 export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = [
   {
-    id: 'intro',
-    name: '1 — Abertura',
-    hint: 'Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "Damos uma nova vida aos *tecidos*"',
+    id: 'essencia',
+    name: '1 — A Nossa Essência',
+    hint: 'As fotografias passam numa galeria com setas. Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "A Nossa *Essência*"',
   },
-  { id: 'essencia', name: '2 — A Nossa Essência' },
-  { id: 'paixao', name: '3 — Paixão pela Transformação' },
-  { id: 'tecidos', name: '4 — De onde vêm os tecidos?', hint: 'Três blocos de texto: título e descrição de cada um' },
-  { id: 'unico', name: '5 — Único e Artesanal', hint: 'O número 100% não é editável' },
-  { id: 'criamos', name: '6 — O Que Criamos', hint: 'A lista de produtos não é editável' },
-  { id: 'filosofia', name: '7 — Desperdício Zero', hint: 'Dois blocos de texto: título e descrição de cada um' },
-  { id: 'nome', name: '8 — Porquê "Já Fui"?' },
-  { id: 'impacto', name: '9 — Impacto' },
-  { id: 'marca', name: '10 — A marca no mundo', hint: 'Galeria de fotografias: mercados, pessoas a usar as peças' },
-  { id: 'cta', name: '11 — Chamada final' },
+  { id: 'paixao', name: '2 — Paixão pela Transformação' },
+  { id: 'tecidos', name: '3 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
+  {
+    id: 'unico',
+    name: '4 — Único e Artesanal',
+    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+  },
+  {
+    id: 'criamos',
+    name: '5 — O Que Criamos',
+    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+  },
+  { id: 'filosofia', name: '6 — Filosofia Desperdício Zero', hint: 'Dois blocos de texto: título e descrição de cada um' },
+  {
+    id: 'nome',
+    name: '7 — Citação final',
+    hint: 'O texto aparece como uma citação, assinada "— Atelier Já Fui". O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+  },
 ]

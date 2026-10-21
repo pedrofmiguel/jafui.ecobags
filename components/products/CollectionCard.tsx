@@ -33,7 +33,7 @@ export function CollectionCard({ collection, count }: CollectionCardProps) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-ink-faint text-[10px]">Sem imagem</span>
+            <span className="text-ink-faint text-[10px]">{t.product.noImage}</span>
           </div>
         )}
 

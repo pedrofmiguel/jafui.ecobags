@@ -11,6 +11,8 @@ interface FeaturedGridProps {
   products: Product[]
   /** Featured coleções, with their products loaded for the count. */
   collections?: Collection[]
+  /** The ground it sits on. See ProductCard. */
+  surface?: 'paper' | 'sand'
 }
 
 /**
@@ -18,7 +20,7 @@ interface FeaturedGridProps {
  * way in to the work, and the catalogue it links out to at /products is where
  * finding a specific thing belongs.
  */
-export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) {
+export function FeaturedGrid({ products, collections = [], surface = 'paper' }: FeaturedGridProps) {
   const { t } = useT()
 
   if (products.length === 0 && collections.length === 0) {
@@ -32,7 +34,7 @@ export function FeaturedGrid({ products, collections = [] }: FeaturedGridProps) 
           <CollectionCard key={c.id} collection={c} count={c.products?.length ?? 0} />
         ))}
         {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
+          <ProductCard key={p.id} product={p} surface={surface} />
         ))}
       </div>
 

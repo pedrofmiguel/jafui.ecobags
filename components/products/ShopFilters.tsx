@@ -36,15 +36,21 @@ interface ShopFiltersProps {
  * filter changed while the address bar keeps the filter. replaceState rather
  * than pushState, so Back leaves the Loja instead of stepping through every
  * type that was tried on the way.
+ *
+ * A link can choose several types at once (?tipo=estojo,carteira): the Sobre
+ * page's O Que Criamos cards do, where one piece of the list covers more than
+ * one type. The buttons here still choose one at a time.
  */
 export function ShopFilters({ products, types, children }: ShopFiltersProps) {
   const { t } = useT()
   const searchParams = useSearchParams()
 
   // A stale or hand-typed link, or an old ?tag= one, falls back to the
-  // unfiltered Loja rather than an empty grid.
-  const raw = searchParams.get('tipo')
-  const type = types.some((o) => o.slug === raw) ? raw : null
+  // unfiltered Loja rather than an empty grid; a type in it that is gone, or
+  // has nothing for sale, is simply dropped.
+  const raw = (searchParams.get('tipo') ?? '').split(',')
+  const chosen = types.filter((o) => raw.includes(o.slug)).map((o) => o.slug)
+  const key = chosen.join(',')
 
   function update(next: string | null) {
     window.history.replaceState(null, '', next ? `?tipo=${encodeURIComponent(next)}` : window.location.pathname)
@@ -52,7 +58,9 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
 
   if (types.length === 0) return <>{children}</>
 
-  const matches = type ? products.filter((p) => p.typeSlugs.includes(type)) : []
+  const matches = chosen.length ? products.filter((p) => p.typeSlugs.some((s) => chosen.includes(s))) : []
+  // Choosing the one type already chosen clears it; any other choice is that type alone.
+  const choose = (slug: string) => update(chosen.length === 1 && chosen[0] === slug ? null : slug)
 
   // Plain type, not chips: selection is carried by ink and a rule under the
   // word, the device the header uses for the current page. Choosing the
@@ -78,34 +86,34 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
           <button
             type="button"
             onClick={() => update(null)}
-            aria-pressed={type === null}
-            className={item(type === null)}
+            aria-pressed={chosen.length === 0}
+            className={item(chosen.length === 0)}
           >
             {t.shop.all}
-            <span aria-hidden className={rule(type === null)} />
+            <span aria-hidden className={rule(chosen.length === 0)} />
           </button>
 
           {types.map((o) => (
             <button
               key={o.slug}
               type="button"
-              onClick={() => update(type === o.slug ? null : o.slug)}
-              aria-pressed={type === o.slug}
-              className={item(type === o.slug)}
+              onClick={() => choose(o.slug)}
+              aria-pressed={chosen.includes(o.slug)}
+              className={item(chosen.includes(o.slug))}
             >
               {o.name}
-              <span aria-hidden className={rule(type === o.slug)} />
+              <span aria-hidden className={rule(chosen.includes(o.slug))} />
             </button>
           ))}
         </div>
       </div>
 
-      {!type ? (
+      {chosen.length === 0 ? (
         children
       ) : (
-        // Keyed by the type so each new result set rises in rather than
+        // Keyed by the choice so each new result set rises in rather than
         // swapping under the cursor.
-        <section key={type} className="rise">
+        <section key={key} className="rise">
           <div className="flex items-baseline justify-between gap-6 mb-8">
             <p className="text-[11px] text-ink-faint tabular-nums">
               {String(matches.length).padStart(2, '0')}{' '}

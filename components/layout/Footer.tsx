@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
+import { socialLinks } from '@/lib/social'
 
 /**
  * Everything that was navigation is gone. The header already carries the
@@ -15,11 +16,8 @@ export function Footer() {
   const pathname = usePathname()
   if (pathname === '/paused' || pathname === '/coming-soon') return null
 
-  const socials = [
-    { href: 'https://www.instagram.com/jafui.ecobags/', label: 'Instagram' },
-    { href: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/', label: 'Facebook' },
-    { href: 'mailto:jafui.ecobags@gmail.com', label: 'jafui.ecobags@gmail.com' },
-  ]
+  // The email is listed by its address, the others by name.
+  const socials = socialLinks(t).map((s) => ({ ...s, label: s.mail ? s.handle : s.label }))
 
   return (
     <footer className="bg-ground">
@@ -38,8 +36,8 @@ export function Footer() {
             <a
               key={s.href}
               href={s.href}
-              target={s.href.startsWith('mailto:') ? undefined : '_blank'}
-              rel={s.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+              target={s.mail ? undefined : '_blank'}
+              rel={s.mail ? undefined : 'noopener noreferrer'}
               className="text-[13px] text-ink-muted hover:text-ink transition-colors duration-150"
             >
               {s.label}
@@ -50,7 +48,7 @@ export function Footer() {
 
       <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="text-[11px] text-ink-faint tabular-nums">
-          © {new Date().getFullYear()} Já Fui. {t.footer.rights}
+          © {new Date().getFullYear()} {t.footer.rights}
         </p>
 
         <div className="flex items-center gap-6">

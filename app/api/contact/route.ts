@@ -19,14 +19,14 @@ export async function POST(req: NextRequest) {
   // ── 1. Origin ──────────────────────────────────────────────
   if (!isAllowedOrigin(req)) {
     console.warn(`[contact] blocked cross-origin post from ${ip}`)
-    return NextResponse.json({ error: 'Pedido inválido.' }, { status: 403 })
+    return NextResponse.json({ error: 'Pedido inválido.', code: 'rejected' }, { status: 403 })
   }
 
   // ── 2. Rate limit ──────────────────────────────────────────
   if (isThrottled(ip)) {
     console.warn(`[contact] rate limited ${ip}`)
     return NextResponse.json(
-      { error: 'Demasiadas tentativas. Aguarda um momento.' },
+      { error: 'Demasiadas tentativas. Aguarda um momento.', code: 'tooMany' },
       { status: 429 }
     )
   }
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
+    return NextResponse.json({ error: 'Pedido inválido.', code: 'rejected' }, { status: 400 })
   }
 
   const name = typeof body.name === 'string' ? body.name : ''
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   // Form must have been open for at least 3 seconds.
   if (!timestamp || Date.now() - Number(timestamp) < 3000) {
     return NextResponse.json(
-      { error: 'Submissão demasiado rápida. Tenta novamente.' },
+      { error: 'Submissão demasiado rápida. Tenta novamente.', code: 'tooFast' },
       { status: 429 }
     )
   }
@@ -69,19 +69,19 @@ export async function POST(req: NextRequest) {
   if (!human) {
     console.warn(`[contact] turnstile rejected ${ip}`)
     return NextResponse.json(
-      { error: 'Não foi possível validar o pedido. Recarrega a página e tenta novamente.' },
+      { error: 'Não foi possível validar o pedido. Recarrega a página e tenta novamente.', code: 'rejected' },
       { status: 403 }
     )
   }
 
   // ── Validation ─────────────────────────────────────────────
   if (!name.trim() || !email.trim() || !message.trim()) {
-    return NextResponse.json({ error: 'Preenche todos os campos obrigatórios.' }, { status: 400 })
+    return NextResponse.json({ error: 'Preenche todos os campos obrigatórios.', code: 'required' }, { status: 400 })
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(email)) {
-    return NextResponse.json({ error: 'Email inválido.' }, { status: 400 })
+    return NextResponse.json({ error: 'Email inválido.', code: 'email' }, { status: 400 })
   }
 
   const adminEmail = process.env.ADMIN_NOTIFY_EMAIL ?? process.env.GMAIL_USER

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
-import { sentEmail } from '@/lib/email-templates'
+import { sentEmail, emailText } from '@/lib/email-templates'
 
 const DEFAULT_SUBJECT = 'A tua encomenda seguiu viagem — Jafui Ecobags'
 const DEFAULT_BODY =
@@ -53,7 +53,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const { data: settings } = await supabase
     .from('site_settings')
-    .select('email_sent_subject, email_sent_body')
+    .select('email_sent_subject, email_sent_body, copy')
     .eq('id', 1)
     .single()
 
@@ -70,6 +70,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
         bodyText: settings?.email_sent_body ?? DEFAULT_BODY,
+        text: emailText(settings?.copy),
         isMail,
       })
     )

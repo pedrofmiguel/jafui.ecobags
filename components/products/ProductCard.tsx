@@ -5,10 +5,34 @@ import Image from 'next/image'
 import { Heart } from 'lucide-react'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { useT } from '@/components/i18n/I18nProvider'
 import type { Product } from '@/types'
 
 interface ProductCardProps {
   product: Product
+  /**
+   * The ground the card sits on. 'paper' is the white site; 'sand' is the
+   * front page, where a white card would read as a patch, so the card goes
+   * clear and takes the sand page's well, ink and hairline.
+   */
+  surface?: 'paper' | 'sand'
+}
+
+const SURFACE = {
+  paper: {
+    card: 'bg-paper',
+    well: 'bg-[#EFEFEF]',
+    caption: 'px-3 border-rule/30',
+    name: 'text-ink',
+    price: 'text-ink-muted',
+  },
+  sand: {
+    card: '',
+    well: 'bg-jf-card',
+    caption: 'border-jf-sand-line',
+    name: 'text-jf-ink',
+    price: 'text-jf-ink-soft',
+  },
 }
 
 /**
@@ -17,7 +41,9 @@ interface ProductCardProps {
  * size. No dark well behind the photograph any more: the product sits on
  * white, and the only colour on the card comes from the photograph itself.
  */
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
+  const s = SURFACE[surface]
+  const { t } = useT()
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
   const image = product.images[0] ?? null
@@ -39,8 +65,8 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/products/${product.slug}`} className="group block bg-paper">
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#EFEFEF]">
+    <Link href={`/products/${product.slug}`} className={`group block ${s.card}`}>
+      <div className={`relative aspect-[4/3] overflow-hidden ${s.well}`}>
         {image ? (
           <Image
             src={image}
@@ -51,7 +77,7 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-ink-faint text-[10px]">Sem imagem</span>
+            <span className="text-ink-faint text-[10px]">{t.product.noImage}</span>
           </div>
         )}
 
@@ -63,7 +89,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <button
           onClick={toggleWishlist}
-          aria-label={wished ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+          aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
           aria-pressed={wished}
           className="group/wish absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] transition-[background-color,scale] duration-150 hover:bg-paper active:scale-[0.96]"
         >
@@ -77,9 +103,9 @@ export function ProductCard({ product }: ProductCardProps) {
         </button>
       </div>
 
-      <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30 flex items-baseline justify-between gap-3">
-        <p className="text-[12px] text-ink tracking-[0.02em] truncate">{product.name}</p>
-        <p className="text-[12px] text-ink-muted tabular-nums flex-shrink-0">
+      <div className={`pt-2.5 pb-3.5 border-t flex items-baseline justify-between gap-3 ${s.caption}`}>
+        <p className={`text-[12px] tracking-[0.02em] truncate ${s.name}`}>{product.name}</p>
+        <p className={`text-[12px] tabular-nums flex-shrink-0 ${s.price}`}>
           €{product.price.toFixed(2)}
         </p>
       </div>

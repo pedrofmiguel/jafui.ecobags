@@ -11,6 +11,13 @@ interface CollectionRowProps {
   seeLabel: string
   /** Larger on the catalogue, smaller on the front page. */
   headingClassName?: string
+  /** The ground it sits on: the white site, or the front page's sand. See ProductCard. */
+  surface?: 'paper' | 'sand'
+}
+
+const SURFACE = {
+  paper: { heading: 'text-ink', text: 'text-ink-muted', link: 'text-ink-muted hover:text-ink', cover: 'bg-[#D9D9D9]' },
+  sand: { heading: 'text-jf-ink', text: 'text-jf-ink-soft', link: 'text-jf-ink-soft hover:text-jf-ink', cover: 'bg-jf-linen' },
 }
 
 /**
@@ -32,17 +39,19 @@ export function CollectionRow({
   preview,
   seeLabel,
   headingClassName = 'text-[clamp(1.9rem,3.4vw,2.75rem)]',
+  surface = 'paper',
 }: CollectionRowProps) {
   const pieces = (collection.products ?? []).slice(0, preview)
+  const s = SURFACE[surface]
 
   return (
     <section>
-      <h2 className={`${headingClassName} leading-[1.05] tracking-[-0.03em] text-ink`}>
+      <h2 className={`${headingClassName} leading-[1.05] tracking-[-0.03em] ${s.heading}`}>
         {collection.name}
       </h2>
 
       {collection.description && (
-        <p className="mt-5 text-[14px] text-ink-muted leading-[1.5] max-w-[34ch] whitespace-pre-line">
+        <p className={`mt-5 text-[14px] leading-[1.5] max-w-[34ch] whitespace-pre-line ${s.text}`}>
           {collection.description}
         </p>
       )}
@@ -55,7 +64,7 @@ export function CollectionRow({
         <div className="relative">
           <Link
             href={`/collections/${collection.slug}`}
-            className="group absolute -top-7 left-0 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+            className={`group absolute -top-7 left-0 text-[12px] transition-colors duration-150 ${s.link}`}
           >
             {seeLabel}
             <span
@@ -68,7 +77,7 @@ export function CollectionRow({
               pieces share a top and a bottom edge. */}
           <Link
             href={`/collections/${collection.slug}`}
-            className="relative block aspect-[4/3] overflow-hidden bg-[#D9D9D9] group"
+            className={`relative block aspect-[4/3] overflow-hidden group ${s.cover}`}
             aria-label={collection.name}
           >
             {collection.image && (
@@ -88,7 +97,7 @@ export function CollectionRow({
         </div>
 
         {pieces.map((p: Product) => (
-          <ProductCard key={p.id} product={p} />
+          <ProductCard key={p.id} product={p} surface={surface} />
         ))}
       </div>
     </section>

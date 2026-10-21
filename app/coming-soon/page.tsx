@@ -3,19 +3,14 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getT } from '@/lib/i18n/server'
+import { socialLinks } from '@/lib/social'
 
 export const revalidate = 0
 
-export const metadata: Metadata = {
-  title: 'Em breve — Já Fui Ecobags',
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.comingSoonTitle, robots: { index: false, follow: false } }
 }
-
-const SOCIALS = [
-  { label: 'Instagram', href: 'https://www.instagram.com/jafui.ecobags/' },
-  { label: 'Facebook', href: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/' },
-  { label: 'Email', href: 'mailto:jafui.ecobags@gmail.com' },
-]
 
 export default async function ComingSoonPage() {
   const t = await getT()
@@ -62,11 +57,11 @@ export default async function ComingSoonPage() {
         className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3"
         style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.6s both' }}
       >
-        {SOCIALS.map((s) => (
+        {socialLinks(t).map((s) => (
           <a
-            key={s.label}
+            key={s.href}
             href={s.href}
-            target={s.href.startsWith('mailto:') ? undefined : '_blank'}
+            target={s.mail ? undefined : '_blank'}
             rel="noopener noreferrer"
             className="text-[11px] tracking-[0.3em] uppercase text-[#D4C4A8]/50 hover:text-[#F0E8D8] transition-colors"
           >
