@@ -4,16 +4,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Turnstile, readTurnstileToken, resetTurnstile } from '@/components/ui/Turnstile'
-
-const SOCIAL = [
-  { label: 'Instagram', handle: '@jafui.ecobags', href: 'https://www.instagram.com/jafui.ecobags/' },
-  {
-    label: 'Facebook',
-    handle: 'Atelier Já Fui',
-    href: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/',
-  },
-  { label: 'Email', handle: 'jafui.ecobags@gmail.com', href: 'mailto:jafui.ecobags@gmail.com' },
-]
+import { socialLinks } from '@/lib/social'
 
 /**
  * Fields are rules rather than boxes, the same construction as the catalogue
@@ -66,10 +57,20 @@ export default function ContactosPage() {
     if (!res.ok) {
       // Turnstile tokens are single-use — without this the retry always fails.
       resetTurnstile()
+      // The server says why; the words are the dictionary's, so they follow
+      // the language and can be changed in Textos.
+      const reasons: Record<string, string> = {
+        rejected: t.contact.errorRejected,
+        tooMany: t.contact.errorTooMany,
+        tooFast: t.contact.errorTooFast,
+        required: t.contact.errorRequired,
+        email: t.contact.errorEmail,
+      }
+      const reason = reasons[json.code] ?? t.contact.sendError
       // Shown in the form as well as the toast: a toast is transient, and a
       // failure someone has to act on should not disappear on a timer.
-      setError(json.error ?? t.contact.sendError)
-      toast.error(json.error ?? t.contact.sendError)
+      setError(reason)
+      toast.error(reason)
       return
     }
 
@@ -181,13 +182,13 @@ export default function ContactosPage() {
             <p className="text-[11px] text-ink-faint mb-6">{t.contact.findUs}</p>
 
             <ul className="space-y-5">
-              {SOCIAL.map(({ label: name, handle, href }) => (
-                <li key={name}>
+              {socialLinks(t).map(({ label: name, handle, href, mail }) => (
+                <li key={href}>
                   <p className="text-[11px] text-ink-faint mb-1">{name}</p>
                   <a
                     href={href}
-                    target={href.startsWith('mailto') ? undefined : '_blank'}
-                    rel={href.startsWith('mailto') ? undefined : 'noopener noreferrer'}
+                    target={mail ? undefined : '_blank'}
+                    rel={mail ? undefined : 'noopener noreferrer'}
                     className="text-[14px] text-ink-muted hover:text-ink transition-colors duration-150"
                   >
                     {handle}

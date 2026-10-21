@@ -5,7 +5,10 @@ import { ArrowUpRight } from 'lucide-react'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = { title: 'Onde Estamos — Já Fui Ecobags' }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.whereToFindTitle, description: t.meta.whereToFindDescription }
+}
 export const revalidate = 3600
 
 /**

@@ -2,11 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { resolveHowItWorks, normaliseCopy, type LegacyHowItWorks } from '@/lib/copy'
-import { getLocale } from '@/lib/i18n/server'
+import { getLocale, getT } from '@/lib/i18n/server'
 
 export const revalidate = 60
 
-export const metadata: Metadata = { title: 'Como Funciona — Já Fui Ecobags' }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.howItWorksTitle, description: t.meta.howItWorksDescription }
+}
 
 /**
  * The steps borrow the frames' numeral treatment: the figure set large and

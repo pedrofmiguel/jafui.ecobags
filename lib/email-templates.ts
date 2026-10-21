@@ -1,3 +1,5 @@
+import { normaliseCopy } from '@/lib/copy'
+
 interface OrderItem {
   product_name: string
   variant_label?: string | null
@@ -6,12 +8,58 @@ interface OrderItem {
   price: number
 }
 
+/**
+ * Every fixed line of the customer emails, editable in Textos → Emails
+ * (saved as "email.<key>" on the Portuguese copy; the emails go out in
+ * Portuguese). Each email's subject and main message are separate, in
+ * Definições. {nome} is the customer's name, {numero} the order number.
+ */
+export const EMAIL_TEXT_DEFAULTS = {
+  brand: 'Jafui Ecobags',
+  footer: 'Cada peça é única — feita de tecidos reutilizados.',
+  greeting: 'Olá {nome},',
+  orderNumber: 'Pedido #{numero}',
+  item: 'Artigo',
+  quantity: 'Qtd',
+  price: 'Preço',
+  subtotal: 'Subtotal',
+  discount: 'Desconto',
+  shipping: 'Envio',
+  total: 'Total',
+  pendingTitle: 'Pedido Recebido',
+  pendingClosing: 'Entraremos em contacto em breve.',
+  approvedTitle: 'Pedido Aprovado',
+  approvedButton: 'Concluir Pagamento',
+  approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
+  approvedFallback: 'Se o botão não funcionar, copia este link:',
+  sentTitleMail: 'Encomenda Enviada',
+  sentTitlePickup: 'Encomenda Entregue',
+  sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
+  declinedTitle: 'Atualização do Pedido',
+  declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
+}
+
+export type EmailText = typeof EMAIL_TEXT_DEFAULTS
+
+/** The email lines in effect: hers where she has set one, the defaults elsewhere. */
+export function emailText(rawCopy: unknown): EmailText {
+  const saved = normaliseCopy(rawCopy).pt?.text ?? {}
+  const out = { ...EMAIL_TEXT_DEFAULTS }
+  for (const key of Object.keys(out) as (keyof EmailText)[]) {
+    const value = saved[`email.${key}`]
+    if (typeof value === 'string' && value.trim()) out[key] = value
+  }
+  return out
+}
+
 interface BaseEmailProps {
   customerName: string
   orderId: string
   items: OrderItem[]
   total: number
   bodyText: string
+  /** The fixed lines; the defaults when not given. */
+  text?: EmailText
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
@@ -27,23 +75,33 @@ const palette = {
   accent: '#C4B49C',
 }
 
-function base(title: string, body: string) {
+/** Her text is written into HTML, so a "<" or "&" in it must not break the email. */
+function esc(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** A line with its {placeholders} filled in, escaped for HTML. */
+function fill(template: string, vars: Record<string, string> = {}): string {
+  return esc(template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match))
+}
+
+function base(title: string, body: string, text: EmailText) {
   return `<!DOCTYPE html>
 <html lang="pt">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:${palette.bg};font-family:Georgia,serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:40px 0;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border:1px solid ${palette.border};">
         <!-- Header -->
         <tr><td style="background:${palette.ink};padding:32px 40px;">
-          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">Jafui Ecobags</p>
+          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">${fill(text.brand)}</p>
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:40px;">${body}</td></tr>
         <!-- Footer -->
         <tr><td style="padding:24px 40px;border-top:1px solid ${palette.border};">
-          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">Cada peça é única — feita de tecidos reutilizados.</p>
+          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">${fill(text.footer)}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -52,7 +110,17 @@ function base(title: string, body: string) {
 </html>`
 }
 
-function itemsTable(items: OrderItem[], total: number, shippingFee?: number, discount?: number) {
+/** The heading, the order number and the greeting every email opens with. */
+function opening(heading: string, orderId: string, customerName: string, bodyText: string, text: EmailText) {
+  const numero = orderId.slice(0, 8).toUpperCase()
+  return `
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${fill(heading)}</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">${fill(text.orderNumber, { numero })}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${fill(text.greeting, { nome: customerName })}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>`
+}
+
+function itemsTable(items: OrderItem[], total: number, text: EmailText, shippingFee?: number, discount?: number) {
   const rows = items.map((item) => {
     const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${item.variant_value})</span>` : ''
     return `<tr>
@@ -68,7 +136,7 @@ function itemsTable(items: OrderItem[], total: number, shippingFee?: number, dis
 
   const line = (label: string, value: string, colour = palette.ink) => `
     <tr>
-      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${label}</td>
+      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${fill(label)}</td>
       <td style="padding-top:6px;font-size:14px;color:${colour};text-align:right;">${value}</td>
     </tr>`
 
@@ -76,84 +144,80 @@ function itemsTable(items: OrderItem[], total: number, shippingFee?: number, dis
   const summaryRows =
     hasDiscount || hasShipping
       ? [
-          line('Subtotal', `€${subtotal.toFixed(2)}`),
-          hasDiscount ? line('Desconto', `−€${discount!.toFixed(2)}`, '#2D6A2D') : '',
-          hasShipping ? line('Envio', `€${shippingFee!.toFixed(2)}`) : '',
+          line(text.subtotal, `€${subtotal.toFixed(2)}`),
+          hasDiscount ? line(text.discount, `−€${discount!.toFixed(2)}`, '#2D6A2D') : '',
+          hasShipping ? line(text.shipping, `€${shippingFee!.toFixed(2)}`) : '',
         ].join('')
       : ''
 
+  const th = (align: string) =>
+    `text-align:${align};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};`
+
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
-      <th style="text-align:left;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Artigo</th>
-      <th style="text-align:center;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Qtd</th>
-      <th style="text-align:right;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};">Preço</th>
+      <th style="${th('left')}">${fill(text.item)}</th>
+      <th style="${th('center')}">${fill(text.quantity)}</th>
+      <th style="${th('right')}">${fill(text.price)}</th>
     </tr>
     ${rows}
     ${summaryRows}
     <tr>
-      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">Total</td>
+      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${fill(text.total)}</td>
       <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">€${total.toFixed(2)}</td>
     </tr>
   </table>`
 }
 
+const closing = (line: string) =>
+  `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${fill(line)}</p>`
+
 export function pendingEmail({
-  customerName, orderId, items, total, bodyText, discount,
+  customerName, orderId, items, total, bodyText, discount, text = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { discount?: number }) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Recebido</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total, undefined, discount)}
-    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Entraremos em contacto em breve.</p>
+    ${opening(text.pendingTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, undefined, discount)}
+    ${closing(text.pendingClosing)}
   `
-  return base(`Pedido recebido — Jafui Ecobags`, body)
+  return base(`${text.pendingTitle} — ${text.brand}`, body, text)
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, bodyText, paymentUrl, shippingFee,
+  customerName, orderId, items, total, bodyText, paymentUrl, shippingFee, text = EMAIL_TEXT_DEFAULTS,
 }: ApprovedEmailProps) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Pedido Aprovado</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total, shippingFee)}
+    ${opening(text.approvedTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
-      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">Concluir Pagamento</a>
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${fill(text.approvedButton)}</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;">Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.</p>
-    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">Se o botão não funcionar, copia este link: <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
+    <p style="font-size:12px;color:${palette.muted};text-align:center;">${fill(text.approvedMethods)}</p>
+    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${fill(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
-  return base(`O teu pedido foi aprovado — Jafui Ecobags`, body)
+  return base(`${text.approvedTitle} — ${text.brand}`, body, text)
 }
 
 export function sentEmail({
-  customerName, orderId, items, total, bodyText, shippingFee, isMail,
+  customerName, orderId, items, total, bodyText, shippingFee, isMail, text = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean }) {
-  const heading = isMail ? 'Encomenda Enviada' : 'Encomenda Entregue'
+  const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${heading}</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total, shippingFee)}
-    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.</p>
+    ${opening(heading, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
+    ${closing(text.sentClosing)}
   `
-  return base(`${heading} — Jafui Ecobags`, body)
+  return base(`${heading} — ${text.brand}`, body, text)
 }
 
-export function declinedEmail({ customerName, orderId, items, total, bodyText }: BaseEmailProps) {
+export function declinedEmail({
+  customerName, orderId, items, total, bodyText, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps) {
   const body = `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">Atualização do Pedido</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">Pedido #${orderId.slice(0, 8).toUpperCase()}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">Olá ${customerName},</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>
-    ${itemsTable(items, total)}
-    <p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.</p>
+    ${opening(text.declinedTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text)}
+    ${closing(text.declinedClosing)}
   `
-  return base(`Atualização do pedido — Jafui Ecobags`, body)
+  return base(`${text.declinedTitle} — ${text.brand}`, body, text)
 }

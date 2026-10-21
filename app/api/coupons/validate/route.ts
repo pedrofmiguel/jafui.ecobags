@@ -12,10 +12,10 @@ export async function POST(req: NextRequest) {
     const { code, subtotal } = (await req.json()) as { code?: string; subtotal?: number }
 
     if (!code || typeof code !== 'string') {
-      return NextResponse.json({ valid: false, discount: 0, message: 'Introduz um código.' })
+      return NextResponse.json({ valid: false, discount: 0, code: 'empty', message: 'Introduz um código.' })
     }
     if (typeof subtotal !== 'number' || !Number.isFinite(subtotal) || subtotal < 0) {
-      return NextResponse.json({ valid: false, discount: 0, message: 'Carrinho inválido.' })
+      return NextResponse.json({ valid: false, discount: 0, code: 'error', message: 'Carrinho inválido.' })
     }
 
     const supabase = createServiceClient()
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('Coupon validation error:', err)
     return NextResponse.json(
-      { valid: false, discount: 0, message: 'Não foi possível validar o cupão.' },
+      { valid: false, discount: 0, code: 'error', message: 'Não foi possível validar o cupão.' },
       { status: 500 }
     )
   }

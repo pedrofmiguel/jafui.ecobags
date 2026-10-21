@@ -4,6 +4,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A window big enough to hold one whole Sobre section at a time, where that
+   page runs as a deck (see "Sobre: a presentation" below). It must match
+   DECK_QUERY in app/about/AboutContent.tsx. */
+@custom-variant deck (@media (min-width: 48rem) and (min-height: 35rem));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -74,6 +79,22 @@
   --color-ink-muted: #595959; /* EN translations, secondary copy */
   --color-ink-faint: #B8B8B8; /* date stamps, market attribution */
   --color-rule: #7F7F7F;      /* hairlines */
+
+  /* The front page's opening (the "República" plan: hero, statement and
+     Novidades). Its own warm palette, on purpose and only there: a sand
+     ground and a warm ink instead of the rest of the site's white and
+     black. Prefixed so it can never collide with the site's own tokens. */
+  --color-jf-sand: #EDE4D6;      /* ground */
+  --color-jf-sand-line: #CFC5B4; /* hairlines */
+  --color-jf-card: #F5EFE6;      /* product photo well */
+  --color-jf-ink: #2B2A26;       /* text */
+  --color-jf-ink-muted: #8A8170; /* muted headline words */
+  --color-jf-ink-soft: #5C574D;  /* small body */
+  --color-jf-rust: #A12E0A;
+  --color-jf-olive: #6B7D37;
+  --color-jf-ochre: #B5651D;
+  --color-jf-linen: #CDBFA5;
+  --color-jf-label: #1F1D1A;     /* woven label black */
 }
 
 @keyframes marquee {
@@ -98,8 +119,15 @@
 
 .page-enter {
   /* Enter curve, and long enough to actually read as a transition. Only
-     opacity and transform, so it never triggers layout. */
-  animation: page-fade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+     opacity and transform, so it never triggers layout.
+
+     `backwards`, not `both`: holding the end state would leave an identity
+     transform on this wrapper for good, and any transform on an ancestor
+     turns position: fixed into "fixed to this box". That silently broke
+     the pinned statement on the front page (GSAP pins with fixed) and the
+     product page's full-screen photo viewer. Once the fade ends, the
+     wrapper goes back to having no transform at all. */
+  animation: page-fade 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Staged entrance for hero content. A class rather than an inline style so
@@ -119,109 +147,69 @@
   }
 }
 
-/* ── Front page story (HomeStory) ─────────────────────────────
-   Slow on purpose: the brief is a calm, unhurried read. Every timing is
-   here so the pace can be tuned in one place.
+/* ── Front page opening (hero, statement, Novidades) ──────────
+   The motion itself is GSAP, in HomeHero and HomeStatement; this holds the
+   layout, the stand-ins and the entrance's starting states.
 
-   A statement leaves upward and fast-ish (--story-out), the next rises from
-   below after a pause (--story-gap) and slowly (--story-in), whole: the
-   text arrives at full strength, with no word-by-word lighting. Leaving is
-   quicker than arriving, so the frame never holds two sentences at once.
-
-   All of it is motion-only: without the media query below the statements
-   simply render, which is the reduced-motion layout. */
-.story {
-  --story-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --story-out: 700ms;
-  --story-gap: 450ms;
-  --story-in: 1100ms;
+   Media lives in public/home/ under fixed names (HomeAsset). Until a file
+   is there, a solid block in its palette colour stands in, set by a data
+   attribute when the image fails, so an image never shows broken. */
+.jf-asset[data-missing] {
+  background: var(--fallback);
+  aspect-ratio: var(--fallback-ratio, auto);
+}
+.jf-asset[data-missing] img {
+  display: none;
 }
 
+/* A soft, warm shadow that follows a cutout's own outline, not its box.
+   Only ever on an element that does not itself move: a filter on a moving
+   or fading element is re-rendered on every frame, which took scrolling the
+   hero down to about 12 frames a second. */
+.jf-shadow {
+  filter: drop-shadow(0 14px 22px rgb(43 42 38 / 0.16)) drop-shadow(0 2px 4px rgb(43 42 38 / 0.12));
+}
+
+/* Collage pieces are placed in percentages of their box, so the collage
+   scales with it. Below lg the collage is its own box under the headline
+   with its own coordinates (--mx/--my/--mw); from lg it covers the hero
+   (--x/--y/--w). The outer box is placed (and moved by the scroll); the
+   inner one carries the resting rotation (and the entrance). */
+.jf-piece {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  width: var(--mw);
+  /* Its own layer: the scroll moves and fades an already-drawn piece,
+     shadow included, instead of repainting it every frame. */
+  will-change: transform, opacity;
+}
+.jf-piece-inner {
+  transform: rotate(var(--rot, 0deg));
+}
+@media (min-width: 64rem) {
+  .jf-piece {
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+  }
+}
+
+/* Hero entrance (HomeHero): the starting states, set here rather than by
+   script so the server-rendered page never shows the finished hero for a
+   moment before the entrance runs. The headline lines sit below their
+   clips; the pieces, the logo and the foot line wait invisible. Motion-only,
+   and undone by a <noscript> rule when there is no script to play it. */
 @media (prefers-reduced-motion: no-preference) {
-  /* The hero mark settles in when the page opens, and leaves by drifting
-     slightly larger as it fades, as if the reader moved past it. */
-  .story-intro {
+  [data-hero] .jf-line {
+    transform: translateY(105%);
+  }
+  [data-hero] .jf-piece-inner,
+  [data-hero] [data-hero-fade] {
     opacity: 0;
-    transform: scale(0.96);
-    transition:
-      opacity var(--story-out) var(--story-ease),
-      transform var(--story-out) var(--story-ease);
-  }
-  .story-intro[data-state='before'] {
-    transform: scale(1.04);
-  }
-  .story[data-shown='true'] .story-intro[data-state='active'] {
-    opacity: 1;
-    transform: none;
-    transition-duration: 1400ms;
-    transition-delay: 150ms;
   }
 
-  /* The counter, its tag and the progress bar arrive with the first
-     statement. The bar's fill follows the scroll from HomeStory; this rule
-     only fades it in and out. */
-  .story-chrome {
-    opacity: 0;
-    transition: opacity var(--story-out) var(--story-ease);
-  }
-  .story-chrome[data-state='active'] {
-    opacity: 1;
-    transition-duration: var(--story-in);
-    transition-delay: var(--story-gap);
-  }
-
-  .story-swap {
-    opacity: 0;
-    transform: translateY(36px);
-    transition:
-      opacity var(--story-out) var(--story-ease),
-      transform var(--story-out) var(--story-ease);
-  }
-  .story-swap[data-state='before'] {
-    transform: translateY(-28px);
-  }
-  .story[data-shown='true'] .story-swap[data-state='active'] {
-    opacity: 1;
-    transform: none;
-    transition-duration: var(--story-in);
-    transition-delay: var(--story-gap);
-  }
-
-  /* The counter's number rolls: down and out, the next up from below. */
-  .story-digit {
-    opacity: 0;
-    transform: translateY(100%);
-    transition:
-      opacity 500ms var(--story-ease),
-      transform 500ms var(--story-ease);
-  }
-  .story-digit[data-state='before'] {
-    transform: translateY(-100%);
-  }
-  .story-digit[data-state='active'] {
-    opacity: 1;
-    transform: none;
-    transition-duration: 900ms;
-    transition-delay: 250ms;
-  }
-
-  /* A large figure grows into place from its corner, after its statement. */
-  .story-stat {
-    opacity: 0;
-    transform: scale(0.94);
-    transform-origin: left bottom;
-    transition:
-      opacity var(--story-out) var(--story-ease),
-      transform var(--story-out) var(--story-ease);
-  }
-  .story[data-shown='true'] .story-stat[data-state='active'] {
-    opacity: 1;
-    transform: none;
-    transition-duration: 1400ms;
-    transition-delay: calc(var(--story-gap) + 500ms);
-  }
-
-  /* Front page blocks below the story fade up as they scroll into view. */
+  /* Front page coleção rows fade up as they scroll into view (ScrollReveal). */
   .scroll-reveal {
     opacity: 0;
     transform: translateY(32px);
@@ -233,6 +221,96 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* ── Sobre: a presentation ────────────────────────────────────
+   AboutContent. Where the window can hold a whole section (the `deck`
+   variant), the seven sections lie on top of each other in one screen and a
+   scroll, a swipe or a key moves exactly one. The arriving section fades in
+   over the one leaving, which holds still underneath until it is covered,
+   so a white ground never flashes between two dark ones. Past the last
+   section the page scrolls on to the footer as usual.
+
+   Anywhere smaller (phones, or a phone on its side) the sections are a
+   column of screens and the page snaps from one to the next. */
+@media (min-width: 48rem) and (min-height: 35rem) {
+  .jf-deck {
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+    /* Swipes are read by script, one section per swipe; the page itself
+       must not pan under the finger. Pinch zoom stays. */
+    touch-action: pinch-zoom;
+  }
+  .jf-deck > [data-slide] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0s 0.9s, visibility 0s 0.9s;
+  }
+  .jf-deck > [data-slide][data-active='true'] {
+    z-index: 1;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* All seven sit behind the header at once, so only the one on screen may
+     tell it to turn white (the header's own observer reads data-header). */
+  .jf-deck > [data-slide]:not([data-active='true']) [data-header] {
+    display: none;
+  }
+}
+@media (max-width: 47.99rem), (max-height: 34.99rem) {
+  html:has(.jf-deck) {
+    scroll-snap-type: y mandatory;
+  }
+  .jf-deck > [data-slide] {
+    min-height: 100svh;
+    scroll-snap-align: start;
+  }
+  /* Otherwise mandatory snapping would pull the page back off the footer. */
+  html:has(.jf-deck) footer {
+    scroll-snap-align: end;
+  }
+}
+/* A section's content rises in each time the section arrives, after its
+   ground has started to fade in; leaving, it simply fades. --d staggers it.
+   `translate` rather than `transform`, so a rising element can still carry
+   transforms of its own. */
+@media (prefers-reduced-motion: no-preference) {
+  .jf-deck [data-rise] {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 0.3s ease,
+      translate 0.3s ease;
+  }
+  .jf-deck [data-active='true'] [data-rise] {
+    opacity: 1;
+    translate: none;
+    transition:
+      opacity 1s cubic-bezier(0.22, 1, 0.36, 1) calc(0.25s + var(--d, 0ms)),
+      translate 1.2s cubic-bezier(0.22, 1, 0.36, 1) calc(0.25s + var(--d, 0ms));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-deck > [data-slide] {
+    transition: none !important;
+  }
+}
+
+/* The stitched button: 1px dashes of 8 with gaps of 6, which a dashed
+   border cannot be told to draw. It echoes the logo's stitch line. */
+.jf-dashed {
+  background-image:
+    repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 14px),
+    repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 14px),
+    repeating-linear-gradient(180deg, currentColor 0 8px, transparent 8px 14px),
+    repeating-linear-gradient(180deg, currentColor 0 8px, transparent 8px 14px);
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: no-repeat;
 }
 
 :root {

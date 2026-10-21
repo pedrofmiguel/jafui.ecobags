@@ -40,11 +40,13 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-export const metadata: Metadata = {
-  title: 'Jafui Ecobags — Artesanal com Tecidos Reutilizados',
-  description:
-    'Malas artesanais únicas feitas de sofás, cortinas e tecidos reutilizados. Feitas com amor no Porto.',
-  icons: {
+/** The site's own title and description, for every page that sets none (Textos → Pesquisa e separadores). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.siteTitle, description: t.meta.siteDescription, icons: ICONS }
+}
+
+const ICONS: Metadata['icons'] = {
     icon: [
       { url: '/favicon.ico' },
       { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
@@ -54,7 +56,6 @@ export const metadata: Metadata = {
     other: [
       { rel: 'manifest', url: '/site.webmanifest' },
     ],
-  },
 }
 
 export default async function RootLayout({

@@ -346,7 +346,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           <button
             onClick={() => setLightboxOpen(false)}
             className="absolute top-6 right-6 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-            aria-label="Fechar"
+            aria-label={t.product.close}
           >
             <X size={20} strokeWidth={1.5} />
           </button>
@@ -372,7 +372,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                   setActiveImage(gallery[(activeIndex - 1 + gallery.length) % gallery.length])
                 }}
                 className="absolute left-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-                aria-label="Imagem anterior"
+                aria-label={t.product.prevImage}
               >
                 <ChevronLeft size={26} strokeWidth={1.5} />
               </button>
@@ -382,7 +382,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                   setActiveImage(gallery[(activeIndex + 1) % gallery.length])
                 }}
                 className="absolute right-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-                aria-label="Próxima imagem"
+                aria-label={t.product.nextImage}
               >
                 <ChevronRight size={26} strokeWidth={1.5} />
               </button>

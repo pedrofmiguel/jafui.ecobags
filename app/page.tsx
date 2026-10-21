@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { CollectionRow } from '@/components/products/CollectionRow'
-import { HomeStory } from '@/components/home/HomeStory'
+import { FeaturedGrid } from '@/components/products/FeaturedGrid'
+import { HomeHero } from '@/components/home/HomeHero'
+import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
 import { SmoothScroll } from '@/components/home/SmoothScroll'
 import { getT } from '@/lib/i18n/server'
@@ -11,11 +12,11 @@ import type { Collection, Product } from '@/types'
 export const revalidate = 60
 
 /**
- * The page opens on one green frame (HomeStory): the JÁ FUI mark as the
- * hero, then three statements that fade in on the same green while the frame
- * holds, so the opening reads as one surface changing rather than sections
- * scrolling past. The coleções follow, fading up as they come into view, and
- * the whole page scrolls smoothly and a little slower than native.
+ * The front page, on one sand surface from top to bottom: the hero
+ * (headline, the two lines from the old green opening, the atelier collage),
+ * the statement ("Já fui cortina, sofá e lençol. Agora sou tua.") fading in
+ * as it arrives, then the coleções chosen in the backoffice, one row each.
+ * The whole page runs on Lenis smooth scrolling synced to GSAP.
  */
 export default async function HomePage() {
   const [supabase, t] = await Promise.all([createClient(), getT()])
@@ -73,44 +74,46 @@ export default async function HomePage() {
 
   return (
     <SmoothScroll>
-      <HomeStory
-        tag={t.home.eyebrow}
-        tagline={[t.home.tagline, t.home.taglineSecond]}
-        statements={t.home.story}
-      />
+      <div className="bg-jf-sand text-jf-ink">
+        <HomeHero
+          title={t.home.hero.title}
+          sub={[t.home.tagline, t.home.taglineSecond]}
+          cta={t.home.hero.cta}
+        />
+        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} />
 
-      {/* ── Coleções ────────────────────────────────────────────
-          One row each: the cover, then three of its pieces. Three wide
-          the cards stood as tall as the hero; four wide they sit just
-          above the Loja's five. Each fades up as it scrolls into view,
-          at the same unhurried pace as the story above. */}
-      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-24 sm:pt-32 pb-24 sm:pb-32">
-        {collections.map((collection) => (
-          <ScrollReveal key={collection.id} className="mb-24 sm:mb-32">
-            <CollectionRow
-              collection={collection}
-              preview={3}
-              seeLabel={t.shop.seeCollection}
-              headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
-            />
-          </ScrollReveal>
-        ))}
+        {/* ── Coleções ──────────────────────────────────────────
+            The ones featured in the backoffice, one row each: the cover,
+            then three of its pieces. Each fades up as it scrolls into view. */}
+        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32">
+          {collections.map((collection) => (
+            <ScrollReveal key={collection.id} className="mb-24 sm:mb-32">
+              <CollectionRow
+                collection={collection}
+                preview={3}
+                seeLabel={t.shop.seeCollection}
+                headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
+                surface="sand"
+              />
+            </ScrollReveal>
+          ))}
 
-        {/* Only reached when nothing is featured at all. */}
-        {collections.length === 0 && (
-          <FeaturedGrid products={fallbackProducts} collections={[]} />
-        )}
+          {/* Only reached when nothing is featured at all. */}
+          {collections.length === 0 && (
+            <FeaturedGrid products={fallbackProducts} collections={[]} surface="sand" />
+          )}
 
-        {collections.length > 0 && (
-          <div className="flex justify-center">
-            <Link
-              href="/products"
-              className="inline-block border border-dashed border-ink text-ink text-[12px] tracking-[0.18em] uppercase px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-            >
-              {t.shop.allProducts}
-            </Link>
-          </div>
-        )}
+          {collections.length > 0 && (
+            <div className="flex justify-center">
+              <Link
+                href="/products"
+                className="jf-dashed inline-block px-10 py-3.5 text-[12px] tracking-[0.18em] uppercase text-jf-ink transition-[background-color,color,scale] duration-150 hover:bg-jf-ink hover:text-jf-sand active:scale-[0.96]"
+              >
+                {t.shop.allProducts}
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
     </SmoothScroll>
   )
