@@ -5,17 +5,45 @@ import Image from 'next/image'
 import { Heart } from 'lucide-react'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { useT } from '@/components/i18n/I18nProvider'
 import type { Product } from '@/types'
 
 interface ProductCardProps {
   product: Product
+  /**
+   * The ground the card sits on. 'paper' is the white site; 'sand' is the
+   * front page, where a white card would read as a patch, so the card goes
+   * clear and takes the sand page's well, ink and hairline.
+   */
+  surface?: 'paper' | 'sand'
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+const SURFACE = {
+  paper: {
+    card: 'bg-paper',
+    well: 'bg-[#EFEFEF]',
+    caption: 'border-rule/30',
+  },
+  sand: {
+    card: '',
+    well: 'bg-jf-card',
+    caption: 'border-jf-sand-line',
+  },
+}
+
+/**
+ * A card is a sheet of paper on the ground, captioned under a hairline -
+ * the same construction as the designer's showcase frames, shrunk to grid
+ * size. No dark well behind the photograph any more: the product sits on
+ * white, and the only colour on the card comes from the photograph itself.
+ */
+export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
+  const s = SURFACE[surface]
+  const { t } = useT()
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
-  const wished = mounted && hasItem(product.id)
   const image = product.images[0] ?? null
+  const wished = mounted && hasItem(product.id)
 
   function toggleWishlist(e: React.MouseEvent) {
     e.preventDefault()
@@ -33,54 +61,48 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/products/${product.slug}`} className="group block">
-      {/* Image container — black base so photos always pop */}
-      <div className="relative aspect-[3/4] bg-[#0D0D0D] overflow-hidden">
+    <Link href={`/products/${product.slug}`} className={`group block ${s.card}`}>
+      <div className={`relative aspect-[4/3] overflow-hidden ${s.well}`}>
         {image ? (
           <Image
             src={image}
             alt={product.name}
             fill
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-[#D4C4A8]/40 text-[10px] tracking-widest uppercase">Sem imagem</span>
+            <span className="text-ink-faint text-[10px]">{t.product.noImage}</span>
           </div>
         )}
 
-        {/* FEATURE ON HOLD: surpresa badge
-        {product.is_surprise && (
-          <span className="absolute top-2 left-2 bg-[#F0E8D8] text-[#0D0D0D] text-[9px] tracking-widest uppercase px-2 py-0.5 font-bold">
-            Surpresa
-          </span>
-        )}
-        */}
+        {/* Keeps the photograph's edge from dissolving into the paper. */}
+        <span
+          aria-hidden
+          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
+        />
 
-        {/* Wishlist button */}
         <button
           onClick={toggleWishlist}
-          aria-label={wished ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          className={`absolute top-2 right-2 w-7 h-7 flex items-center justify-center transition-colors ${
-            wished ? 'bg-[#F0E8D8]' : 'bg-[#0D0D0D]/60 hover:bg-[#F0E8D8]'
-          }`}
+          aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
+          aria-pressed={wished}
+          className="absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center bg-paper/90 backdrop-blur-[2px] transition-[background-color,scale] duration-150 hover:bg-paper active:scale-[0.96]"
         >
           <Heart
-            size={13}
-            className={wished ? 'fill-[#0D0D0D] stroke-[#0D0D0D]' : 'stroke-[#F0E8D8]'}
+            size={15}
+            strokeWidth={1.75}
+            className={`stroke-ink transition-colors duration-150 ${wished ? 'fill-ink' : ''}`}
           />
         </button>
-
-        {/* Hover overlay with dashed border */}
-        <div className="absolute inset-2 border border-dashed border-white/0 group-hover:border-white/20 transition-all duration-500 pointer-events-none" />
       </div>
 
-      {/* Info */}
-      <div className="mt-3 flex items-start justify-between gap-2">
-        <p className="text-[11px] tracking-widest uppercase text-[#0D0D0D] font-black truncate">
-          {product.name}
-        </p>
-        <p className="text-[11px] tracking-wide text-[#0D0D0D]/60 flex-shrink-0">
+      {/* Flush with the photograph's edges, in black on either ground, and
+          heavy enough to hold up under the photograph: inset, grey and 12px,
+          the name and price were hard to read. */}
+      <div className={`pt-3 pb-3.5 border-t flex items-baseline justify-between gap-3 text-ink ${s.caption}`}>
+        <p className="text-[15px] sm:text-[16px] font-semibold truncate">{product.name}</p>
+        <p className="text-[15px] sm:text-[16px] font-medium tabular-nums flex-shrink-0">
           €{product.price.toFixed(2)}
         </p>
       </div>

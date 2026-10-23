@@ -1,57 +1,25 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { Mail } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Turnstile, readTurnstileToken, resetTurnstile } from '@/components/ui/Turnstile'
+import { socialLinks } from '@/lib/social'
 
-function InstagramIcon({ size = 15, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
-
-function FacebookIcon({ size = 15, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-    </svg>
-  )
-}
-
-const SOCIAL = [
-  {
-    icon: InstagramIcon,
-    label: 'Instagram',
-    handle: '@jafui.ecobags',
-    href: 'https://www.instagram.com/jafui.ecobags/',
-  },
-  {
-    icon: FacebookIcon,
-    label: 'Facebook',
-    handle: 'Atelier Já Fui',
-    href: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/',
-  },
-  {
-    icon: Mail,
-    label: 'Email',
-    handle: 'jafui.ecobags@gmail.com',
-    href: 'mailto:jafui.ecobags@gmail.com',
-  },
-]
-
+/**
+ * Fields are rules rather than boxes, the same construction as the catalogue
+ * search. On a white page a filled input is the heaviest object on screen,
+ * which puts the form's chrome ahead of the message someone came to write.
+ *
+ * The two brand glyphs that used to sit beside the social links are gone.
+ * They were hand-drawn SVG paths, and this design has no icon language of
+ * its own outside the header's cart and wishlist controls, so the links are
+ * set as type instead. It also matches how the footer lists the same three.
+ */
 export default function ContactosPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { t } = useT()
   // Set on mount rather than during render — Date.now() is impure, and the
   // effect below is the only thing that needs to seed it.
@@ -65,6 +33,7 @@ export default function ContactosPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
+    setError(null)
 
     const form = e.currentTarget
     const data = new FormData(form)
@@ -88,7 +57,20 @@ export default function ContactosPage() {
     if (!res.ok) {
       // Turnstile tokens are single-use — without this the retry always fails.
       resetTurnstile()
-      toast.error(json.error ?? t.contact.sendError)
+      // The server says why; the words are the dictionary's, so they follow
+      // the language and can be changed in Textos.
+      const reasons: Record<string, string> = {
+        rejected: t.contact.errorRejected,
+        tooMany: t.contact.errorTooMany,
+        tooFast: t.contact.errorTooFast,
+        required: t.contact.errorRequired,
+        email: t.contact.errorEmail,
+      }
+      const reason = reasons[json.code] ?? t.contact.sendError
+      // Shown in the form as well as the toast: a toast is transient, and a
+      // failure someone has to act on should not disappear on a timer.
+      setError(reason)
+      toast.error(reason)
       return
     }
 
@@ -96,33 +78,41 @@ export default function ContactosPage() {
     toast.success(t.contact.sentToast)
   }
 
-  return (
-    <div className="bg-[#F0E8D8] min-h-screen">
-    <div className="max-w-4xl mx-auto px-4 py-16">
-      <div className="mb-12 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.contact.eyebrow}</p>
-        <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink">{t.contact.title}</h1>
-      </div>
+  const field =
+    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[14px] text-ink outline-none transition-colors duration-150'
+  const label = 'block text-[11px] text-ink-muted mb-2'
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12">
-        {/* Form */}
-        <div>
+  return (
+    <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+
+      <header className="rise mb-16 sm:mb-20">
+        <p className="text-[11px] text-ink-faint mb-4">{t.contact.eyebrow}</p>
+        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink">
+          {t.contact.title}
+        </h1>
+      </header>
+
+      <div className="rise grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-16" style={{ animationDelay: '100ms' }}>
+
+        <div className="lg:col-span-7">
           {sent ? (
-            <div className="py-16 text-center">
-              <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">{t.contact.sentEyebrow}</p>
-              <p className="text-xl font-light tracking-wide text-ink mb-3">{t.contact.sentTitle}</p>
-              <p className="text-sm text-[#8C7D67]">
+            <div className="border-t border-ink pt-10">
+              <p className="text-[11px] text-ink-faint mb-3">{t.contact.sentEyebrow}</p>
+              <p className="text-[20px] leading-tight tracking-[-0.01em] text-ink mb-3">
+                {t.contact.sentTitle}
+              </p>
+              <p className="text-[14px] text-ink-muted leading-[1.6] max-w-[52ch]">
                 {t.contact.sentBody}
               </p>
               <button
                 onClick={() => setSent(false)}
-                className="mt-8 text-[10px] tracking-widest uppercase text-ink/50 hover:text-ink transition-colors"
+                className="mt-8 text-[13px] text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
               >
                 {t.contact.sendAnother}
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="border-t border-ink pt-10 space-y-8">
               {/* Honeypot — positioned off-screen and hidden from assistive
                   tech, so only automated fillers ever reach it */}
               <div
@@ -130,91 +120,89 @@ export default function ContactosPage() {
                 className="absolute left-[-9999px] h-px w-px overflow-hidden"
               >
                 <label htmlFor="company">Company</label>
-                <input
-                  id="company"
-                  name="company"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
+                <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.name} *</Label>
-                  <Input
-                    name="name"
-                    required
-                    className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                <div>
+                  <label htmlFor="name" className={label}>
+                    {t.contact.name} *
+                  </label>
+                  <input id="name" name="name" required autoComplete="name" className={field} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.email} *</Label>
-                  <Input
+                <div>
+                  <label htmlFor="email" className={label}>
+                    {t.contact.email} *
+                  </label>
+                  <input
+                    id="email"
                     name="email"
-                    required
                     type="email"
-                    className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm h-10"
+                    required
+                    autoComplete="email"
+                    className={field}
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{t.contact.message} *</Label>
-                <Textarea
+              <div>
+                <label htmlFor="message" className={label}>
+                  {t.contact.message} *
+                </label>
+                <textarea
+                  id="message"
                   name="message"
                   required
                   rows={6}
-                  className="rounded-none bg-[#D5C5B0] border-[#A89880] focus:border-ink text-ink text-sm resize-none"
+                  className={`${field} resize-none`}
                 />
               </div>
 
               <Turnstile />
 
-              <Button
+              {error && (
+                <p role="alert" className="text-[13px] text-[#B3261E]">
+                  {error}
+                </p>
+              )}
+
+              <button
                 type="submit"
                 disabled={loading}
-                className="w-full sm:w-auto bg-ink text-[#F7F3EE] hover:bg-[#8C7D67] tracking-widest uppercase text-xs font-light rounded-none h-12 px-10"
+                className="bg-ink text-paper text-[13px] px-10 py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96] disabled:opacity-40 disabled:pointer-events-none"
               >
                 {loading ? t.contact.sending : t.contact.send}
-              </Button>
+              </button>
             </form>
           )}
         </div>
 
-        {/* Social + email */}
-        <div className="space-y-6">
-          <div>
-            <p className="text-[10px] tracking-widest uppercase text-ink mb-4">{t.contact.findUs}</p>
-            <div className="space-y-3">
-              {SOCIAL.map(({ icon: Icon, label, handle, href }: { icon: React.ComponentType<{ size?: number; className?: string }>, label: string, handle: string, href: string }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target={href.startsWith('mailto') ? undefined : '_blank'}
-                  rel={href.startsWith('mailto') ? undefined : 'noopener noreferrer'}
-                  className="flex items-center gap-3 group"
-                >
-                  <div className="w-9 h-9 flex items-center justify-center bg-[#D5C5B0] group-hover:bg-ink transition-colors flex-shrink-0">
-                    <Icon size={15} className="text-ink group-hover:text-[#F7F3EE] transition-colors" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] tracking-widest uppercase text-[#8C7D67]">{label}</p>
-                    <p className="text-sm text-ink group-hover:text-[#8C7D67] transition-colors">{handle}</p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
+        <aside className="lg:col-span-4 lg:col-start-9">
+          <div className="border-t border-border pt-10">
+            <p className="text-[11px] text-ink-faint mb-6">{t.contact.findUs}</p>
 
-          <div className="pt-4 border-t border-[#A89880]/30">
-            <p className="text-xs text-[#8C7D67] leading-relaxed">
+            <ul className="space-y-5">
+              {socialLinks(t).map(({ label: name, handle, href, mail }) => (
+                <li key={href}>
+                  <p className="text-[11px] text-ink-faint mb-1">{name}</p>
+                  <a
+                    href={href}
+                    target={mail ? undefined : '_blank'}
+                    rel={mail ? undefined : 'noopener noreferrer'}
+                    className="text-[14px] text-ink-muted hover:text-ink transition-colors duration-150"
+                  >
+                    {handle}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-10 pt-6 border-t border-border text-[13px] text-ink-muted leading-[1.6]">
               {t.contact.replyTime}
             </p>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
     </div>
   )
 }

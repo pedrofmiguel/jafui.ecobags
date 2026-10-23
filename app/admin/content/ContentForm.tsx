@@ -7,16 +7,20 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Plus, X, ChevronUp, ChevronDown } from 'lucide-react'
-import { SECTIONS } from '@/app/about/AboutContent'
+import { Plus, X, Upload, ChevronUp, ChevronDown, Search } from 'lucide-react'
+import { SECTIONS, photoSlots } from '@/app/about/AboutContent'
 import {
   ABOUT_SLIDES,
   HOW_IT_WORKS_DEFAULTS,
+  textAt,
   type LocalisedCopy,
   type SiteCopy,
   type AboutSlideCopy,
+  type AboutCardCopy,
   type HowItWorksStep,
 } from '@/lib/copy'
+import { TEXT_GROUPS, PLACEHOLDERS, type TextGroup, type TextField } from '@/lib/text-fields'
+import { EMAIL_TEXT_DEFAULTS, type EmailText } from '@/lib/email-templates'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
 
@@ -34,6 +38,29 @@ const TAB_LABELS: Record<Locale, string> = { pt: 'Português', en: 'English' }
 
 /** Newlines survive to the page, so Enter is how a break is forced. */
 const ENTER_HELP = 'Carrega Enter onde quiseres partir a linha.'
+
+/** For the search: lower case, accents folded, so "cupao" finds "Cupão". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+/** The help line under a text: its own, then what each {placeholder} in it stands for. */
+function fieldHelp(field: TextField, original: string): string | undefined {
+  const vars = [...new Set([...original.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].filter((v) => PLACEHOLDERS[v])
+  const parts = [
+    field.help,
+    ...vars.map((v) => `{${v}} é trocado por ${PLACEHOLDERS[v]}: mantém-no no texto.`),
+    !field.help && original.includes('\n') ? ENTER_HELP : undefined,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' ') : undefined
+}
+
+/** A text box sized to the original: a line per line, three for anything long. */
+function fieldRows(field: TextField, original: string): number | undefined {
+  if (field.rows) return field.rows
+  if (original.includes('\n')) return original.split('\n').length + 1
+  return original.length > 70 ? 3 : undefined
+}
 
 function Section({
   id,
@@ -60,6 +87,25 @@ function Section({
       <div className="ml-0 sm:ml-7 space-y-5">{children}</div>
     </section>
   )
+}
+
+function aboutPhotoPath(file: File): string {
+  const ext = file.name.split('.').pop()
+  return `about/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+}
+
+const photoCount = (n: number) => `${n} ${n === 1 ? 'fotografia' : 'fotografias'}`
+
+/** What a Sobre section does with photographs, in her terms. */
+function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean): string {
+  if (perPiece) {
+    return 'Uma fotografia por peça, pela ordem da lista: a 1.ª que juntares fica na peça 1, a 2.ª na peça 2, e assim por diante. Até lá, cada peça mostra a fotografia de exemplo do design, ou um espaço cinzento onde não há.'
+  }
+  const fit =
+    photos.max !== undefined
+      ? `Esta secção tem lugar para ${photoCount(photos.max)}.`
+      : `Esta secção foi desenhada para ${photoCount(photos.slots)}, mas podes juntar mais.`
+  return `${fit} Enquanto não juntares nenhuma, aparecem espaços cinzentos no lugar delas.`
 }
 
 function Field({
@@ -112,10 +158,13 @@ export function ContentForm({
   initialCopy,
   initialHowItWorks,
   defaults,
+  productTypes,
 }: {
   initialCopy: LocalisedCopy
   initialHowItWorks: Record<Locale, ResolvedHowItWorks>
   defaults: Record<Locale, Dictionary>
+  /** The Loja's Tipos de Produto, for the O Que Criamos links. */
+  productTypes: { id: string; name: string }[]
 }) {
   const [tab, setTab] = useState<Locale>('pt')
   const [copy, setCopy] = useState<LocalisedCopy>(initialCopy)
@@ -135,9 +184,40 @@ export function ContentForm({
   // translate from rather than calling it the "original".
   const refLabel = isEn ? 'Português' : 'Original'
 
-  function set<K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) {
+  const [search, setSearch] = useState('')
+
+  /**
+   * One interface text. A shared one (the socials, the emails) is the same in
+   * both languages, so it lives on the Portuguese slice whichever tab is open.
+   */
+  function setText(key: string, value: string, shared: boolean) {
     setDirty(true)
-    setCopy((prev) => ({ ...prev, [tab]: { ...prev[tab], [key]: value } }))
+    const l: Locale = shared ? 'pt' : tab
+    setCopy((prev) => ({ ...prev, [l]: { ...prev[l], text: { ...prev[l]?.text, [key]: value } } }))
+  }
+
+  function textOriginal(group: TextGroup, field: TextField): string {
+    if (group.scope === 'email') return EMAIL_TEXT_DEFAULTS[field.key.slice('email.'.length) as keyof EmailText] ?? ''
+    return textAt(group.scope === 'shared' ? defaults.pt : d, field.key) ?? ''
+  }
+
+  function textValue(group: TextGroup, field: TextField): string {
+    return (group.scope ? copy.pt : current)?.text?.[field.key] ?? ''
+  }
+
+  /** O Que Criamos: one piece's name, by position, in the open tab's language. */
+  function setAboutItem(id: string, index: number, value: string, total: number) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      const items = Array.from({ length: total }, (_, i) => slide.items?.[i] ?? '')
+      items[index] = value
+      return {
+        ...prev,
+        [tab]: { ...slice, about: { ...slice.about, [id]: { ...slide, items } } },
+      }
+    })
   }
 
   function setAbout(id: string, field: keyof AboutSlideCopy, value: string) {
@@ -150,6 +230,174 @@ export function ContentForm({
           ...slice,
           about: { ...slice.about, [id]: { ...slice.about?.[id], [field]: value } },
         },
+      }
+    })
+  }
+
+  const [uploadingId, setUploadingId] = useState<string | null>(null)
+
+  // Photographs are the same in both languages, so they always live on the
+  // Portuguese slice, whichever tab is open. Captions are text and belong to
+  // the tab, index-matched to the photographs.
+
+  function addAboutPhotos(id: string, urls: string[]) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev.pt ?? {}
+      const slide = slice.about?.[id] ?? {}
+      return {
+        ...prev,
+        pt: {
+          ...slice,
+          about: { ...slice.about, [id]: { ...slide, images: [...(slide.images ?? []), ...urls] } },
+        },
+      }
+    })
+  }
+
+  /**
+   * Applies one positional change, a removal or a swap, to a section's
+   * photographs and to its captions in every language at once, so each
+   * caption stays with its photograph.
+   */
+  function reshapeAboutPhotos(id: string, reshape: <T>(list: T[]) => T[]) {
+    setDirty(true)
+    setCopy((prev) => {
+      const images = prev.pt?.about?.[id]?.images ?? []
+      const next = { ...prev }
+      for (const l of LOCALES) {
+        const slice = prev[l] ?? {}
+        const slide = slice.about?.[id] ?? {}
+        // Padded to the photographs first, so a swap carries a blank caption
+        // along rather than leaving the next one in its place.
+        const captions = reshape(images.map((_, j) => slide.captions?.[j] ?? {}))
+        next[l] = {
+          ...slice,
+          about: {
+            ...slice.about,
+            [id]: l === 'pt' ? { ...slide, images: reshape(images), captions } : { ...slide, captions },
+          },
+        }
+      }
+      return next
+    })
+  }
+
+  function removeAboutPhoto(id: string, index: number) {
+    reshapeAboutPhotos(id, (list) => list.filter((_, j) => j !== index))
+  }
+
+  function moveAboutPhoto(id: string, index: number, direction: -1 | 1) {
+    reshapeAboutPhotos(id, (list) => {
+      const target = index + direction
+      if (target < 0 || target >= list.length) return list
+      const next = [...list]
+      const swap = next[index]
+      next[index] = next[target]
+      next[target] = swap
+      return next
+    })
+  }
+
+  /**
+   * Captions are index-matched to images, so the array is padded out to the
+   * photo's position rather than pushed onto. Writing index 2 of a one-entry
+   * array would otherwise land at index 1 and caption the wrong photograph.
+   */
+  function setAboutCaption(id: string, index: number, field: 'title' | 'body', value: string) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      const next = [...(slide.captions ?? [])]
+      while (next.length <= index) next.push({})
+      next[index] = { ...next[index], [field]: value }
+      return {
+        ...prev,
+        [tab]: { ...slice, about: { ...slice.about, [id]: { ...slide, captions: next } } },
+      }
+    })
+  }
+
+  /**
+   * `room` is how many more the section can show, undefined when there is no
+   * limit. Files past it are left out rather than uploaded to sit unseen.
+   */
+  async function uploadAboutPhotos(
+    id: string,
+    room: number | undefined,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const chosen = Array.from(e.target.files ?? [])
+    if (chosen.length === 0) return
+    const files = chosen.slice(0, room)
+    if (files.length < chosen.length) {
+      toast.message(
+        room === 1
+          ? 'Só havia lugar para mais uma fotografia nesta secção. Juntei a primeira.'
+          : `Só havia lugar para mais ${room} fotografias nesta secção. Juntei as primeiras.`
+      )
+    }
+    setUploadingId(id)
+    const supabase = createClient()
+    const urls: string[] = []
+    for (const file of files) {
+      const path = aboutPhotoPath(file)
+      const { error } = await supabase.storage.from('product-images').upload(path, file)
+      if (error) {
+        toast.error(`Erro no upload: ${error.message}`)
+      } else {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+        urls.push(data.publicUrl)
+      }
+    }
+    if (urls.length > 0) addAboutPhotos(id, urls)
+    setUploadingId(null)
+    // Lets the same file be chosen again after a removal.
+    e.target.value = ''
+  }
+
+  /**
+   * Ticks or unticks one Tipo de Produto for one piece of O Que Criamos.
+   * Like the photographs, the links are the same in both languages, so they
+   * live on the Portuguese slice whichever tab is open; padded to the list,
+   * since they are matched to the pieces by position.
+   */
+  function toggleShopType(id: string, item: number, typeId: string, total: number) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev.pt ?? {}
+      const slide = slice.about?.[id] ?? {}
+      const shopTypes = Array.from({ length: total }, (_, i) => slide.shopTypes?.[i] ?? [])
+      const picked = shopTypes[item]
+      shopTypes[item] = picked.includes(typeId) ? picked.filter((t) => t !== typeId) : [...picked, typeId]
+      return {
+        ...prev,
+        pt: { ...slice, about: { ...slice.about, [id]: { ...slide, shopTypes } } },
+      }
+    })
+  }
+
+  function setAboutCard(
+    id: string,
+    index: number,
+    field: keyof AboutCardCopy,
+    value: string,
+    total: number
+  ) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev[tab] ?? {}
+      const slide = slice.about?.[id] ?? {}
+      // Overrides are positional, so pad to full length rather than leaving holes.
+      const cards: AboutCardCopy[] = Array.from(
+        { length: total },
+        (_, i) => slide.cards?.[i] ?? {}
+      )
+      cards[index] = { ...cards[index], [field]: value }
+      return {
+        ...prev,
+        [tab]: { ...slice, about: { ...slice.about, [id]: { ...slide, cards } } },
       }
     })
   }
@@ -197,9 +445,12 @@ export function ContentForm({
 
     setSaving(true)
     const supabase = createClient()
+    // A text emptied back to blank means "the original", so it is not kept.
+    const kept = (text?: Record<string, string>) =>
+      Object.fromEntries(Object.entries(text ?? {}).filter(([, v]) => v.trim()))
     const payload: LocalisedCopy = {
-      pt: { ...copy.pt, howItWorks: hiw.pt },
-      en: { ...copy.en, howItWorks: hiw.en },
+      pt: { ...copy.pt, text: kept(copy.pt?.text), howItWorks: hiw.pt },
+      en: { ...copy.en, text: kept(copy.en?.text), howItWorks: hiw.en },
     }
 
     const { error } = await supabase
@@ -225,19 +476,75 @@ export function ContentForm({
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  const jumpLinks = [
-    { id: 'inicial', label: 'Página Inicial' },
-    { id: 'sobre', label: 'Sobre' },
-    { id: 'como-funciona', label: 'Como Funciona' },
-    { id: 'produto', label: 'Produto' },
-    { id: 'contactos', label: 'Contactos' },
-    { id: 'rodape', label: 'Rodapé' },
-    { id: 'em-breve', label: 'Em Breve' },
+  // ── What the search leaves showing ─────────────────────────
+  // Interface texts are matched one by one, on their label, original and
+  // current wording; a group whose own name matches shows whole. Sobre and
+  // Como Funciona have editors of their own and show whole when anything in
+  // them matches.
+  const query = fold(search.trim())
+  const found = (...texts: (string | undefined)[]) => !query || fold(texts.filter(Boolean).join(' ')).includes(query)
+
+  const groups = TEXT_GROUPS.map((group) => ({
+    group,
+    fields: found(group.title, group.where)
+      ? group.fields
+      : group.fields.filter((f) => found(f.label, textOriginal(group, f), textValue(group, f))),
+  })).filter((g) => g.fields.length > 0)
+
+  const showSobre = found('Sobre', JSON.stringify(SECTIONS), JSON.stringify(current.about ?? {}), textAt(d, 'home.eyebrow'))
+  const showHiw = found('Como Funciona', JSON.stringify(HOW_IT_WORKS_DEFAULTS), JSON.stringify(h))
+
+  // The editors in site order: the menu and the front page, then Sobre and
+  // Como Funciona, then everything else.
+  const isLeading = (g: { group: TextGroup }) => g.group.id === 'menu' || g.group.id === 'inicial'
+  const leadingGroups = groups.filter(isLeading)
+  const trailingGroups = groups.filter((g) => !isLeading(g))
+  const order = [
+    ...leadingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
+    ...(showSobre ? [{ id: 'sobre', label: 'Sobre' }] : []),
+    ...(showHiw ? [{ id: 'como-funciona', label: 'Como Funciona' }] : []),
+    ...trailingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
   ]
+  const number = (id: string) => order.findIndex((o) => o.id === id) + 1
+
+  function renderGroup({ group, fields }: { group: TextGroup; fields: TextField[] }) {
+    const shared = group.scope !== undefined
+    const where =
+      group.scope === 'shared'
+        ? `${group.where} Iguais nas duas línguas: o que mudares aqui muda nos dois separadores.`
+        : group.where
+    return (
+      <Section key={group.id} id={group.id} number={number(group.id)} title={group.title} where={where}>
+        {group.scope === 'email' && (
+          <p className="text-xs text-gray-500">
+            Os emails são enviados sempre em português, por isso estas linhas são as mesmas nos dois
+            separadores.{' '}
+            <a href="/admin/settings" className="underline hover:text-[#0D0D0D]">
+              Abrir as Definições
+            </a>
+          </p>
+        )}
+        {fields.map((field) => {
+          const original = textOriginal(group, field)
+          return (
+            <Field
+              key={field.key}
+              label={field.label}
+              value={textValue(group, field)}
+              onChange={(v) => setText(field.key, v, shared)}
+              original={original}
+              rows={fieldRows(field, original)}
+              help={fieldHelp(field, original)}
+            />
+          )
+        })}
+      </Section>
+    )
+  }
 
   const sobreWhere = isEn
     ? 'Estes ecrãs não têm tradução automática — escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
-    : 'Os 10 ecrãs da tua história. A ordem e o desenho mantêm-se — só mudas as palavras.'
+    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se — mudas as palavras e as fotografias.`
 
   const hiwWhere = isEn
     ? 'Os campos vêm preenchidos com o texto português — traduz por cima. Podes acrescentar ou remover passos.'
@@ -293,8 +600,20 @@ export function ContentForm({
         </p>
       </div>
 
+      <div className="relative mb-4">
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Procurar um texto (por exemplo: cesto, cupão, Instagram)"
+          aria-label="Procurar um texto"
+          className={`${inputClass} h-10 pl-9`}
+        />
+      </div>
+
       <div className="flex flex-wrap gap-1.5 mb-10 pb-6 border-b border-gray-200">
-        {jumpLinks.map((l) => (
+        {order.map((l) => (
           <a
             key={l.id}
             href={`#${l.id}`}
@@ -303,45 +622,31 @@ export function ContentForm({
             {l.label}
           </a>
         ))}
+        {order.length === 0 && (
+          <p className="text-[13px] text-gray-600">Nenhum texto tem &ldquo;{search.trim()}&rdquo;.</p>
+        )}
       </div>
 
       <div className="space-y-12">
 
-        <Section
-          id="inicial"
-          number={1}
-          title="Página Inicial"
-          where="O que aparece por cima dos produtos, na entrada do site."
-        >
-          <Field
-            label="Linha pequena (por cima do logótipo)"
-            value={current.heroEyebrow ?? ''}
-            onChange={(v) => set('heroEyebrow', v)}
-            original={d.home.eyebrow}
-          />
-          <Field
-            label="Frase — 1.ª linha"
-            value={current.heroTagline ?? ''}
-            onChange={(v) => set('heroTagline', v)}
-            original={d.home.tagline}
-            rows={2}
-            help={ENTER_HELP}
-          />
-          <Field
-            label="Frase — 2.ª linha"
-            value={current.heroTaglineSecond ?? ''}
-            onChange={(v) => set('heroTaglineSecond', v)}
-            original={d.home.taglineSecond}
-            rows={3}
-            help={ENTER_HELP}
-          />
-        </Section>
+        {leadingGroups.map(renderGroup)}
 
-        <Section id="sobre" number={2} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
+        {showSobre && (
+        <Section id="sobre" number={number('sobre')} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
+          <Field
+            label="Linha pequena por baixo do número da secção"
+            value={current.text?.['home.eyebrow'] ?? ''}
+            onChange={(v) => setText('home.eyebrow', v, false)}
+            original={textAt(d, 'home.eyebrow')}
+          />
           {ABOUT_SLIDES.map((slide) => {
             const original = SECTIONS.find((s) => s.id === slide.id)
             if (!original) return null
             const slideCopy = current.about?.[slide.id] ?? {}
+            const photos = photoSlots(original)
+            const images = copy.pt?.about?.[slide.id]?.images ?? []
+            const ptCaptions = copy.pt?.about?.[slide.id]?.captions
+            const room = photos?.max === undefined ? undefined : photos.max - images.length
 
             return (
               <div
@@ -375,22 +680,251 @@ export function ContentForm({
                 />
                 {original.body != null && (
                   <Field
-                    label="Texto"
+                    label={original.layout === 'quote' ? 'Citação' : 'Texto'}
                     value={slideCopy.body ?? ''}
                     onChange={(v) => setAbout(slide.id, 'body', v)}
                     original={original.body}
                     originalLabel={refLabel}
                     rows={4}
+                    help={original.layout === 'quote' ? `As aspas são postas sozinhas. ${ENTER_HELP}` : undefined}
                   />
+                )}
+                {original.stat != null && (
+                  <Field
+                    label="Número grande"
+                    value={slideCopy.stat ?? ''}
+                    onChange={(v) => setAbout(slide.id, 'stat', v)}
+                    original={original.stat}
+                    originalLabel={refLabel}
+                  />
+                )}
+                {original.cite != null && (
+                  <Field
+                    label="Quem assina a citação"
+                    value={slideCopy.cite ?? ''}
+                    onChange={(v) => setAbout(slide.id, 'cite', v)}
+                    original={original.cite}
+                    originalLabel={refLabel}
+                    help='Aparece depois de um travessão: "— Atelier Já Fui".'
+                  />
+                )}
+
+                {original.cards && original.cards.length > 0 && (
+                  <div className="space-y-3 pt-1">
+                    <p className="text-[13px] font-semibold text-gray-700">
+                      Cartões ({original.cards.length})
+                    </p>
+                    {original.cards.map((card, i) => (
+                      <div
+                        key={i}
+                        className="p-3 bg-gray-50 border border-gray-200 rounded-sm space-y-3"
+                      >
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                          Cartão {i + 1}
+                        </p>
+                        <Field
+                          label="Título"
+                          value={slideCopy.cards?.[i]?.title ?? ''}
+                          onChange={(v) =>
+                            setAboutCard(slide.id, i, 'title', v, original.cards!.length)
+                          }
+                          original={card.title}
+                          originalLabel={refLabel}
+                        />
+                        <Field
+                          label="Texto"
+                          value={slideCopy.cards?.[i]?.body ?? ''}
+                          onChange={(v) =>
+                            setAboutCard(slide.id, i, 'body', v, original.cards!.length)
+                          }
+                          original={card.body}
+                          originalLabel={refLabel}
+                          rows={3}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {photos && (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[13px] font-semibold text-gray-700">
+                      Fotografias
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {photoHelp(photos, original.layout === 'catalogue')}
+                      {isEn &&
+                        photos.captions &&
+                        ' As fotografias são as mesmas nas duas línguas; aqui só traduzes as legendas.'}
+                    </p>
+                    <div className="space-y-3">
+                      {images.map((src, i) => (
+                        <div key={src} className="flex gap-3 items-start">
+                          <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
+                            <img src={src} alt="" className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              aria-label={`Remover fotografia ${i + 1}`}
+                              onClick={() => removeAboutPhoto(slide.id, i)}
+                              className="absolute top-0 right-0 w-5 h-5 bg-[#0D0D0D] text-white flex items-center justify-center"
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+
+                          {/* The legend the site prints under this photograph:
+                              a small title and a line or two beneath it. Both
+                              optional - leave them empty and the photograph
+                              shows on its own. Layouts that print no legend
+                              get the piece or position instead. */}
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            {photos.captions ? (
+                              <>
+                                <Input
+                                  value={slideCopy.captions?.[i]?.title ?? ''}
+                                  onChange={(e) => setAboutCaption(slide.id, i, 'title', e.target.value)}
+                                  placeholder={(isEn && ptCaptions?.[i]?.title) || 'Título da imagem (opcional)'}
+                                  className={`${inputClass} h-8 text-xs`}
+                                />
+                                <Textarea
+                                  value={slideCopy.captions?.[i]?.body ?? ''}
+                                  onChange={(e) => setAboutCaption(slide.id, i, 'body', e.target.value)}
+                                  placeholder={(isEn && ptCaptions?.[i]?.body) || 'Descrição da imagem (opcional)'}
+                                  rows={2}
+                                  className={`${inputClass} text-xs resize-none`}
+                                />
+                              </>
+                            ) : (
+                              <p className="text-xs text-gray-600 pt-1">
+                                {original.items?.[i]
+                                  ? `${i + 1}. ${original.items[i]}`
+                                  : `Fotografia ${i + 1}`}
+                              </p>
+                            )}
+                          </div>
+
+                          {images.length > 1 && (
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => moveAboutPhoto(slide.id, i, -1)}
+                                disabled={i === 0}
+                                aria-label="Mover para cima"
+                                className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveAboutPhoto(slide.id, i, 1)}
+                                disabled={i === images.length - 1}
+                                aria-label="Mover para baixo"
+                                className="text-gray-500 hover:text-[#0D0D0D] disabled:opacity-30 transition-colors p-1"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+
+                      {room === undefined || room > 0 ? (
+                        <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-400 rounded-sm flex items-center justify-center gap-2 cursor-pointer hover:border-[#0D0D0D] transition-colors has-[:disabled]:cursor-wait">
+                          <Upload size={14} className="text-gray-500" />
+                          <span className="text-xs text-gray-600">
+                            {uploadingId === slide.id ? 'A carregar...' : 'Juntar fotografia'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple={room === undefined || room > 1}
+                            disabled={uploadingId !== null}
+                            className="hidden"
+                            onChange={(e) => uploadAboutPhotos(slide.id, room, e)}
+                          />
+                        </label>
+                      ) : (
+                        <p className="text-xs text-gray-500">
+                          Já tens todas as fotografias desta secção. Para trocar uma, remove-a primeiro.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {original.layout === 'catalogue' && original.items && (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[13px] font-semibold text-gray-700">Peças e ligação à loja</p>
+                    <p className="text-xs text-gray-500">
+                      O nome de cada peça, e os tipos da Loja que ela abre já filtrada. Podes marcar
+                      vários tipos, por exemplo os dois tamanhos de bolsa de cintura. Uma peça sem
+                      nenhum tipo marcado não leva a lado nenhum. Os tipos marcados valem para as
+                      duas línguas.
+                    </p>
+                    {productTypes.length === 0 && (
+                      <p className="text-xs text-gray-500">
+                        Ainda não há Tipos de Produto para ligar. Cria-os em Produtos e volta aqui.
+                      </p>
+                    )}
+                    <div className="space-y-2">
+                        {original.items.map((item, i) => {
+                          const picked = copy.pt?.about?.[slide.id]?.shopTypes?.[i] ?? []
+                          return (
+                            <div key={i} className="p-3 bg-gray-50 border border-gray-200 rounded-sm">
+                              <Field
+                                label={`Peça ${i + 1}`}
+                                value={slideCopy.items?.[i] ?? ''}
+                                onChange={(v) => setAboutItem(slide.id, i, v, original.items!.length)}
+                                original={item}
+                                originalLabel={refLabel}
+                              />
+                              {productTypes.length > 0 && (
+                                <p className="text-[11px] text-gray-500 mt-3 mb-1.5">Abre a Loja em:</p>
+                              )}
+                              <div className="flex flex-wrap gap-1.5">
+                                {productTypes.map((type) => {
+                                  const on = picked.includes(type.id)
+                                  return (
+                                    <button
+                                      key={type.id}
+                                      type="button"
+                                      aria-pressed={on}
+                                      onClick={() =>
+                                        toggleShopType(slide.id, i, type.id, original.items!.length)
+                                      }
+                                      className={`text-[11px] px-2.5 py-1 rounded-sm border transition-colors ${
+                                        on
+                                          ? 'bg-[#0D0D0D] border-[#0D0D0D] text-white'
+                                          : 'bg-white border-gray-300 text-gray-600 hover:border-[#0D0D0D] hover:text-[#0D0D0D]'
+                                      }`}
+                                    >
+                                      {type.name}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                              {original.hrefs?.[i] && picked.length === 0 && (
+                                <p className="text-[11px] text-gray-500 mt-2">
+                                  Sem nenhum tipo marcado, leva à página de Contactos.
+                                </p>
+                              )}
+                            </div>
+                          )
+                        })}
+                    </div>
+                  </div>
                 )}
               </div>
             )
           })}
         </Section>
+        )}
 
+        {showHiw && (
         <Section
           id="como-funciona"
-          number={3}
+          number={number('como-funciona')}
           title="Página &ldquo;Como Funciona&rdquo;"
           where={hiwWhere}
         >
@@ -513,78 +1047,9 @@ export function ContentForm({
             originalLabel={refLabel}
           />
         </Section>
+        )}
 
-        <Section
-          id="produto"
-          number={4}
-          title="Página de Produto"
-          where="A nota que aparece por baixo do botão de compra, em todos os produtos."
-        >
-          <Field
-            label="Nota artesanal"
-            value={current.productNote ?? ''}
-            onChange={(v) => set('productNote', v)}
-            original={d.product.craftNote}
-            rows={3}
-            help={ENTER_HELP}
-          />
-        </Section>
-
-        <Section
-          id="contactos"
-          number={5}
-          title="Contactos"
-          where="Ao lado do formulário de contacto."
-        >
-          <Field
-            label="Tempo de resposta"
-            value={current.contactReply ?? ''}
-            onChange={(v) => set('contactReply', v)}
-            original={d.contact.replyTime}
-          />
-        </Section>
-
-        <Section
-          id="rodape"
-          number={6}
-          title="Rodapé"
-          where="No fundo de todas as páginas do site."
-        >
-          <Field
-            label="Descrição do atelier"
-            value={current.footerTagline ?? ''}
-            onChange={(v) => set('footerTagline', v)}
-            original={d.footer.tagline}
-            rows={3}
-            help={ENTER_HELP}
-          />
-        </Section>
-
-        <Section
-          id="em-breve"
-          number={7}
-          title="Ecrã &ldquo;Em Breve&rdquo;"
-          where='Só aparece quando pões o site em modo "Em breve", nas Definições.'
-        >
-          <Field
-            label="Título"
-            value={current.comingSoonTitle ?? ''}
-            onChange={(v) => set('comingSoonTitle', v)}
-            original={d.comingSoon.title}
-          />
-          <Field
-            label="Texto — 1.ª linha"
-            value={current.comingSoonBody ?? ''}
-            onChange={(v) => set('comingSoonBody', v)}
-            original={d.comingSoon.body}
-          />
-          <Field
-            label="Texto — 2.ª linha"
-            value={current.comingSoonBodySecond ?? ''}
-            onChange={(v) => set('comingSoonBodySecond', v)}
-            original={d.comingSoon.bodySecond}
-          />
-        </Section>
+        {trailingGroups.map(renderGroup)}
       </div>
 
       <div className="sticky bottom-0 mt-10 bg-[#F4F4F4] border-t border-gray-200 pt-4 pb-4">

@@ -2,30 +2,29 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getT } from '@/lib/i18n/server'
 
-export const metadata: Metadata = {
-  title: 'Pagamento Confirmado — Jafui Ecobags',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t.meta.orderConfirmedTitle }
 }
 
 export default async function OrderConfirmedPage() {
   const t = await getT()
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-24 text-center">
-      <p className="text-[10px] tracking-[0.4em] uppercase text-[#8C7D67] mb-2">
-        {t.orderConfirmed.eyebrow}
-      </p>
-      <h1 className="text-3xl font-light tracking-[0.15em] uppercase text-ink mb-4">
-        {t.orderConfirmed.title}
-      </h1>
-      <p className="text-sm text-[#8C7D67] leading-relaxed mb-10">
-        {t.orderConfirmed.body}
-      </p>
-      <Link
-        href="/"
-        className="inline-block bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors"
-      >
-        {t.orderConfirmed.cta}
-      </Link>
+    <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+      <div className="rise max-w-[50ch] border-t border-ink pt-10">
+        <p className="text-[11px] text-ink-faint mb-4">{t.orderConfirmed.eyebrow}</p>
+        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-5">
+          {t.orderConfirmed.title}
+        </h1>
+        <p className="text-[14px] text-ink-muted leading-[1.6] mb-10">{t.orderConfirmed.body}</p>
+        <Link
+          href="/products"
+          className="inline-block bg-ink text-paper text-[13px] px-10 py-3.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"
+        >
+          {t.orderConfirmed.cta}
+        </Link>
+      </div>
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
-import { pendingEmail } from '@/lib/email-templates'
+import { pendingEmail, emailText } from '@/lib/email-templates'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
-import type { Coupon as CouponRow } from '@/types'
+import { variantImages } from '@/lib/products'
+import type { Coupon as CouponRow, ProductVariant } from '@/types'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
 
     if (!products) return NextResponse.json({ error: 'Could not validate products' }, { status: 500 })
 
+
     const productMap = Object.fromEntries(products.map((p) => [p.id, p]))
 
     let total = 0
@@ -80,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     for (const item of items) {
       const product = productMap[item.product_id]
-      if (!product) return NextResponse.json({ error: `Product not found: ${item.product_id}` }, { status: 400 })
+      if (!product) return NextResponse.json({ error: `Product not found: ${item.product_id}`, code: 'unavailable' }, { status: 400 })
 
       let price = Number(product.price)
       // Filled in later from the full product fetch, once names are known.
@@ -90,7 +92,7 @@ export async function POST(req: NextRequest) {
       if (item.variant_id) {
         const variant = (product.variants as Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>)
           .find((v) => v.id === item.variant_id && v.is_active !== false)
-        if (!variant) return NextResponse.json({ error: `Variant not available` }, { status: 400 })
+        if (!variant) return NextResponse.json({ error: `Variant not available`, code: 'unavailable' }, { status: 400 })
         price += Number(variant.price_modifier)
       }
 
@@ -110,7 +112,7 @@ export async function POST(req: NextRequest) {
     // Fetch full product + variant details for email display
     const { data: fullProducts } = await supabase
       .from('products')
-      .select('id, name, images, variants:product_variants(id, label, value, image)')
+      .select('id, name, images, variants:product_variants(id, label, value, image, images)')
       .in('id', productIds)
 
     const fullProductMap = Object.fromEntries((fullProducts ?? []).map((p) => [p.id, p]))
@@ -121,12 +123,13 @@ export async function POST(req: NextRequest) {
       item.product_name = fp.name
       item.image = fp.images?.[0] ?? null
       if (item.variant_id) {
-        const v = (fp.variants as Array<{ id: string; label: string; value: string; image?: string }>)
-          .find((v) => v.id === item.variant_id)
+        const v = (fp.variants as Array<ProductVariant>).find((v) => v.id === item.variant_id)
         if (v) {
           item.variant_label = v.label
           item.variant_value = v.value
-          item.image = v.image ?? item.image
+          // The order snapshot keeps the variant's lead photo, so the record
+          // still shows what was bought even if the gallery changes later.
+          item.image = variantImages(v)[0] ?? item.image
         }
       }
     }
@@ -219,7 +222,7 @@ export async function POST(req: NextRequest) {
     // Fetch email template
     const { data: settings } = await supabase
       .from('site_settings')
-      .select('email_pending_subject, email_pending_body')
+      .select('email_pending_subject, email_pending_body, copy')
       .eq('id', 1)
       .single()
 
@@ -240,6 +243,7 @@ export async function POST(req: NextRequest) {
           total: orderTotal,
           discount: discount > 0 ? discount : undefined,
           bodyText,
+          text: emailText(settings?.copy),
         })
       )
     } catch (emailErr) {

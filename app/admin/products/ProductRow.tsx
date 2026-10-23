@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { Star } from 'lucide-react'
 import { DeleteProductButton } from './DeleteProductButton'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
     name: string
     price: number
     is_active: boolean
+    is_featured?: boolean
   }
 }
 
@@ -33,7 +35,20 @@ export function ProductRow({ product: p }: Props) {
       onClick={() => router.push(`/admin/products/${p.id}`)}
       className="cursor-pointer hover:bg-gray-50/60 transition-colors"
     >
-      <td className="px-4 py-3.5 text-[#0D0D0D] font-medium text-sm">{p.name}</td>
+      <td className="px-4 py-3.5 text-[#0D0D0D] font-medium text-sm">
+        <span className="flex items-center gap-2">
+          <span>{p.name}</span>
+          {p.is_featured && (
+            <span
+              title="Aparece na página inicial"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800 bg-amber-50 border border-amber-300 rounded-sm px-1.5 py-0.5"
+            >
+              <Star size={10} className="fill-amber-800 stroke-amber-800" aria-hidden />
+              Destaque
+            </span>
+          )}
+        </span>
+      </td>
       <td className="px-4 py-3.5 text-gray-500 text-sm">€{Number(p.price).toFixed(2)}</td>
       <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
         <button

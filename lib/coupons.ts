@@ -1,10 +1,20 @@
 import type { Coupon } from '@/types'
 
+/**
+ * Which answer it is. The checkout words it from the dictionary (checkout.
+ * couponApplied, couponExpired, ...), so it is editable in Textos and
+ * follows the visitor's language.
+ */
+export type CouponCode = 'applied' | 'invalid' | 'inactive' | 'expired' | 'usedUp' | 'minimum'
+
 export interface CouponCheck {
   valid: boolean
   /** Amount to subtract from the product subtotal, in euros. */
   discount: number
-  /** Customer-facing reason, in Portuguese. */
+  code: CouponCode
+  /** The figure the answer quotes, already formatted: "10%", "€5.00", the minimum. */
+  amount?: string
+  /** The same answer in Portuguese, for logs and anything without the dictionary. */
   message: string
 }
 
@@ -26,26 +36,29 @@ export function checkCoupon(
   now: Date = new Date()
 ): CouponCheck {
   if (!coupon) {
-    return { valid: false, discount: 0, message: 'Cupão inválido.' }
+    return { valid: false, discount: 0, code: 'invalid', message: 'Cupão inválido.' }
   }
 
   if (!coupon.is_active) {
-    return { valid: false, discount: 0, message: 'Este cupão já não está ativo.' }
+    return { valid: false, discount: 0, code: 'inactive', message: 'Este cupão já não está ativo.' }
   }
 
   if (coupon.expires_at && new Date(coupon.expires_at) < now) {
-    return { valid: false, discount: 0, message: 'Este cupão expirou.' }
+    return { valid: false, discount: 0, code: 'expired', message: 'Este cupão expirou.' }
   }
 
   if (coupon.max_uses != null && coupon.used_count >= coupon.max_uses) {
-    return { valid: false, discount: 0, message: 'Este cupão atingiu o limite de utilizações.' }
+    return { valid: false, discount: 0, code: 'usedUp', message: 'Este cupão atingiu o limite de utilizações.' }
   }
 
   if (subtotal < Number(coupon.min_order_total)) {
+    const min = `€${Number(coupon.min_order_total).toFixed(2)}`
     return {
       valid: false,
       discount: 0,
-      message: `Este cupão exige um mínimo de €${Number(coupon.min_order_total).toFixed(2)}.`,
+      code: 'minimum',
+      amount: min,
+      message: `Este cupão exige um mínimo de ${min}.`,
     }
   }
 
@@ -57,13 +70,13 @@ export function checkCoupon(
   // Never discount below zero — a €20 fixed coupon on a €15 cart gives €15 off.
   const discount = Math.min(Math.round(raw * 100) / 100, subtotal)
 
+  const amount = formatDiscount(coupon)
   return {
     valid: true,
     discount,
-    message:
-      coupon.discount_type === 'percent'
-        ? `Cupão aplicado — ${Number(coupon.discount_value)}% de desconto.`
-        : `Cupão aplicado — €${Number(coupon.discount_value).toFixed(2)} de desconto.`,
+    code: 'applied',
+    amount,
+    message: `Cupão aplicado — ${amount} de desconto.`,
   }
 }
 

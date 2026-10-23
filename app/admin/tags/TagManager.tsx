@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { slugify } from '@/lib/slug'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -13,10 +14,6 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
 
-  function autoSlug(n: string) {
-    return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  }
-
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
@@ -24,7 +21,7 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('tags')
-      .insert({ name: name.trim(), slug: autoSlug(name.trim()) })
+      .insert({ name: name.trim(), slug: slugify(name.trim()), type: 'product_type' })
       .select()
       .single()
     if (error) {
@@ -50,12 +47,12 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
 
   return (
     <div className="max-w-sm space-y-6">
-      <form onSubmit={handleAdd} className="flex gap-2">
+      <form onSubmit={handleAdd} className="flex flex-wrap gap-2">
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Nome da tag..."
-          className="rounded-sm bg-white border-gray-300 h-10 text-sm flex-1 text-[#0D0D0D]"
+          className="rounded-sm bg-white border-gray-300 h-10 text-sm flex-1 min-w-40 text-[#0D0D0D]"
         />
         <Button
           type="submit"
@@ -76,6 +73,7 @@ export function TagManager({ initialTags }: { initialTags: Tag[] }) {
             <button
               onClick={() => handleDelete(tag.id, tag.name)}
               className="text-gray-500 hover:text-red-500 transition-colors"
+              aria-label={"Eliminar " + tag.name}
             >
               <X size={14} />
             </button>

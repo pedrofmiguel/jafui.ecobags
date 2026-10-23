@@ -1,79 +1,121 @@
-import Image from 'next/image'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { ProductGrid } from '@/components/products/ProductGrid'
+import { CollectionRow } from '@/components/products/CollectionRow'
+import { FeaturedGrid } from '@/components/products/FeaturedGrid'
+import { HomeHero } from '@/components/home/HomeHero'
+import { HomeStatement } from '@/components/home/HomeStatement'
+import { ScrollReveal } from '@/components/home/ScrollReveal'
+import { SmoothScroll } from '@/components/home/SmoothScroll'
 import { getT } from '@/lib/i18n/server'
-import type { Product, Tag } from '@/types'
+import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
 
-
+/**
+ * The front page, on one sand surface from top to bottom: the hero
+ * (headline, the two lines from the old green opening, the atelier collage),
+ * the statement ("Já fui cortina, sofá e lençol. Agora sou tua.") fading in
+ * as it arrives, then the coleções chosen in the backoffice, one row each.
+ * The whole page runs on Lenis smooth scrolling synced to GSAP.
+ */
 export default async function HomePage() {
-  const supabase = await createClient()
-  const t = await getT()
+  const [supabase, t] = await Promise.all([createClient(), getT()])
 
-  const [{ data: rawProducts }, { data: tags }] = await Promise.all([
-    supabase
-      .from('products')
-      .select('*, product_tags(tag_id, tags(id, name, slug)), product_variants(*)')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false }),
-    supabase.from('tags').select('*').order('name'),
-  ])
+  // The front page shows coleções, not individual products: it is a way in
+  // to the work rather than a catalogue, and the catalogue lives at /products.
+  const { data: rawCollections } = await supabase
+    .from('collections')
+    .select('*')
+    .eq('is_active', true)
+    .eq('is_featured', true)
+    .order('sort_order')
+    .order('name')
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const products: Product[] = (rawProducts ?? []).map((p: any) => ({
+  // Stitched rather than embedded: a PostgREST embed needs a hint that fails
+  // silently if the constraint is ever renamed.
+  const collectionIds = (rawCollections ?? []).map((c) => c.id)
+  const { data: colProducts } = collectionIds.length
+    ? await supabase
+        .from('products')
+        .select('*, product_variants(*)')
+        .in('collection_id', collectionIds)
+        .eq('is_active', true)
+    : { data: [] }
+
+  const byCollection = new Map<string, Product[]>()
+  for (const cp of (colProducts ?? []) as Product[]) {
+    if (!cp.collection_id) continue
+    const list = byCollection.get(cp.collection_id) ?? []
+    list.push({ ...cp, variants: cp.variants ?? [] })
+    byCollection.set(cp.collection_id, list)
+  }
+
+  // An empty coleção has nothing to browse into.
+  const collections: Collection[] = ((rawCollections ?? []) as Collection[])
+    .map((c) => ({ ...c, products: byCollection.get(c.id) ?? [] }))
+    .filter((c) => (c.products?.length ?? 0) > 0)
+
+  // Only when there is no coleção to show at all. A fresh install should not
+  // land on an empty page, but a deliberate choice of no featured coleção
+  // must not be overridden by filling the grid with recent products.
+  const { data: rawFallback } = collections.length
+    ? { data: null }
+    : await supabase
+        .from('products')
+        .select('*, product_variants(*)')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(8)
+
+  const fallbackProducts = ((rawFallback ?? []) as Product[]).map((p) => ({
     ...p,
-    tags: p.product_tags?.map((pt: { tags: unknown }) => pt.tags).filter(Boolean) ?? [],
-    variants: p.product_variants ?? [],
+    variants: p.variants ?? [],
   }))
 
   return (
-    <>
-      {/* ── Hero ────────────────────────────────────────── */}
-      <section className="relative bg-[#000000] overflow-hidden flex flex-col items-center justify-center px-6 py-24 min-h-[88vh]">
+    <SmoothScroll>
+      <div className="bg-jf-sand text-jf-ink">
+        <HomeHero
+          title={t.home.hero.title}
+          sub={[t.home.tagline, t.home.taglineSecond]}
+          cta={t.home.hero.cta}
+          scrollLabel={t.home.hero.scroll}
+        />
+        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} />
 
-        {/* Small metadata row */}
-        <p
-          className="text-[10px] tracking-[0.55em] uppercase text-[#D4C4A8]/50 mb-10 select-none"
-          style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.05s both' }}
-        >
-          {t.home.eyebrow}
-        </p>
+        {/* ── Coleções ──────────────────────────────────────────
+            The ones featured in the backoffice, one row each: the cover,
+            then three of its pieces. Each fades up as it scrolls into view. */}
+        <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-16 sm:pt-24 pb-24 sm:pb-32">
+          {collections.map((collection) => (
+            <ScrollReveal key={collection.id} className="mb-16 sm:mb-24">
+              <CollectionRow
+                collection={collection}
+                preview={3}
+                seeLabel={t.shop.seeCollection}
+                headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"
+                surface="sand"
+              />
+            </ScrollReveal>
+          ))}
 
-        {/* Brand mark — logo */}
-        <div
-          style={{ animation: 'fade-up 0.85s cubic-bezier(0.22,1,0.36,1) 0.15s both' }}
-        >
-          <h1 className="sr-only">Já Fui</h1>
-          <Image
-            src="/web-app-manifest-512x512.png"
-            alt="Já Fui"
-            width={512}
-            height={512}
-            className="w-[clamp(280px,70vw,520px)] h-auto"
-            priority
-          />
-        </div>
+          {/* Only reached when nothing is featured at all. */}
+          {collections.length === 0 && (
+            <FeaturedGrid products={fallbackProducts} collections={[]} surface="sand" />
+          )}
 
-        {/* Description */}
-        <p
-          className="mt-12 text-sm tracking-[0.18em] text-[#D4C4A8]/60 text-center max-w-md text-balance leading-relaxed whitespace-pre-line select-none"
-          style={{ animation: 'fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s both' }}
-        >
-          {t.home.tagline}<br />{t.home.taglineSecond}
-        </p>
-      </section>
-
-
-      {/* ── Product grid ────────────────────────────────── */}
-      <div
-        className="bg-[#F0E8D8]"
-        style={{ animation: 'fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.65s both' }}
-      >
-        <div className="max-w-6xl mx-auto px-4 pt-12 pb-24">
-          <ProductGrid products={products} tags={(tags as Tag[]) ?? []} />
+          {collections.length > 0 && (
+            <div className="flex justify-center">
+              <Link
+                href="/products"
+                className="jf-dashed inline-block px-10 py-3.5 text-[12px] tracking-[0.18em] uppercase text-jf-ink transition-[background-color,color,scale] duration-150 hover:bg-jf-ink hover:text-jf-sand active:scale-[0.96]"
+              >
+                {t.shop.allProducts}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
-    </>
+    </SmoothScroll>
   )
 }

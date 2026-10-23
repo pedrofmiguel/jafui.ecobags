@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
-import { declinedEmail } from '@/lib/email-templates'
+import { declinedEmail, emailText } from '@/lib/email-templates'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { data: settings } = await supabase
     .from('site_settings')
-    .select('email_declined_subject, email_declined_body')
+    .select('email_declined_subject, email_declined_body, copy')
     .eq('id', 1)
     .single()
 
@@ -69,6 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         items: order.items,
         total: Number(order.total),
         bodyText,
+        text: emailText(settings?.copy),
       })
     )
   } catch (emailErr) {

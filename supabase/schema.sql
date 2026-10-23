@@ -7,10 +7,42 @@
 -- Safe to run against an existing database: every statement is
 -- idempotent, so it only fills in what is missing.
 --
--- Two things it cannot do for you, in the dashboard:
---   1. Storage → New bucket → "product-images", Public = ON
---   2. Authentication → Users → Add user (the admin login)
+-- One thing it cannot do for you, in the dashboard:
+--   Authentication → Users → Add user (the admin login)
+--
+-- The product-images bucket and its policies ARE handled below.
 -- ============================================================
+
+
+-- ============================================================
+-- Storage: product-images bucket
+--
+-- Marking a bucket "Public" in the dashboard only grants public READ.
+-- Uploading still needs an explicit insert policy on storage.objects, or
+-- the backoffice fails with "new row violates row-level security policy".
+-- ============================================================
+
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do update set public = true;
+
+-- Anyone may read: product photos are shown on the public shop.
+drop policy if exists "Public read product images" on storage.objects;
+create policy "Public read product images" on storage.objects
+  for select using (bucket_id = 'product-images');
+
+-- Only a signed-in admin may add, replace or remove them.
+drop policy if exists "Admin upload product images" on storage.objects;
+create policy "Admin upload product images" on storage.objects
+  for insert to authenticated with check (bucket_id = 'product-images');
+
+drop policy if exists "Admin update product images" on storage.objects;
+create policy "Admin update product images" on storage.objects
+  for update to authenticated using (bucket_id = 'product-images');
+
+drop policy if exists "Admin delete product images" on storage.objects;
+create policy "Admin delete product images" on storage.objects
+  for delete to authenticated using (bucket_id = 'product-images');
 
 
 -- ============================================================
@@ -22,6 +54,13 @@ create table if not exists tags (
   name text not null,
   slug text not null unique
 );
+
+-- Collections are curated groupings ("Verão 25"); product types describe the
+-- object ("Totebag"). Existing rows default to product_type.
+alter table tags add column if not exists type text not null default 'product_type';
+alter table tags drop constraint if exists tags_type_check;
+alter table tags add constraint tags_type_check
+  check (type in ('collection', 'product_type'));
 
 -- Product types. weight_g drives the shipping estimate.
 create table if not exists product_categories (
@@ -49,6 +88,42 @@ create table if not exists products (
 alter table products
   add column if not exists category_id uuid references product_categories(id) on delete set null;
 
+-- The front page shows only what is ticked here; the full catalogue lives
+-- on /products.
+alter table products
+  add column if not exists is_featured boolean not null default false;
+
+create index if not exists products_is_featured_idx
+  on products(is_featured) where is_featured;
+
+
+-- ============================================================
+-- Colecoes
+--
+-- A curated grouping, "Colecao Lava". Never sold, so it is not a
+-- product: no price, no stock, no weight, no variants.
+-- ============================================================
+
+create table if not exists collections (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  description text,
+  image text,
+  is_active boolean not null default true,
+  is_featured boolean not null default false,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- Distinct from products.category_id, which is the shipping WEIGHT bracket.
+alter table products
+  add column if not exists collection_id uuid references collections(id) on delete set null;
+
+create index if not exists products_collection_id_idx on products(collection_id);
+
+
+
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
@@ -61,8 +136,23 @@ create table if not exists product_variants (
 );
 
 alter table product_variants add column if not exists image text;
+
+-- A variant's own product type. Takes precedence over the product's when
+-- resolving shipping weight, so one collection can hold a 20g porta-chaves
+-- and a 400g mochila and each is costed correctly.
+alter table product_variants
+  add column if not exists category_id uuid references product_categories(id) on delete set null;
 -- "Grupo" is optional in the backoffice, so label must be nullable.
 alter table product_variants alter column label drop not null;
+
+-- A variant carries a gallery of its own. "image" is kept as a read-only
+-- fallback for one release so older rows keep rendering; new writes go to
+-- "images" only.
+alter table product_variants add column if not exists images text[] not null default '{}';
+
+update product_variants
+   set images = array[image]
+ where image is not null and image <> '' and images = '{}';
 
 create table if not exists product_tags (
   product_id uuid not null references products(id) on delete cascade,
@@ -241,6 +331,7 @@ alter table product_tags        enable row level security;
 alter table store_locations     enable row level security;
 alter table product_categories  enable row level security;
 alter table shipping_rates      enable row level security;
+alter table collections         enable row level security;
 alter table coupons             enable row level security;
 alter table orders              enable row level security;
 alter table order_items         enable row level security;
@@ -268,6 +359,12 @@ create policy "Public read categories" on product_categories for select using (t
 
 drop policy if exists "Public read shipping_rates" on shipping_rates;
 create policy "Public read shipping_rates" on shipping_rates for select using (true);
+
+drop policy if exists "Public read collections" on collections;
+create policy "Public read collections" on collections for select using (is_active = true);
+
+drop policy if exists "Admin write collections" on collections;
+create policy "Admin write collections" on collections for all using (auth.role() = 'authenticated');
 
 drop policy if exists "Public read site_settings" on site_settings;
 create policy "Public read site_settings" on site_settings for select using (true);

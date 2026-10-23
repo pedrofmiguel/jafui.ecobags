@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { slugify } from '@/lib/slug'
+import { variantImages } from '@/lib/products'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,17 +18,24 @@ interface ProductFormProps {
   product?: Product
   tags: Tag[]
   categories: ProductCategory[]
+  /** Coleções this product may be placed in. */
+  collections: Array<{ id: string; name: string }>
   mode: 'create' | 'edit'
 }
 
 interface VariantDraft {
   id: string
-  type: 'color' | 'surprise'
+  /** Group key. Free text: she names the group, so a union would exclude hers. */
+  type: string
   label: string
   value: string
   stock: number
   price_modifier: number
-  image: string
+  /** Hex swatch, or '' when this group has no colour to show. */
+  color: string
+  images: string[]
+  /** Overrides the product's type for shipping weight. */
+  category_id: string
 }
 
 /**
@@ -39,7 +48,7 @@ function uploadPath(folder: string, file: File): string {
   return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
-export function ProductForm({ product, tags, categories, mode }: ProductFormProps) {
+export function ProductForm({ product, tags, categories, collections, mode }: ProductFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -53,21 +62,27 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
   // this just preserves whatever the product already had on save.
   const isSurprise = product?.is_surprise ?? false
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '')
+  const [collectionId, setCollectionId] = useState(product?.collection_id ?? '')
+  const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false)
   const [images, setImages] = useState<string[]>(product?.images ?? [])
   const [selectedTags, setSelectedTags] = useState<string[]>(
     product?.tags?.map((t) => t.id) ?? []
   )
+  const [allTags, setAllTags] = useState<Tag[]>(tags)
+  const [newTag, setNewTag] = useState('')
+  const [addingTag, setAddingTag] = useState(false)
   const [variants, setVariants] = useState<VariantDraft[]>(
-    (product?.variants ?? []).map((v) => ({ ...v, image: v.image ?? '' })) as VariantDraft[]
+    (product?.variants ?? []).map((v) => ({
+      ...v,
+      images: variantImages(v),
+      color: v.color ?? '',
+      category_id: v.category_id ?? '',
+    })) as VariantDraft[]
   )
-
-  function autoSlug(n: string) {
-    return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  }
 
   function handleNameChange(n: string) {
     setName(n)
-    if (mode === 'create') setSlug(autoSlug(n))
+    if (mode === 'create') setSlug(slugify(n))
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -100,24 +115,106 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
     )
   }
 
-  async function handleVariantImageUpload(variantId: string, e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const supabase = createClient()
-    const path = uploadPath('variants', file)
-    const { error } = await supabase.storage.from('product-images').upload(path, file)
-    if (error) {
-      toast.error(`Erro no upload da imagem: ${error.message}`)
+  /**
+   * Creates a tag without leaving the product form. Tags are global, so this
+   * one stays even if the product is never saved — same as the Tags page.
+   */
+  async function handleAddTag() {
+    // Named tagName/tagSlug on purpose: plain name/slug would shadow the
+    // product's own state and mislead the next person editing this.
+    const tagName = newTag.trim()
+    if (!tagName) return
+
+    const tagSlug = slugify(tagName)
+    if (!tagSlug) {
+      toast.error('Esse nome não é válido para uma tag.')
       return
     }
-    const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-    updateVariant(variantId, 'image', data.publicUrl)
+
+    // Already on screen — just select it rather than complaining.
+    const onScreen = allTags.find((t) => t.slug === tagSlug)
+    if (onScreen) {
+      if (!selectedTags.includes(onScreen.id)) toggleTag(onScreen.id)
+      setNewTag('')
+      toast.info(`"${onScreen.name}" já existia — foi selecionada.`)
+      return
+    }
+
+    setAddingTag(true)
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from('tags')
+      .insert({ name: tagName, slug: tagSlug, type: 'product_type' })
+      .select()
+      .single()
+
+    if (error) {
+      // 23505 = the slug exists but was created elsewhere; adopt it.
+      if (error.code === '23505') {
+        const { data: existing } = await supabase
+          .from('tags')
+          .select('*')
+          .eq('slug', tagSlug)
+          .single()
+        if (existing) {
+          setAllTags((prev) => [...prev, existing as Tag])
+          setSelectedTags((prev) => [...prev, (existing as Tag).id])
+          setNewTag('')
+          setAddingTag(false)
+          toast.info(`"${(existing as Tag).name}" já existia — foi selecionada.`)
+          return
+        }
+      }
+      setAddingTag(false)
+      toast.error(`Erro ao criar tag: ${error.message}`)
+      return
+    }
+
+    setAllTags((prev) => [...prev, data as Tag])
+    setSelectedTags((prev) => [...prev, (data as Tag).id])
+    setNewTag('')
+    setAddingTag(false)
+    toast.success(`Tag "${tagName}" criada`)
+  }
+
+  async function handleVariantImageUpload(variantId: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setUploading(true)
+    const supabase = createClient()
+    const urls: string[] = []
+    for (const file of Array.from(files)) {
+      const path = uploadPath('variants', file)
+      const { error } = await supabase.storage.from('product-images').upload(path, file)
+      if (error) {
+        toast.error(`Erro no upload da imagem: ${error.message}`)
+      } else {
+        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
+        urls.push(data.publicUrl)
+      }
+    }
+    // Appends, so picking a second batch adds to the gallery instead of
+    // replacing what was already uploaded.
+    setVariants((prev) =>
+      prev.map((v) => (v.id === variantId ? { ...v, images: [...v.images, ...urls] } : v))
+    )
+    setUploading(false)
+    // Lets the same file be picked again after a removal.
+    e.target.value = ''
+  }
+
+  function removeVariantImage(variantId: string, url: string) {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id === variantId ? { ...v, images: v.images.filter((i) => i !== url) } : v
+      )
+    )
   }
 
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, image: '' },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, color: '', images: [], category_id: '' },
     ])
   }
 
@@ -143,6 +240,11 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
       is_active: isActive,
       is_surprise: isSurprise,
       category_id: categoryId || null,
+      // A product holding sub-products cannot itself sit inside one; the DB
+      // trigger enforces this too, so the select is disabled rather than
+      // letting the save fail with a Postgres error.
+      collection_id: collectionId || null,
+      is_featured: isFeatured,
       images,
     }
     let productId = product?.id
@@ -174,7 +276,12 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
           value: v.value,
           stock: v.stock,
           price_modifier: v.price_modifier,
-          image: v.image,
+          color: v.color || null,
+          images: v.images,
+          // The legacy singular column is kept in sync so anything still
+          // reading it during the transition shows the lead photo.
+          image: v.images[0] ?? null,
+          category_id: v.category_id || null,
         }))
       )
     }
@@ -230,12 +337,43 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
         </div>
       </div>
 
+      {/* Coleção */}
+      <div className="space-y-1.5">
+        <Label className={labelClass}>Coleção</Label>
+        <select
+          value={collectionId}
+          onChange={(e) => setCollectionId(e.target.value)}
+          className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
+        >
+          <option value="">— Sem coleção —</option>
+          {collections.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <p className="text-[13px] text-gray-600">
+          Também pode juntar produtos a uma coleção em <strong>Coleções</strong>,
+          escolhendo pelas fotografias.
+        </p>
+      </div>
+
       {/* Flags */}
-      <div className="flex gap-6">
+      <div className="flex flex-col gap-3">
         <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-[#0D0D0D]" />
           Ativo (visível na loja)
         </label>
+        <div>
+          <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+            <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="accent-[#0D0D0D]" />
+            Destaque na página inicial
+          </label>
+          <p className="text-[13px] text-gray-600 mt-1">
+            A página inicial mostra apenas os destaques. Todos os produtos
+            continuam visíveis em Loja.
+          </p>
+        </div>
         {/* FEATURE ON HOLD: surpresa flag
         <label className="flex items-center gap-2 text-sm text-[#0D0D0D] cursor-pointer">
           <input type="checkbox" checked={isSurprise} onChange={(e) => setIsSurprise(e.target.checked)} className="accent-[#0D0D0D]" />
@@ -275,21 +413,50 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
       <div className="space-y-2">
         <Label className={labelClass}>Tags</Label>
         <div className="flex flex-wrap gap-2">
-          {tags.map((tag) => (
+          {allTags.map((tag) => (
             <button
               key={tag.id}
               type="button"
               onClick={() => toggleTag(tag.id)}
-              className={`px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors ${
+              className={[
+                'px-3 py-1 text-[11px] font-semibold tracking-wide uppercase border rounded-sm transition-colors',
                 selectedTags.includes(tag.id)
                   ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
-                  : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]'
-              }`}
+                  : 'border-gray-300 text-gray-600 hover:border-[#0D0D0D]',
+              ].join(' ')}
             >
               {tag.name}
             </button>
           ))}
         </div>
+
+        {/* Inline creation. Enter must be intercepted — this sits inside the
+            product form, so it would otherwise submit the whole product. */}
+        <div className="flex gap-2 pt-1">
+          <Input
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleAddTag()
+              }
+            }}
+            placeholder="Nova tag..."
+            className={`${inputClass} h-9 max-w-56`}
+          />
+          <button
+            type="button"
+            onClick={handleAddTag}
+            disabled={addingTag || !newTag.trim()}
+            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors disabled:opacity-40"
+          >
+            <Plus size={12} /> {addingTag ? 'A criar...' : 'Criar'}
+          </button>
+        </div>
+        <p className="text-xs text-gray-500">
+          A tag fica disponível para todos os produtos.
+        </p>
       </div>
 
       {/* Variants */}
@@ -297,51 +464,64 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
         <Label className={labelClass}>Variantes</Label>
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
-            {/* Image thumbnail */}
-            <label className="flex-shrink-0 cursor-pointer group relative">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagem</p>
-              <div className={`w-14 h-16 overflow-hidden rounded-sm flex items-center justify-center transition-colors relative ${
-                v.image ? 'bg-gray-100' : 'bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D]'
-              }`}>
-                {v.image ? (
-                  <>
+            {/* Variant gallery. The first image leads the product page. */}
+            <div className="flex-shrink-0 w-14">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagens</p>
+              <div className="flex flex-col gap-1">
+                {v.images.map((img) => (
+                  <div key={img} className="relative w-14 h-16 overflow-hidden rounded-sm bg-gray-100">
                     {/* eslint-disable-next-line @next/next/no-img-element -- see note above */}
-                    <img src={v.image} alt="" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                      <Upload size={12} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center gap-1">
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeVariantImage(v.id, img)}
+                      aria-label="Remover imagem"
+                      className="absolute top-0 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-bl-sm"
+                    >
+                      <X size={8} />
+                    </button>
+                  </div>
+                ))}
+                <label className="cursor-pointer group">
+                  <div className="w-14 h-10 bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D] rounded-sm flex flex-col items-center justify-center transition-colors">
                     <Upload size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
                     <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Add</span>
                   </div>
-                )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleVariantImageUpload(v.id, e)}
+                    className="hidden"
+                  />
+                </label>
               </div>
-              {v.image && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.preventDefault(); updateVariant(v.id, 'image', '') }}
-                  className="absolute top-6 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-sm"
-                >
-                  <X size={8} />
-                </button>
+              {v.images.length > 1 && (
+                <p className="text-[9px] text-gray-500 mt-1 leading-tight">A 1.ª é a principal</p>
               )}
-              <input type="file" accept="image/*" onChange={(e) => handleVariantImageUpload(v.id, e)} className="hidden" />
-            </label>
+            </div>
 
             {/* Fields */}
             <div className="flex-1 space-y-2">
-              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_72px_72px_auto] gap-2 items-end">
+              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto_72px_72px_auto] gap-2 items-end">
+                {/* Replaces the old single-option "Tipo" select, which did
+                    nothing since Surpresa went on hold. This one decides the
+                    variant's shipping weight. */}
                 <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Tipo</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                    Tipo de Produto
+                  </p>
                   <select
-                    value={v.type}
-                    onChange={(e) => updateVariant(v.id, 'type', e.target.value)}
+                    value={v.category_id}
+                    onChange={(e) => updateVariant(v.id, 'category_id', e.target.value)}
                     className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
                   >
-                    <option value="color">Variação</option>
-                    {/* FEATURE ON HOLD: <option value="surprise">Surpresa</option> */}
+                    <option value="">— usar o do produto —</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.weight_g}g)
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-1">
@@ -351,6 +531,41 @@ export function ProductForm({ product, tags, categories, mode }: ProductFormProp
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Nome</p>
                   <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
+                </div>
+                {/* A swatch she clicks, never a hex she types. Optional on
+                    purpose: a group of sizes has no colour, and the shop
+                    falls back to showing the option's name. */}
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Cor</p>
+                  <div className="flex items-center gap-1.5 h-9">
+                    <label
+                      className="relative w-9 h-9 rounded-sm border border-gray-300 overflow-hidden cursor-pointer flex-shrink-0"
+                      title={v.color ? `Cor: ${v.color}` : 'Escolher cor'}
+                    >
+                      {v.color ? (
+                        <span className="block w-full h-full" style={{ backgroundColor: v.color }} />
+                      ) : (
+                        // Diagonal rule reads as "none" without needing a word.
+                        <span className="block w-full h-full bg-white bg-[linear-gradient(to_top_right,transparent_47%,#d1d5db_47%,#d1d5db_53%,transparent_53%)]" />
+                      )}
+                      <input
+                        type="color"
+                        value={v.color || '#000000'}
+                        onChange={(e) => updateVariant(v.id, 'color', e.target.value)}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        aria-label="Cor da variante"
+                      />
+                    </label>
+                    {v.color && (
+                      <button
+                        type="button"
+                        onClick={() => updateVariant(v.id, 'color', '')}
+                        className="text-[10px] text-gray-500 hover:text-red-500 transition-colors leading-tight"
+                      >
+                        sem<br />cor
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Stock</p>

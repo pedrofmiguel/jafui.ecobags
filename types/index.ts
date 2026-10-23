@@ -1,18 +1,50 @@
+/**
+ * Tags describe the object itself. Curated groupings are Coleções now — a
+ * first-class table rather than a second meaning layered onto tags.
+ */
+export type TagType = 'product_type'
+
 export interface Tag {
   id: string
   name: string
   slug: string
+  type: TagType
 }
 
 export interface ProductVariant {
   id: string
   product_id: string
-  type: 'color' | 'surprise'
+  /**
+   * The group this option belongs to: 'color' for most products, but a
+   * product may instead group by 'size', 'material' or anything else she
+   * names. Free text rather than a union, because the set is hers to extend
+   * from the backoffice and a union here would silently exclude new groups.
+   *
+   * A product carries ONE group. Every bag is one of a kind, so a variant is
+   * a physical piece, not a point in a size-by-colour matrix.
+   */
+  type: string
+  /** The group's display name, e.g. "Cor". Repeated on each option in it. */
   label: string
   value: string
   stock: number
   price_modifier: number
+  /** @deprecated Read-only fallback for rows written before galleries. Use images. */
   image?: string
+  /** The variant gallery. Replaces the product gallery while selected. */
+  images?: string[]
+  /**
+   * Hex swatch for this option, e.g. '#244B51'. Only meaningful for a colour
+   * group; a size group leaves it null and the option renders as its name.
+   */
+  color?: string | null
+  /**
+   * The variant's own product type. Takes precedence over the product's for
+   * shipping weight, so a collection can hold a porta-chaves and a mochila
+   * and each is costed correctly.
+   */
+  category_id?: string | null
+  category?: ProductCategory | null
 }
 
 export interface ProductCategory {
@@ -56,17 +88,53 @@ export interface Product {
   is_surprise: boolean
   category_id?: string | null
   created_at: string
+  /** Ticked to show on the front page. The full catalogue lives on /products. */
+  is_featured?: boolean
+  /** The coleção this product sits in, if any. */
+  collection_id?: string | null
   tags?: Tag[]
   variants?: ProductVariant[]
+  /** Shipping weight bracket. Nothing to do with the coleção. */
   category?: ProductCategory | null
+  /** Populated on a product page, for the breadcrumb back to its coleção. */
+  collection?: Collection | null
+}
+
+/**
+ * A curated grouping of products — "Coleção Lava".
+ *
+ * Never sold, which is exactly why it is not a product: no price, no stock,
+ * no weight, no variants. Keeping it out of the products table means no
+ * query that means "things a customer can buy" has to remember to exclude it.
+ */
+export interface Collection {
+  id: string
+  name: string
+  slug: string
+  description?: string | null
+  image?: string | null
+  is_active: boolean
+  is_featured: boolean
+  sort_order: number
+  created_at?: string
+  /** Hex band behind this colecao in the front page hero, e.g. '#8A9A6B'. */
+  accent_color?: string | null
+  /** Populated on listing pages. */
+  products?: Product[]
 }
 
 export interface StoreLocation {
   id: string
   name: string
   address: string
-  lat: number
-  lng: number
+  /**
+   * What to type into Google Maps to find this place, e.g.
+   * "Mercado da Alegria, Porto". The site turns it into a search link.
+   */
+  maps_query?: string | null
+  /** Optional since the move to maps_query; kept where a row still has them. */
+  lat?: number | null
+  lng?: number | null
   website?: string
   created_at: string
 }

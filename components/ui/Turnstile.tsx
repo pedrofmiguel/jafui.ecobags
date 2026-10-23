@@ -46,7 +46,10 @@ export function Turnstile({ className = '' }: { className?: string }) {
         ref={ref}
         className={`cf-turnstile ${className}`}
         data-sitekey={TURNSTILE_SITE_KEY}
-        data-theme="auto"
+        /* Light, not "auto". The site is locked to a white ground, so
+           following the visitor's OS preference would drop a dark widget
+           into the middle of a white form. */
+        data-theme="light"
       />
     </>
   )

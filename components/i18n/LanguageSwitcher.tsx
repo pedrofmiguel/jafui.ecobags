@@ -33,15 +33,13 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
     >
       {LOCALES.map((l, i) => (
         <span key={l} className="flex items-center">
-          {i > 0 && <span className="text-[#D4C4A8]/25 mx-1 text-[10px]">/</span>}
+          {i > 0 && <span className="text-ink-faint mx-1 text-[11px]">/</span>}
           <button
             type="button"
             onClick={() => switchTo(l)}
             aria-current={l === locale ? 'true' : undefined}
-            className={`text-[10px] tracking-[0.2em] uppercase transition-colors ${
-              l === locale
-                ? 'text-[#F0E8D8]'
-                : 'text-[#D4C4A8]/45 hover:text-[#D4C4A8]'
+            className={`text-[11px] uppercase transition-[color,scale] duration-150 active:scale-[0.96] ${
+              l === locale ? 'text-ink' : 'text-ink-faint hover:text-ink'
             }`}
           >
             {l}

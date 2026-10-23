@@ -6,7 +6,7 @@ export default async function AdminProductsPage() {
   const supabase = await createClient()
   const { data: products } = await supabase
     .from('products')
-    .select('id, name, slug, price, is_active, is_surprise, created_at')
+    .select('id, name, slug, price, is_active, is_surprise, is_featured, created_at')
     .order('created_at', { ascending: false })
 
   return (
@@ -28,10 +28,10 @@ export default async function AdminProductsPage() {
           <table className="w-full text-sm min-w-[480px]">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Nome</th>
-                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Preço</th>
-                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Estado</th>
-                <th className="text-right px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">Ações</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600">Nome</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600">Preço</th>
+                <th className="text-left px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado</th>
+                <th className="text-right px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-gray-600">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">

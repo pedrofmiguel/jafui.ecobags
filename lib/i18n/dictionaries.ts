@@ -12,21 +12,24 @@ export function isLocale(value: unknown): value is Locale {
  * Portuguese is the source of truth — `Dictionary` is derived from it, so
  * adding a key here forces the English file to define it too.
  *
- * Only interface copy lives here. Content the client writes in the backoffice
- * (products, Sobre, Como Funciona, emails) stays Portuguese, since translating
- * it would mean her maintaining everything twice.
+ * Only interface copy lives here, and these are its defaults: every text the
+ * site shows can be changed per language in Textos (lib/text-fields.ts lists
+ * them, lib/copy.ts applyCopy() folds her changes in). A text added here that
+ * the site shows belongs in lib/text-fields.ts too, or she cannot change it.
+ * Content she writes elsewhere in the backoffice (products, Sobre, Como
+ * Funciona) has editors of its own.
  */
 const pt = {
   nav: {
     shop: 'Loja',
     about: 'Sobre',
     howItWorks: 'Como Funciona',
-    whereToFind: 'Onde Encontrar',
+    whereToFind: 'Onde Estamos',
     contact: 'Contactos',
     openMenu: 'Abrir menu',
     openCart: 'Abrir cesto',
     wishlist: 'Favoritos',
-    home: 'Já Fui — página inicial',
+    home: 'Já Fui, página inicial',
   },
   cart: {
     title: 'O Teu Cesto',
@@ -40,7 +43,12 @@ const pt = {
     viewCart: 'Ver Cesto',
     checkout: 'Finalizar Compra',
     continueShopping: 'Continuar a Comprar',
+    processNote: 'Submetes o pedido sem pagamento imediato. Verificamos o stock no atelier e enviamos-te um email com os detalhes de pagamento.',
+    processLink: 'Como funciona',
     remove: 'Remover',
+    close: 'Fechar o cesto',
+    decrease: 'Diminuir quantidade',
+    increase: 'Aumentar quantidade',
   },
   product: {
     addToCart: 'Adicionar ao Cesto',
@@ -54,12 +62,14 @@ const pt = {
     savedToWishlist: 'Guardado nos favoritos',
     removedFromWishlist: 'Removido dos favoritos',
     craftNote:
-      'Cada peça é única — feita de tecidos reutilizados. Pequenas variações na cor e textura fazem parte do encanto.',
+      'Cada peça é única, feita de tecidos reutilizados. Pequenas variações na cor e textura fazem parte do encanto.',
     close: 'Fechar',
     prevImage: 'Imagem anterior',
     nextImage: 'Próxima imagem',
+    collectionProducts: 'Produtos desta coleção',
   },
   wishlist: {
+    savedLabel: 'Itens guardados',
     title: 'Favoritos',
     empty: 'Ainda não guardaste nada.',
     explore: 'Explorar Loja',
@@ -71,18 +81,42 @@ const pt = {
       'Malas artesanais feitas de sofás, cortinas e tecidos reutilizados. Feitas com amor no Porto.',
     navigate: 'Navegar',
     follow: 'Seguir',
-    rights: 'Porto',
+    /** After "© 2026". */
+    rights: 'Já Fui. Porto',
   },
   shop: {
+    seeCollection: 'Ver toda a coleção',
+    looseTitle: 'Outras peças',
     all: 'Todos',
+    productTypes: 'Tipo',
+    tags: 'Tags',
+    clearFilters: 'Limpar filtros',
     search: 'Pesquisar artigos...',
     noResults: 'Nenhum produto encontrado',
     clearSearch: 'Limpar pesquisa',
+    priceFrom: 'desde',
+    collectionsTitle: 'Coleções',
+    allProducts: 'Todos os produtos',
+    oneProduct: 'produto',
+    manyProducts: 'produtos',
   },
   home: {
-    eyebrow: 'Porto · Artesanal · Upcycling',
-    tagline: 'Malas feitas de tecidos com história.',
-    taglineSecond: 'Cada peça é única e irrepetível.',
+    eyebrow: 'Portugal · Artesanal · Upcycling',
+    tagline: 'Damos uma nova vida aos tecidos.',
+    taglineSecond: 'Peças únicas e com história.',
+    /* The hero caption. Read as a bilingual pair rather than through the
+       switcher, so both dictionaries are rendered together there. */
+    newArrival: 'Novo Lançamento',
+    /* The front page opening. A line break in the title is a line of the
+       headline. */
+    hero: {
+      title: 'Tecidos\ncom\nhistória.',
+      cta: 'Ver a loja',
+      scroll: 'Descer',
+    },
+    /* [name] is an image slot (cortina, sofa or tua), {words} are set
+       muted, and a line break starts a new line. */
+    statement: 'Já fui [cortina] cortina,\nsofá [sofa] e lençol.\nAgora sou [tua] tua.',
   },
   checkout: {
     eyebrow: 'Quase lá',
@@ -101,7 +135,7 @@ const pt = {
     mailLabel: 'Envio por Correio',
     mailDesc: 'Enviamos para a tua morada',
     pickupLabel: 'Entrega em Mãos',
-    pickupDesc: 'Mercados e feiras — Zona Porto',
+    pickupDesc: 'Mercados e feiras, Zona Porto',
     toBeCalculated: 'A calcular',
     free: 'Grátis',
     pickupNoteTitle: 'Como funciona:',
@@ -137,8 +171,16 @@ const pt = {
     couponRemove: 'Remover',
     couponEmpty: 'Introduz um código.',
     couponError: 'Não foi possível validar o cupão.',
+    /* The coupon check's answers, chosen by the code the server returns. */
+    couponApplied: 'Cupão aplicado — {amount} de desconto.',
+    couponInvalid: 'Cupão inválido.',
+    couponInactive: 'Este cupão já não está ativo.',
+    couponExpired: 'Este cupão expirou.',
+    couponUsedUp: 'Este cupão atingiu o limite de utilizações.',
+    couponMinimum: 'Este cupão exige um mínimo de {min}.',
     selectShipping: 'Seleciona um método de envio.',
     genericError: 'Algo correu mal. Tenta novamente.',
+    unavailableError: 'Uma das peças do teu cesto já não está disponível. Remove-a e tenta novamente.',
     connectionError: 'Erro de ligação. Tenta novamente.',
     thanks: 'Obrigado',
     received: 'Pedido Recebido',
@@ -169,12 +211,18 @@ const pt = {
     sentBody: 'Recebemos a tua mensagem e responderemos o mais brevemente possível.',
     sendAnother: 'Enviar outra mensagem',
     findUs: 'Encontra-nos',
-    replyTime: 'Respondemos normalmente em 24–48 horas úteis.',
+    replyTime: 'Respondemos normalmente em 24-48 horas úteis.',
+    /* Why a message was refused, chosen by the code the server returns. */
+    errorRejected: 'Não foi possível validar o pedido. Recarrega a página e tenta novamente.',
+    errorTooMany: 'Demasiadas tentativas. Aguarda um momento.',
+    errorTooFast: 'Submissão demasiado rápida. Tenta novamente.',
+    errorRequired: 'Preenche todos os campos obrigatórios.',
+    errorEmail: 'Email inválido.',
   },
   whereToFind: {
     eyebrow: 'Encontra-nos pessoalmente',
-    title: 'Onde Encontrar',
-    empty: 'Ainda sem localizações — volta em breve.',
+    title: 'Onde Estamos',
+    empty: 'Ainda sem localizações. Volta em breve.',
   },
   comingSoon: {
     title: 'Em Breve',
@@ -191,6 +239,50 @@ const pt = {
   common: {
     language: 'Idioma',
   },
+  about: {
+    photos: 'Fotografias',
+    previousPhoto: 'Fotografia anterior',
+    nextPhoto: 'Fotografia seguinte',
+  },
+  /* Where to find her, as the footer, Contactos and Em Breve list it. The
+     same in both languages: edited once, on the Portuguese side. */
+  social: {
+    instagramLabel: 'Instagram',
+    instagramHandle: '@jafui.ecobags',
+    instagramUrl: 'https://www.instagram.com/jafui.ecobags/',
+    facebookLabel: 'Facebook',
+    facebookHandle: 'Atelier Já Fui',
+    facebookUrl: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/',
+    emailLabel: 'Email',
+    email: 'jafui.ecobags@gmail.com',
+  },
+  paused: {
+    eyebrow: 'Jafui Ecobags',
+  },
+  /* Each page's browser-tab title and the description search engines show. */
+  meta: {
+    siteTitle: 'Jafui Ecobags — Artesanal com Tecidos Reutilizados',
+    siteDescription:
+      'Malas artesanais únicas feitas de sofás, cortinas e tecidos reutilizados. Feitas com amor no Porto.',
+    shopTitle: 'Loja — Já Fui Ecobags',
+    shopDescription:
+      'Bolsas, mochilas, totebags e acessórios feitos à mão com tecidos reutilizados. Cada peça é única.',
+    aboutTitle: 'Sobre — Jafui Ecobags',
+    aboutDescription:
+      'Malas artesanais feitas de sofás, cortinas e tecidos reutilizados. Feitas à mão no Porto.',
+    howItWorksTitle: 'Como Funciona — Já Fui Ecobags',
+    howItWorksDescription:
+      'Como encomendar uma peça Já Fui: escolhes, confirmamos o stock no atelier e enviamos-te os detalhes de pagamento.',
+    whereToFindTitle: 'Onde Estamos — Já Fui Ecobags',
+    whereToFindDescription: 'Os mercados, feiras e lojas onde podes encontrar as peças Já Fui.',
+    contactTitle: 'Contactos — Já Fui Ecobags',
+    contactDescription: 'Fala connosco: encomendas, pedidos personalizados ou só uma pergunta.',
+    cartTitle: 'O Teu Cesto — Já Fui Ecobags',
+    checkoutTitle: 'Checkout — Já Fui Ecobags',
+    wishlistTitle: 'Favoritos — Já Fui Ecobags',
+    orderConfirmedTitle: 'Pagamento Confirmado — Já Fui Ecobags',
+    comingSoonTitle: 'Em breve — Já Fui Ecobags',
+  },
 }
 
 /**
@@ -205,12 +297,12 @@ const en: Dictionary = {
     shop: 'Shop',
     about: 'About',
     howItWorks: 'How It Works',
-    whereToFind: 'Where To Find Us',
+    whereToFind: 'Where We Are',
     contact: 'Contact',
     openMenu: 'Open menu',
     openCart: 'Open basket',
     wishlist: 'Wishlist',
-    home: 'Já Fui — home',
+    home: 'Já Fui, home',
   },
   cart: {
     title: 'Your Basket',
@@ -224,7 +316,12 @@ const en: Dictionary = {
     viewCart: 'View Basket',
     checkout: 'Checkout',
     continueShopping: 'Continue Shopping',
+    processNote: 'You place the order with no immediate payment. We check stock at the atelier and email you the payment details.',
+    processLink: 'How it works',
     remove: 'Remove',
+    close: 'Close the basket',
+    decrease: 'Decrease quantity',
+    increase: 'Increase quantity',
   },
   product: {
     addToCart: 'Add to Basket',
@@ -238,12 +335,14 @@ const en: Dictionary = {
     savedToWishlist: 'Saved to wishlist',
     removedFromWishlist: 'Removed from wishlist',
     craftNote:
-      'Every piece is one of a kind — made from reclaimed fabrics. Small variations in colour and texture are part of the charm.',
+      'Every piece is one of a kind, made from reclaimed fabrics. Small variations in colour and texture are part of the charm.',
     close: 'Close',
     prevImage: 'Previous image',
     nextImage: 'Next image',
+    collectionProducts: 'Products in this collection',
   },
   wishlist: {
+    savedLabel: 'Saved items',
     title: 'Wishlist',
     empty: "You haven't saved anything yet.",
     explore: 'Explore Shop',
@@ -255,18 +354,35 @@ const en: Dictionary = {
       'Handmade bags from sofas, curtains and reclaimed fabrics. Made with love in Porto.',
     navigate: 'Navigate',
     follow: 'Follow',
-    rights: 'Porto',
+    rights: 'Já Fui. Porto',
   },
   shop: {
+    seeCollection: 'See the whole collection',
+    looseTitle: 'Other pieces',
     all: 'All',
+    productTypes: 'Type',
+    tags: 'Tags',
+    clearFilters: 'Clear filters',
     search: 'Search items...',
     noResults: 'No products found',
     clearSearch: 'Clear search',
+    priceFrom: 'from',
+    collectionsTitle: 'Collections',
+    allProducts: 'All products',
+    oneProduct: 'product',
+    manyProducts: 'products',
   },
   home: {
-    eyebrow: 'Porto · Handmade · Upcycled',
-    tagline: 'Bags made from fabrics with a history.',
-    taglineSecond: 'Every piece is unique and unrepeatable.',
+    eyebrow: 'Portugal · Handmade · Upcycled',
+    tagline: 'We give fabrics a new life.',
+    taglineSecond: 'Unique pieces, each with a history.',
+    newArrival: 'New Arrival',
+    hero: {
+      title: 'Fabrics\nwith a\nhistory.',
+      cta: 'Visit the shop',
+      scroll: 'Scroll down',
+    },
+    statement: 'I was a [cortina] curtain,\na sofa [sofa] and a sheet.\nNow I am [tua] yours.',
   },
   checkout: {
     eyebrow: 'Almost there',
@@ -285,7 +401,7 @@ const en: Dictionary = {
     mailLabel: 'Postal Delivery',
     mailDesc: 'We ship to your address',
     pickupLabel: 'Hand Delivery',
-    pickupDesc: 'Markets and fairs — Porto area',
+    pickupDesc: 'Markets and fairs, Porto area',
     toBeCalculated: 'To be calculated',
     free: 'Free',
     pickupNoteTitle: 'How it works:',
@@ -321,8 +437,15 @@ const en: Dictionary = {
     couponRemove: 'Remove',
     couponEmpty: 'Enter a code.',
     couponError: 'We could not validate that coupon.',
+    couponApplied: 'Coupon applied — {amount} off.',
+    couponInvalid: 'Invalid coupon.',
+    couponInactive: 'This coupon is no longer active.',
+    couponExpired: 'This coupon has expired.',
+    couponUsedUp: 'This coupon has reached its usage limit.',
+    couponMinimum: 'This coupon needs a minimum order of {min}.',
     selectShipping: 'Please choose a delivery method.',
     genericError: 'Something went wrong. Please try again.',
+    unavailableError: 'One of the pieces in your basket is no longer available. Remove it and try again.',
     connectionError: 'Connection error. Please try again.',
     thanks: 'Thank you',
     received: 'Order Received',
@@ -353,12 +476,17 @@ const en: Dictionary = {
     sentBody: 'We have received your message and will reply as soon as we can.',
     sendAnother: 'Send another message',
     findUs: 'Find us',
-    replyTime: 'We usually reply within 24–48 working hours.',
+    replyTime: 'We usually reply within 24-48 working hours.',
+    errorRejected: "We couldn't verify the request. Reload the page and try again.",
+    errorTooMany: 'Too many attempts. Please wait a moment.',
+    errorTooFast: 'That was a little too quick. Please try again.',
+    errorRequired: 'Please fill in all the required fields.',
+    errorEmail: 'Invalid email.',
   },
   whereToFind: {
     eyebrow: 'Find us in person',
-    title: 'Where To Find Us',
-    empty: 'No locations yet — check back soon.',
+    title: 'Where We Are',
+    empty: 'No locations yet. Check back soon.',
   },
   comingSoon: {
     title: 'Coming Soon',
@@ -374,6 +502,46 @@ const en: Dictionary = {
   },
   common: {
     language: 'Language',
+  },
+  about: {
+    photos: 'Photographs',
+    previousPhoto: 'Previous photograph',
+    nextPhoto: 'Next photograph',
+  },
+  social: {
+    instagramLabel: 'Instagram',
+    instagramHandle: '@jafui.ecobags',
+    instagramUrl: 'https://www.instagram.com/jafui.ecobags/',
+    facebookLabel: 'Facebook',
+    facebookHandle: 'Atelier Já Fui',
+    facebookUrl: 'https://www.facebook.com/p/Atelier-J%C3%A1-Fui-61579929422040/',
+    emailLabel: 'Email',
+    email: 'jafui.ecobags@gmail.com',
+  },
+  paused: {
+    eyebrow: 'Jafui Ecobags',
+  },
+  meta: {
+    siteTitle: 'Jafui Ecobags — Handmade from Reclaimed Fabrics',
+    siteDescription:
+      'One-of-a-kind handmade bags made from reclaimed sofas, curtains and fabrics. Made with love in Porto.',
+    shopTitle: 'Shop — Já Fui Ecobags',
+    shopDescription:
+      'Bags, backpacks, totes and accessories handmade from reclaimed fabrics. Every piece is one of a kind.',
+    aboutTitle: 'About — Jafui Ecobags',
+    aboutDescription: 'Handmade bags made from reclaimed sofas, curtains and fabrics. Made by hand in Porto.',
+    howItWorksTitle: 'How It Works — Já Fui Ecobags',
+    howItWorksDescription:
+      'How to order a Já Fui piece: you choose, we check the stock at the atelier and email you the payment details.',
+    whereToFindTitle: 'Where We Are — Já Fui Ecobags',
+    whereToFindDescription: 'The markets, fairs and shops where you can find Já Fui pieces.',
+    contactTitle: 'Contact — Já Fui Ecobags',
+    contactDescription: 'Get in touch: orders, custom requests or just a question.',
+    cartTitle: 'Your Basket — Já Fui Ecobags',
+    checkoutTitle: 'Checkout — Já Fui Ecobags',
+    wishlistTitle: 'Wishlist — Já Fui Ecobags',
+    orderConfirmedTitle: 'Payment Confirmed — Já Fui Ecobags',
+    comingSoonTitle: 'Coming Soon — Já Fui Ecobags',
   },
 }
 

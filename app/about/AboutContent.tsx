@@ -1,76 +1,123 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useT } from '@/components/i18n/I18nProvider'
 import type { AboutSlideCopy } from '@/lib/copy'
+import { slugify } from '@/lib/slug'
 
 // ─── Types ───────────────────────────────────────────────────
 
-type IconName = 'sofa' | 'house' | 'leaf' | 'scissors' | 'layers'
+/**
+ * The page is Figma "Frame 17": seven sections, each its own composition,
+ * shown one at a time like the slides of a presentation.
+ */
+type Layout =
+  | 'feature'   // text left, a slider of photographs running off the right edge
+  | 'text'      // heading and body, nothing else
+  | 'columns'   // heading, then the cards in three numbered columns
+  | 'stat'      // an enormous figure, a paragraph beside it
+  | 'catalogue' // the pieces, five to a row, each photographed, numbered and linked
+  | 'split'     // heading and cards on the left, a photograph on the right
+  | 'quote'     // the body as a large quotation, signed
+
+/** Each section's ground. Olive and ochre are dark, so the header turns white over them. */
+type Tone = 'sand' | 'paper' | 'olive' | 'beige' | 'ochre'
+
+const TONES: Record<Tone, { band: string; light: boolean }> = {
+  sand: { band: 'bg-[#D4C4A8] text-black', light: false },
+  paper: { band: 'bg-paper text-black', light: false },
+  olive: { band: 'bg-[#677D36] text-white', light: true },
+  beige: { band: 'bg-[#D5C5B0] text-black', light: false },
+  ochre: { band: 'bg-[#B36414] text-white', light: true },
+}
 
 interface CardDef {
-  icon: IconName
   title: string
   body: string
 }
 
 interface SectionDef {
   id: string
-  bg: string
-  dark?: boolean
-  label?: string
+  layout: Layout
+  tone: Tone
   title: string
+  /** The frame shows no heading for this section; it is kept for screen readers. */
+  hiddenTitle?: boolean
+  /** Unused by this design, kept so the backoffice's shape still type-checks. */
+  label?: string
   body?: string
-  cta?: boolean
-  layout?: 'default' | 'cards3' | 'cards2' | 'stat' | 'list' | 'quote'
   cards?: CardDef[]
   items?: string[]
   stat?: string
+  /** Who the quote is signed by. */
+  cite?: string
+  /**
+   * How many photographs the section is drawn around; the backoffice offers
+   * that many (or more, where the layout takes more).
+   */
+  slots?: number
+  /**
+   * Starting photographs, index-matched to the slots. A photograph uploaded
+   * in the backoffice at the same position takes its place.
+   */
+  images?: (string | undefined)[]
+  /** Index-matched to the photographs: a short title and a line or two. */
+  captions?: { title?: string; body?: string }[]
+  /**
+   * Index-matched to `items`: where a piece's card goes. On the page this is
+   * the Loja filtered to the types picked for it in the backoffice; here it
+   * is only the fallback for a piece that is not a Tipo de Produto at all.
+   */
+  hrefs?: (string | undefined)[]
 }
 
 // ─── Data ────────────────────────────────────────────────────
 
-/** Exported so the backoffice can show the current wording as placeholders. */
+const CRIAMOS = '/about/criamos'
+
+/**
+ * Exported so the backoffice can show the current wording as placeholders.
+ * Every id here must match a key the backoffice writes, so ids are kept from
+ * the previous design even where the section changed.
+ *
+ * Asterisks in a title set that word in a heavier weight of the same
+ * family, as in "A Nossa *Essência*"; the defaults use none, as the frame
+ * sets every title in one weight.
+ */
 export const SECTIONS: SectionDef[] = [
   {
-    id: 'intro',
-    bg: '#F7F3EE',
-    label: 'Atelier Já Fui',
-    title: 'Damos uma nova vida\naos tecidos',
-  },
-  {
     id: 'essencia',
-    bg: '#EDE5D8',
-    label: 'A Nossa Essência',
+    layout: 'feature',
+    tone: 'sand',
+    slots: 5,
     title: 'A Nossa Essência',
-    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.',
+    body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
   },
   {
     id: 'paixao',
-    bg: '#F7F3EE',
-    label: 'Paixão pela Transformação',
-    title: 'Paixão pela\nTransformação',
+    layout: 'text',
+    tone: 'paper',
+    title: 'Paixão pela Transformação',
     body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
   },
   {
     id: 'tecidos',
-    bg: '#EDE5D8',
-    layout: 'cards3',
-    label: 'Os Materiais',
-    title: 'De onde vêm\nos tecidos?',
+    layout: 'columns',
+    tone: 'olive',
+    title: 'De onde vêm os tecidos?',
     cards: [
       {
-        icon: 'sofa',
         title: 'Indústria Têxtil',
         body: 'Maioritariamente trabalhamos com tecidos de sofás e lençóis, provenientes de retalhos e sobras da indústria têxtil.',
       },
       {
-        icon: 'house',
         title: 'Têxteis de Lar',
         body: 'Aproveitamos também cortinas, tapetes, toalhas de mesa e outros têxteis que já não cumprem a sua função original.',
       },
       {
-        icon: 'leaf',
         title: 'Outras Fontes',
         body: 'Roupas antigas e outros tecidos esquecidos também ganham uma nova vida nas nossas mãos.',
       },
@@ -78,19 +125,20 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'unico',
-    bg: '#F7F3EE',
     layout: 'stat',
-    label: 'Cada Peça',
+    tone: 'beige',
     title: 'Único e Artesanal',
+    hiddenTitle: true,
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
   },
   {
     id: 'criamos',
-    bg: '#EDE5D8',
-    layout: 'list',
-    label: 'O Que Criamos',
+    layout: 'catalogue',
+    tone: 'paper',
     title: 'O Que Criamos',
+    hiddenTitle: true,
+    slots: 10,
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -103,21 +151,35 @@ export const SECTIONS: SectionDef[] = [
       'Capas de livro',
       'Pedidos personalizados',
     ],
+    // The frame's own product photographs, matched to the list by eye.
+    // Mochilas, Sacos de Praia and Pedidos personalizados had none.
+    images: [
+      `${CRIAMOS}/bolsas-de-cintura.webp`,
+      `${CRIAMOS}/bolsas-tiracolo.webp`,
+      undefined,
+      `${CRIAMOS}/totebags.webp`,
+      `${CRIAMOS}/necessaires.webp`,
+      undefined,
+      `${CRIAMOS}/almofadas-de-praia.webp`,
+      `${CRIAMOS}/acessorios.webp`,
+      `${CRIAMOS}/capas-de-livro.webp`,
+      undefined,
+    ],
+    // A commission is a conversation, not a type in the Loja.
+    hrefs: [...Array<undefined>(9), '/contactos'],
   },
   {
     id: 'filosofia',
-    bg: '#F7F3EE',
-    layout: 'cards2',
-    label: 'Filosofia',
-    title: 'Desperdício Zero',
+    layout: 'split',
+    tone: 'olive',
+    slots: 1,
+    title: 'Filosofia Desperdício Zero',
     cards: [
       {
-        icon: 'scissors',
         title: 'Circuito Fechado',
         body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
       },
       {
-        icon: 'layers',
         title: 'Otimização Total',
         body: 'Depois de fazermos as peças maiores, usamos os retalhos que sobram para criar as peças mais pequenas.',
       },
@@ -125,416 +187,897 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'nome',
-    bg: '#2C2416',
-    dark: true,
     layout: 'quote',
-    label: 'Porquê Já Fui',
+    tone: 'ochre',
     title: 'Porquê "Já Fui"?',
-    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas. Já fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
-  },
-  {
-    id: 'impacto',
-    bg: '#F7F3EE',
-    label: 'Impacto',
-    title: 'Impacto na\nEconomia Circular',
-    body: 'O nosso objetivo é reduzir drasticamente o desperdício têxtil, transformando excedentes em valor e promovendo um consumo consciente.',
-  },
-  {
-    id: 'cta',
-    bg: '#EDE5D8',
-    cta: true,
-    label: 'Porto, Portugal',
-    title: 'Vamos dar uma\nnova vida?',
-    body: 'Visita-nos e dá uma nova história a estas peças!',
+    hiddenTitle: true,
+    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
+    cite: 'Atelier Já Fui',
   },
 ]
 
-// ─── Icons ───────────────────────────────────────────────────
+// ─── Photographs ─────────────────────────────────────────────
 
-function Icon({ name, className }: { name: IconName; className?: string }) {
-  const base = {
-    viewBox: '0 0 24 24' as const,
-    fill: 'none' as const,
-    stroke: 'currentColor' as const,
-    strokeWidth: 1.4,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    className: className ?? 'w-6 h-6',
-    'aria-hidden': true as const,
-  }
-  if (name === 'sofa') return (
-    <svg {...base}>
-      <path d="M3 10V8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2" />
-      <rect x="1" y="10" width="22" height="6" rx="2" />
-      <path d="M5 16v2" />
-      <path d="M19 16v2" />
-    </svg>
-  )
-  if (name === 'house') return (
-    <svg {...base}>
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  )
-  if (name === 'leaf') return (
-    <svg {...base}>
-      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
-      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-    </svg>
-  )
-  if (name === 'scissors') return (
-    <svg {...base}>
-      <circle cx="6" cy="6" r="3" />
-      <circle cx="6" cy="18" r="3" />
-      <line x1="20" y1="4" x2="8.12" y2="15.88" />
-      <line x1="14.47" y1="14.48" x2="20" y2="20" />
-      <line x1="8.12" y1="8.12" x2="12" y2="12" />
-    </svg>
-  )
-  // layers
-  return (
-    <svg {...base}>
-      <polygon points="12 2 2 7 12 12 22 7 12 2" />
-      <polyline points="2 17 12 22 22 17" />
-      <polyline points="2 12 12 17 22 12" />
-    </svg>
-  )
+/**
+ * What each layout does with photographs. A `fixed` layout has a place for
+ * exactly `slots` of them and ignores any beyond that; the slider takes as
+ * many as she uploads. `captions` is whether the layout prints a caption
+ * under each one.
+ */
+const PHOTO_LAYOUTS: Partial<Record<Layout, { fixed: boolean; captions: boolean }>> = {
+  feature: { fixed: false, captions: true },
+  catalogue: { fixed: true, captions: false },
+  split: { fixed: true, captions: false },
 }
 
-// ─── Vine SVG paths ───────────────────────────────────────────
-
-const STEM_LENGTH = 1700
-
-const LEFT_STEM =
-  'M 45 0 C 25 82 60 158 34 238 C 12 312 54 388 28 468 C 8 542 50 618 22 698 C 2 772 44 848 18 928 C 8 968 26 992 36 1000'
-
-const LEFT_LEAVES = [
-  { d: 'M 34 238 C 6 224 -5 207 4 192 C 12 179 30 185 34 210 Z', at: 0.15 },
-  { d: 'M 34 238 C 62 224 73 207 64 192 C 56 179 38 185 34 210 Z', at: 0.19 },
-  { d: 'M 28 468 C 0 454 -11 437 -2 422 C 6 409 24 415 28 440 Z', at: 0.35 },
-  { d: 'M 22 698 C -6 684 -17 667 -8 652 C 0 639 18 645 22 670 Z', at: 0.52 },
-  { d: 'M 22 698 C 50 684 61 667 52 652 C 44 639 26 645 22 670 Z', at: 0.56 },
-  { d: 'M 18 928 C -10 914 -21 897 -12 882 C -4 869 14 875 18 900 Z', at: 0.82 },
-  { d: 'M 18 928 C 46 914 57 897 48 882 C 40 869 22 875 18 900 Z', at: 0.86 },
-]
-
-const RIGHT_STEM =
-  'M 25 0 C 45 82 10 158 36 238 C 58 312 16 388 42 468 C 62 542 20 618 48 698 C 68 772 26 848 52 928 C 62 968 44 992 34 1000'
-
-const RIGHT_LEAVES = [
-  { d: 'M 36 238 C 64 224 75 207 66 192 C 58 179 40 185 36 210 Z', at: 0.15 },
-  { d: 'M 36 238 C 8 224 -3 207 6 192 C 14 179 32 185 36 210 Z', at: 0.19 },
-  { d: 'M 42 468 C 70 454 81 437 72 422 C 64 409 46 415 42 440 Z', at: 0.35 },
-  { d: 'M 48 698 C 76 684 87 667 78 652 C 70 639 52 645 48 670 Z', at: 0.52 },
-  { d: 'M 48 698 C 20 684 9 667 18 652 C 26 639 44 645 48 670 Z', at: 0.56 },
-  { d: 'M 52 928 C 80 914 91 897 82 882 C 74 869 56 875 52 900 Z', at: 0.82 },
-  { d: 'M 52 928 C 24 914 13 897 22 882 C 30 869 48 875 52 900 Z', at: 0.86 },
-]
-
-function VineLeft({ progress }: { progress: number }) {
-  const offset = STEM_LENGTH * (1 - progress)
-  return (
-    <div className="fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
-      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={LEFT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
-        {LEFT_LEAVES.map((leaf, i) => (
-          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
-        ))}
-      </svg>
-    </div>
-  )
+/**
+ * The photographs a section takes, read by the backoffice so it offers only
+ * what the page will show: how many the section is drawn around, the most it
+ * can show (undefined when there is no limit), and whether each gets a
+ * caption. Null for a section without photographs.
+ */
+export function photoSlots(
+  s: SectionDef
+): { slots: number; max?: number; captions: boolean } | null {
+  const rule = PHOTO_LAYOUTS[s.layout]
+  if (!rule || !s.slots) return null
+  return { slots: s.slots, max: rule.fixed ? s.slots : undefined, captions: rule.captions }
 }
 
-function VineRight({ progress }: { progress: number }) {
-  const offset = STEM_LENGTH * (1 - progress)
-  return (
-    <div className="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[72px] pointer-events-none hidden md:block z-[5] overflow-hidden">
-      <svg viewBox="0 0 70 1000" preserveAspectRatio="xMidYMid meet" className="w-full h-full overflow-visible">
-        <path d={RIGHT_STEM} fill="none" stroke="#A89880" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={STEM_LENGTH} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94)' }} />
-        {RIGHT_LEAVES.map((leaf, i) => (
-          <path key={i} d={leaf.d} fill="#A89880" fillOpacity={0.18} stroke="#A89880" strokeWidth="0.8" strokeLinecap="round" opacity={progress >= leaf.at ? 1 : 0} style={{ transition: 'opacity 0.7s ease-in-out' }} />
-        ))}
-      </svg>
-    </div>
-  )
+// ─── Type ────────────────────────────────────────────────────
+
+// Every size is the frame's own, at 1440 by 900, in --s: one frame pixel,
+// shrunk to whichever of the window's width or height is tighter, so a
+// section always fits its screen the way a slide does (and never grown past
+// the frame). Each has a floor, so on a phone the type stays readable.
+// The frame's line height is 0.88 throughout; on smaller screens, where
+// lines are shorter and the type is set smaller, body copy opens up.
+const T70 = 'text-[max(34px,calc(70*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
+const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
+const B35 = `text-[max(19px,calc(35*var(--s)))] ${BODY_LEADING}`
+const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
+const B25 = `text-[max(16px,calc(25*var(--s)))] ${BODY_LEADING}`
+const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
+const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
+const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
+
+const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// ─── Matching a piece to the Loja ────────────────────────────
+
+const SMALL_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'para', 'com'])
+
+/** A name's words, without accents, small words or a plural "s": "Sacos de Praia" is saco, praia. */
+function words(slug: string) {
+  return slug
+    .split('-')
+    .filter((w) => w && !SMALL_WORDS.has(w))
+    .map((w) => w.replace(/s$/, ''))
 }
 
-// ─── Slide content ────────────────────────────────────────────
-
-function SlideContent({ s }: { s: SectionDef }) {
-  const muted = s.dark ? '#A89880' : '#8C7D67'
-  const ink = s.dark ? '#F7F3EE' : '#2C2416'
-  const labelColor = s.dark ? '#A89880' : '#8C7D67'
-
-  // ── Cards 3 ──
-  if (s.layout === 'cards3' && s.cards) {
-    return (
-      <div className="flex flex-col items-center w-full max-w-2xl">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-          {s.cards.map((card) => (
-            <div key={card.title} className="border p-5" style={{ borderColor: s.dark ? 'rgba(168,152,128,0.2)' : 'rgba(168,152,128,0.3)', background: s.dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.5)' }}>
-              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
-              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
-              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── Cards 2 ──
-  if (s.layout === 'cards2' && s.cards) {
-    return (
-      <div className="flex flex-col items-center w-full max-w-lg">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-          {s.cards.map((card) => (
-            <div key={card.title} className="border p-6" style={{ borderColor: 'rgba(168,152,128,0.3)', background: 'rgba(255,255,255,0.5)' }}>
-              <Icon name={card.icon} className="w-5 h-5 mb-3 text-[#5C4030]" />
-              <p className="text-[11px] tracking-widest uppercase font-medium mb-2" style={{ color: ink }}>{card.title}</p>
-              <p className="text-xs leading-relaxed" style={{ color: muted }}>{card.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── Stat ──
-  if (s.layout === 'stat' && s.stat) {
-    return (
-      <div className="flex flex-col md:flex-row items-center gap-6 md:gap-14">
-        <span className="font-black leading-none tracking-tight" style={{ fontSize: 'clamp(4.5rem, 16vw, 9rem)', color: ink }}>
-          {s.stat}
-        </span>
-        <div className="text-center md:text-left max-w-xs">
-          {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: labelColor }}>{s.label}</p>}
-          <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] mb-4" style={{ color: ink }}>{s.title}</h2>
-          {s.body && <p className="text-sm leading-relaxed" style={{ color: muted }}>{s.body}</p>}
-        </div>
-      </div>
-    )
-  }
-
-  // ── List ──
-  if (s.layout === 'list' && s.items) {
-    return (
-      <div className="flex flex-col items-center">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: labelColor }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-2xl md:text-3xl font-light tracking-[0.08em] text-center mb-8" style={{ color: ink }}>{s.title}</h2>
-        <div className="grid grid-cols-2 gap-x-10 gap-y-2.5">
-          {s.items.map((item) => (
-            <p key={item} className="text-xs tracking-wider flex items-center gap-2" style={{ color: muted }}>
-              <span className="w-1 h-1 rounded-full flex-shrink-0" style={{ background: muted }} />
-              {item}
-            </p>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── Quote (dark slide) ──
-  if (s.layout === 'quote') {
-    return (
-      <div className="flex flex-col items-center text-center max-w-md">
-        {s.label && <p className="text-[10px] tracking-[0.4em] uppercase mb-6" style={{ color: '#A89880' }}>{s.label}</p>}
-        <h2 className="whitespace-pre-line text-xl md:text-2xl font-light tracking-widest mb-8" style={{ color: '#F7F3EE' }}>{s.title}</h2>
-        <p className="text-base md:text-lg font-light italic leading-relaxed" style={{ color: '#A89880' }}>
-          &ldquo;{s.body}&rdquo;
-        </p>
-      </div>
-    )
-  }
-
-  // ── Default ──
-  const paragraphs = s.body?.split('\n\n') ?? []
-  return (
-    <div className="flex flex-col items-center">
-      {s.label && (
-        <p className="text-[10px] tracking-[0.4em] uppercase mb-4" style={{ color: labelColor }}>
-          {s.label}
-        </p>
-      )}
-      <h2
-        className={[
-          'whitespace-pre-line text-center leading-tight mb-6',
-          s.dark
-            ? 'text-2xl md:text-3xl font-light tracking-wide italic'
-            : 'text-3xl md:text-4xl font-light tracking-[0.08em]',
-        ].join(' ')}
-        style={{ color: ink }}
-      >
-        {s.title}
-      </h2>
-      {paragraphs.length > 1 ? (
-        <div className="space-y-4 text-center max-w-sm">
-          {paragraphs.map((p, i) => (
-            <p key={i} className="text-sm leading-relaxed" style={{ color: muted }}>{p}</p>
-          ))}
-        </div>
-      ) : s.body ? (
-        <p className="text-sm leading-relaxed text-center max-w-sm" style={{ color: muted }}>{s.body}</p>
-      ) : null}
-      {s.cta && (
-        <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center">
-          <Link href="/" className="bg-ink text-[#F7F3EE] text-xs tracking-widest uppercase px-10 py-3 hover:bg-[#8C7D67] transition-colors">
-            Ver Loja
-          </Link>
-          <Link href="/contactos" className="border border-ink text-ink text-xs tracking-widest uppercase px-10 py-3 hover:bg-ink hover:text-[#F7F3EE] transition-colors">
-            Falar Connosco
-          </Link>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Main component ───────────────────────────────────────────
-
-const FADE_OUT_MS = 320
-const FADE_IN_MS = 420
-
-export function AboutContent({
-  copy = {},
-}: {
-  /** Per-slide Portuguese overrides from the backoffice, keyed by slide id. */
-  copy?: Record<string, AboutSlideCopy>
-}) {
-  // Layouts, cards, lists and stats stay in code — only the wording is editable.
-  const sections: SectionDef[] = SECTIONS.map((s) => {
-    const o = copy[s.id]
-    if (!o) return s
-    return {
-      ...s,
-      label: o.label?.trim() || s.label,
-      title: o.title?.trim() || s.title,
-      body: o.body?.trim() || s.body,
-    }
+/**
+ * The Tipos de Produto (by slug) a piece of O Que Criamos names, for when
+ * none were picked for it in Textos: those whose name holds every word of
+ * the piece's. "Bolsas de cintura" finds "Bolsa cintura pequena" and "Bolsa
+ * de cintura grande"; "Acessórios" finds nothing, and stays a plain card
+ * until types are picked for it.
+ */
+function matchingTypes(item: string, typeSlugs: string[]) {
+  const wanted = words(slugify(item))
+  if (wanted.length === 0) return []
+  return [...new Set(typeSlugs)].filter((slug) => {
+    const have = words(slug)
+    return wanted.every((w) => have.includes(w))
   })
+}
 
-  const [current, setCurrent] = useState(0)
-  const [visible, setVisible] = useState(true)
-  const busy = useRef(false)
-  const touchStartY = useRef<number | null>(null)
-
-  const goTo = useCallback((idx: number) => {
-    if (busy.current) return
-    const next = Math.max(0, Math.min(SECTIONS.length - 1, idx))
-    if (next === current) return
-    busy.current = true
-    setVisible(false)
-    setTimeout(() => {
-      setCurrent(next)
-      setVisible(true)
-      setTimeout(() => { busy.current = false }, FADE_IN_MS)
-    }, FADE_OUT_MS)
-  }, [current])
-
-  const advance = useCallback((dir: 1 | -1) => goTo(current + dir), [current, goTo])
-
-  useEffect(() => {
-    let last = 0
-    function onWheel(e: WheelEvent) {
-      e.preventDefault()
-      const now = Date.now()
-      if (now - last < FADE_OUT_MS + FADE_IN_MS + 100) return
-      last = now
-      advance(e.deltaY > 0 ? 1 : -1)
-    }
-    window.addEventListener('wheel', onWheel, { passive: false })
-    return () => window.removeEventListener('wheel', onWheel)
-  }, [advance])
-
-  useEffect(() => {
-    function onTouchStart(e: TouchEvent) { touchStartY.current = e.touches[0].clientY }
-    function onTouchEnd(e: TouchEvent) {
-      if (touchStartY.current === null) return
-      const delta = touchStartY.current - e.changedTouches[0].clientY
-      if (Math.abs(delta) < 50) return
-      advance(delta > 0 ? 1 : -1)
-      touchStartY.current = null
-    }
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchend', onTouchEnd, { passive: true })
-    return () => {
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchend', onTouchEnd)
-    }
-  }, [advance])
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') advance(1)
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') advance(-1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [advance])
-
-  // Content comes from the merged array; the SECTIONS.length references
-  // elsewhere are unaffected since map() preserves length.
-  const s = sections[current]
-  const progress = SECTIONS.length > 1 ? current / (SECTIONS.length - 1) : 0
-  const isWide = s.layout === 'cards3' || s.layout === 'cards2' || s.layout === 'list' || s.layout === 'stat'
-
+/** `*word*` becomes the same family at a heavier weight. */
+function Accent({ text }: { text: string }) {
+  const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean)
   return (
     <>
-      <VineLeft progress={progress} />
-      <VineRight progress={progress} />
-
-      <div
-        className="h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center relative select-none"
-        style={{
-          backgroundColor: s.bg,
-          transition: `background-color ${FADE_OUT_MS}ms ease`,
-          paddingLeft: isWide ? '2rem' : '2rem',
-          paddingRight: isWide ? '2rem' : '2rem',
-        }}
-      >
-        {/* Fading content wrapper */}
-        <div
-          className={isWide ? 'w-full flex justify-center' : 'flex flex-col items-center'}
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? 'translateY(0)' : 'translateY(10px)',
-            transition: visible
-              ? `opacity ${FADE_IN_MS}ms ease, transform ${FADE_IN_MS}ms ease`
-              : `opacity ${FADE_OUT_MS}ms ease, transform ${FADE_OUT_MS}ms ease`,
-          }}
-        >
-          <SlideContent s={s} />
-        </div>
-
-        {/* Scroll indicator */}
-        {current < SECTIONS.length - 1 && (
-          <div
-            className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-            style={{ opacity: visible ? 1 : 0, transition: `opacity ${FADE_IN_MS}ms ease` }}
-          >
-            <p className={`text-[9px] tracking-[0.4em] uppercase ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`}>
-              Faz scroll
-            </p>
-            <svg viewBox="0 0 10 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className={`w-2.5 h-3.5 animate-bounce ${s.dark ? 'text-[#A89880]/60' : 'text-[#A89880]/50'}`} aria-hidden="true">
-              <line x1="5" y1="0" x2="5" y2="10" />
-              <polyline points="1,6 5,10 9,6" />
-            </svg>
-          </div>
-        )}
-
-        {/* Slide counter */}
-        <div className={`absolute bottom-8 right-8 text-[9px] tracking-[0.25em] tabular-nums ${s.dark ? 'text-[#A89880]/50' : 'text-[#A89880]/40'}`}>
-          {String(current + 1).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
-        </div>
-
-        {/* Tap zones (mobile) */}
-        <button onClick={() => advance(-1)} disabled={current === 0} className="absolute left-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Anterior" />
-        <button onClick={() => advance(1)} disabled={current === SECTIONS.length - 1} className="absolute right-0 top-0 h-full w-1/4 opacity-0 cursor-pointer disabled:cursor-default" aria-label="Próximo" />
-      </div>
+      {parts.map((part, i) =>
+        part.startsWith('*') && part.endsWith('*') ? (
+          <strong key={i} className="font-semibold">
+            {part.slice(1, -1)}
+          </strong>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
     </>
   )
+}
+
+/** Paragraphs split on a blank line, one blank line apart, as the frame spaces them. */
+function Paragraphs({ text, className = '' }: { text?: string; className?: string }) {
+  if (!text) return null
+  return (
+    <div className={className}>
+      {text.split('\n\n').map((para, i) => (
+        <p key={i} className={`whitespace-pre-line ${i > 0 ? 'mt-[0.88em]' : ''}`}>
+          {para}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Rises into place each time its section arrives (globals.css, "Sobre: a
+ * presentation"), `d` milliseconds after the section's first element.
+ */
+function Rise({ d = 0, className = '', children }: { d?: number; className?: string; children: React.ReactNode }) {
+  return (
+    <div data-rise="" style={{ '--d': `${d}ms` } as React.CSSProperties} className={className}>
+      {children}
+    </div>
+  )
+}
+
+// ─── The counter ─────────────────────────────────────────────
+
+/** The outlined pill: "02/07" in the mono face. */
+function Pill({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center h-8 px-[13px] rounded-[68px] border border-current font-mono text-[15px] leading-none tracking-[2.1px]">
+      {children}
+    </span>
+  )
+}
+
+function Tag({ text }: { text?: string }) {
+  if (!text) return null
+  return <p className="mt-3 text-[11px] leading-none tracking-[1.1px] uppercase font-medium">{text}</p>
+}
+
+/**
+ * One counter for the whole deck, fixed at the top left where every
+ * section's pill sits in the frame. As a section arrives its number rolls
+ * in (the old one out the top, the new one up from below, reversed going
+ * back), and the pill turns white over the olive and ochre grounds. It
+ * steps aside once the page scrolls on to the footer.
+ */
+function Counter({
+  index,
+  count,
+  light,
+  away,
+  tag,
+}: {
+  index: number
+  count: number
+  light: boolean
+  away: boolean
+  tag?: string
+}) {
+  const state = (i: number) => (i === index ? 'active' : i < index ? 'before' : 'after')
+
+  return (
+    <div
+      aria-hidden
+      className={`jf-counter hidden deck:block fixed inset-x-0 z-40 top-[max(104px,calc(130*var(--s)))] pointer-events-none transition-[opacity,color] duration-500 ${
+        away ? 'opacity-0' : 'opacity-100'
+      } ${light ? 'text-white' : 'text-black'}`}
+    >
+      <div className={SHELL}>
+        <Pill>
+          <span className="inline-grid overflow-hidden">
+            {Array.from({ length: count }, (_, i) => (
+              <span
+                key={i}
+                data-state={state(i)}
+                className="[grid-area:1/1] opacity-0 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=active]:opacity-100 data-[state=after]:translate-y-full data-[state=before]:-translate-y-full motion-reduce:transition-none"
+              >
+                {pad(i + 1)}
+              </span>
+            ))}
+          </span>
+          /{pad(count)}
+        </Pill>
+        <Tag text={tag} />
+      </div>
+    </div>
+  )
+}
+
+// ─── Photographs ─────────────────────────────────────────────
+
+/** A photograph, or the frame's grey well until there is one. */
+function Photo({
+  src,
+  ratio,
+  sizes,
+  className = '',
+}: {
+  src?: string
+  ratio: string
+  sizes: string
+  className?: string
+}) {
+  return (
+    <div className={`relative w-full overflow-hidden bg-[#D9D9D9] ${ratio}`}>
+      {src && (
+        <Image src={src} alt="" fill sizes={sizes} draggable={false} className={`object-cover ${className}`} />
+      )}
+    </div>
+  )
+}
+
+const ARROW =
+  'grid size-8 place-items-center rounded-full border border-current transition-[opacity,background-color,scale] duration-200 hover:bg-black/[0.06] active:scale-[0.94] disabled:opacity-25 disabled:pointer-events-none'
+
+/**
+ * A row of photographs running off the right edge of the screen, one in
+ * view at a time. It moves by the arrows, by dragging or swiping sideways,
+ * by a sideways trackpad swipe, or by the arrow keys once focused; never by
+ * itself. Under it, the photograph's own caption and where you are, "02/05".
+ */
+function Slider({
+  images,
+  captions,
+}: {
+  images: (string | undefined)[]
+  captions?: { title?: string; body?: string }[]
+}) {
+  const { t } = useT()
+  const n = images.length
+  const [current, setCurrent] = useState(0)
+  const viewport = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; x: number; dx: number } | null>(null)
+
+  const to = (i: number) => setCurrent(Math.min(Math.max(i, 0), n - 1))
+
+  // A sideways trackpad swipe: one swipe, one photograph. Not passive, so
+  // the same swipe does not also send the browser Back.
+  useEffect(() => {
+    const el = viewport.current
+    if (!el || n < 2) return
+    let last = 0
+    let armed = false
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now - last > 200) armed = true
+      last = now
+      if (!armed || Math.abs(e.deltaX) < 4) return
+      armed = false
+      setCurrent((c) => Math.min(Math.max(c + Math.sign(e.deltaX), 0), n - 1))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [n])
+
+  // Dragging writes straight to the track's style rather than to state, so a
+  // drag does not re-render the slider on every pointer move.
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (n < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return
+    drag.current = { id: e.pointerId, x: e.clientX, dx: 0 }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    track.current?.style.setProperty('transition', 'none')
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    let dx = e.clientX - d.x
+    // Past either end it gives, but grudgingly.
+    if ((current === 0 && dx > 0) || (current === n - 1 && dx < 0)) dx /= 3
+    d.dx = dx
+    track.current?.style.setProperty('--dx', `${dx}px`)
+  }
+
+  function onPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    track.current?.style.removeProperty('transition')
+    track.current?.style.setProperty('--dx', '0px')
+    if (d.dx < -50) to(current + 1)
+    else if (d.dx > 50) to(current - 1)
+  }
+
+  const captioned = captions?.some((c) => c?.title || c?.body)
+
+  return (
+    <div>
+      <div
+        ref={viewport}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={t.about.photos}
+        tabIndex={n > 1 ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') to(current - 1)
+          else if (e.key === 'ArrowRight') to(current + 1)
+        }}
+        // Bleeds to the screen's right edge, as the frame's photograph does.
+        className="overflow-hidden -mr-6 sm:-mr-10 md:-mr-[50vw] touch-pan-y select-none outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
+      >
+        <div
+          ref={track}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          className={`flex gap-[var(--gap)] [--gap:max(10px,calc(16*var(--s)))] [--w:86%] md:[--w:max(300px,calc(676*var(--s)))] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            n > 1 ? 'cursor-grab active:cursor-grabbing' : ''
+          }`}
+          style={{ transform: `translate3d(calc(${-current} * (var(--w) + var(--gap)) + var(--dx, 0px)), 0, 0)` }}
+        >
+          {images.map((src, i) => (
+            <div key={i} aria-hidden={i !== current} className="w-[var(--w)] shrink-0">
+              <Photo src={src} ratio="aspect-[676/376]" sizes="(max-width: 768px) 86vw, 47vw" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {(n > 1 || captioned) && (
+        <div className="mt-4 flex items-start justify-between gap-6">
+          {/* Every caption is laid in the same cell, so the row is as tall as
+              the longest and nothing below it moves as they change. */}
+          <div className="grid min-w-0 flex-1">
+            {images.map((_, i) => {
+              const c = captions?.[i]
+              return (
+                <div
+                  key={i}
+                  aria-hidden={i !== current}
+                  className={`[grid-area:1/1] transition-opacity duration-500 ${i === current ? 'opacity-100' : 'opacity-0'}`}
+                >
+                  {(c?.title || c?.body) && (
+                    <>
+                      <span aria-hidden className="block h-px w-[238px] max-w-full bg-current" />
+                      {c.title && <p className="mt-2 text-[10px] leading-[1.01] text-[#363636]">{c.title}</p>}
+                      {c.body && (
+                        <p
+                          className={`mt-[max(10px,calc(20*var(--s)))] max-w-[max(260px,calc(382*var(--s)))] whitespace-pre-line ${B17}`}
+                        >
+                          {c.body}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {n > 1 && (
+            <div className="flex shrink-0 items-center gap-2">
+              <span aria-live="polite" className="mr-2 font-mono text-[12px] tracking-[1.6px] tabular-nums">
+                {pad(current + 1)}/{pad(n)}
+              </span>
+              <button
+                type="button"
+                onClick={() => to(current - 1)}
+                disabled={current === 0}
+                aria-label={t.about.previousPhoto}
+                className={ARROW}
+              >
+                <ArrowLeft size={14} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => to(current + 1)}
+                disabled={current === n - 1}
+                aria-label={t.about.nextPhoto}
+                className={ARROW}
+              >
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── The deck ────────────────────────────────────────────────
+
+/** Where a whole section fits its screen. Must match the `deck` variant in globals.css. */
+const DECK_QUERY = '(min-width: 48rem) and (min-height: 35rem)'
+
+function subscribeDeck(onChange: () => void) {
+  const query = window.matchMedia(DECK_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useDeck() {
+  return useSyncExternalStore(
+    subscribeDeck,
+    () => window.matchMedia(DECK_QUERY).matches,
+    () => false
+  )
+}
+
+/** How long a change of section holds before the next one is taken. */
+const TURN_MS = 850
+
+/** Anything open over the page (the menu, the cart) keeps the scroll for itself. */
+function busy(target: EventTarget | null) {
+  return (
+    document.body.style.overflow === 'hidden' ||
+    document.documentElement.hasAttribute('data-base-ui-scroll-locked') ||
+    document.body.hasAttribute('data-base-ui-scroll-locked') ||
+    (target instanceof Element && target.closest('[role="dialog"]') !== null)
+  )
+}
+
+const NOSCRIPT =
+  '<style>.jf-deck{height:auto!important}.jf-deck>[data-slide]{position:relative!important;opacity:1!important;visibility:visible!important}.jf-deck [data-rise]{opacity:1!important;translate:none!important}.jf-counter{display:none!important}</style>'
+
+// ─── Page ────────────────────────────────────────────────────
+
+/** A blank override means "not set": emptying a field brings the original back. */
+function pick<T extends string | undefined>(override: string | undefined, fallback: T): string | T {
+  return override?.trim() ? override : fallback
+}
+
+/**
+ * The Sobre page, built to Figma "Frame 17" and run like a presentation.
+ *
+ * Where a whole section fits the screen, one gesture moves one section: a
+ * flick of the wheel or trackpad, a swipe, or the arrow, Page and space
+ * keys. The next section fades in over the last and its content rises, and
+ * the counter's number rolls. Scrolling on from the last section reaches the
+ * footer. The section is kept in the address (/about#criamos), so coming
+ * Back from the Loja returns to it.
+ *
+ * On phones each section is a screen of its own the page snaps to, with its
+ * own pill, and its content rises as it arrives.
+ */
+export function AboutContent({
+  copy,
+  tag,
+  typeSlugs,
+}: {
+  copy?: Record<string, AboutSlideCopy>
+  /** The small line under the pill ("Portugal · Artesanal · Upcycling"). */
+  tag?: string
+  /** Each Tipo de Produto's id, to its slug in the Loja's address. */
+  typeSlugs?: Record<string, string>
+}) {
+  const sections: SectionDef[] = SECTIONS.map((s) => {
+    const over = copy?.[s.id]
+    const rule = PHOTO_LAYOUTS[s.layout]
+    const uploaded = (over?.images ?? []).filter(Boolean)
+    return {
+      ...s,
+      title: pick(over?.title, s.title),
+      body: pick(over?.body, s.body),
+      items: s.items?.map((item, i) => pick(over?.items?.[i], item)),
+      stat: pick(over?.stat, s.stat),
+      cite: pick(over?.cite, s.cite),
+      // Card overrides are padded with empty entries, so they are merged one
+      // field at a time; editing one card must not blank its neighbours.
+      cards: s.cards?.map((card, i) => ({
+        title: pick(over?.cards?.[i]?.title, card.title),
+        body: pick(over?.cards?.[i]?.body, card.body),
+      })),
+      // A fixed layout's uploads replace its starting photographs one place
+      // at a time; the slider shows hers, or its empty wells until she has
+      // uploaded any.
+      images:
+        !rule || !s.slots
+          ? undefined
+          : rule.fixed
+            ? Array.from({ length: s.slots }, (_, i) => over?.images?.[i] ?? s.images?.[i])
+            : uploaded.length
+              ? uploaded
+              : Array.from({ length: s.slots }, (_, i) => s.images?.[i]),
+      captions: over?.captions?.length ? over.captions : s.captions,
+      // A piece opens the Loja filtered to the types picked for it, all of
+      // them at once; with none picked, to the types its name matches.
+      hrefs: s.items?.map((item, i) => {
+        const picked = [
+          ...new Set((over?.shopTypes?.[i] ?? []).map((id) => typeSlugs?.[id]).filter(Boolean)),
+        ]
+        const slugs = picked.length ? picked : matchingTypes(item, Object.values(typeSlugs ?? {}))
+        return slugs.length ? `/products?tipo=${slugs.join(',')}` : s.hrefs?.[i]
+      }),
+    }
+  })
+  const count = sections.length
+
+  const deck = useDeck()
+  const [index, setIndex] = useState(0)
+  const indexRef = useRef(0)
+  // Phones: the sections that have scrolled into view, whose content has risen.
+  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]))
+  // The page has scrolled on past the deck, to the footer.
+  const [away, setAway] = useState(false)
+  const deckRef = useRef<HTMLDivElement>(null)
+
+  // The deck: one gesture, one section.
+  useEffect(() => {
+    if (!deck) return
+    const last = count - 1
+    const ids = SECTIONS.map((s) => s.id)
+    let heldUntil = 0
+
+    const show = (next: number) => {
+      const i = Math.min(Math.max(next, 0), last)
+      if (i === indexRef.current) return
+      indexRef.current = i
+      heldUntil = performance.now() + TURN_MS
+      setIndex(i)
+      window.history.replaceState(null, '', i === 0 ? window.location.pathname : `#${ids[i]}`)
+    }
+
+    // Arriving on /about#criamos, as Back from the Loja does.
+    const start = ids.indexOf(decodeURIComponent(window.location.hash.slice(1)))
+    const frame = start > 0 ? requestAnimationFrame(() => show(start)) : 0
+
+    // A trackpad keeps sending wheel events for a second or more after the
+    // fingers lift, so a gesture is a run of events with no pause in it, and
+    // only its first can turn a section. A sharp new push in the middle of a
+    // glide counts as a new gesture. Each gesture is decided once: it turns
+    // sections (deck), or it scrolls the page, to and from the footer.
+    let lastWheel = 0
+    let lastSize = 0
+    let lastTurn = 0
+    let mode: 'deck' | 'page' = 'deck'
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || busy(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const dir = Math.sign(e.deltaY)
+      if (!dir) return
+      const now = performance.now()
+      const size = Math.abs(e.deltaY)
+      const fresh = now - lastWheel > 200 || (size > lastSize * 2 && size > 20 && now - lastTurn > 700)
+      lastWheel = now
+      lastSize = size
+      if (fresh) mode = window.scrollY > 1 || (dir > 0 && indexRef.current === last) ? 'page' : 'deck'
+      if (mode === 'page') return
+      e.preventDefault()
+      if (fresh && now >= heldUntil) {
+        lastTurn = now
+        show(indexRef.current + dir)
+      }
+    }
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || busy(e.target) || window.scrollY > 1) return
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Space on a button presses it.
+      const space = e.key === ' ' && !target?.closest('button, [role="button"]')
+      let dir = 0
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || (space && !e.shiftKey)) dir = 1
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (space && e.shiftKey)) dir = -1
+      else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault()
+        show(e.key === 'Home' ? 0 : last)
+        return
+      }
+      // Past the last section the keys scroll the page on to the footer.
+      if (!dir || (dir > 0 && indexRef.current === last)) return
+      e.preventDefault()
+      if (performance.now() >= heldUntil) show(indexRef.current + dir)
+    }
+
+    // The deck does not pan under a finger (touch-action in globals.css), so
+    // a swipe is read whole when the finger lifts, and the way on to the
+    // footer and back is scrolled for it.
+    let touch: { x: number; y: number } | null = null
+    const onTouchStart = (e: TouchEvent) => {
+      const inside = e.target instanceof Node && deckRef.current?.contains(e.target)
+      touch = e.touches.length === 1 && inside ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+    }
+    const onTouchEnd = (e: TouchEvent) => {
+      const from = touch
+      touch = null
+      if (!from || busy(e.target)) return
+      const dx = e.changedTouches[0].clientX - from.x
+      const dy = e.changedTouches[0].clientY - from.y
+      // Sideways is the slider's.
+      if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx)) return
+      const dir = dy < 0 ? 1 : -1
+      if (window.scrollY > 1) {
+        if (dir < 0) window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else if (dir > 0 && indexRef.current === last) {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+      } else if (performance.now() >= heldUntil) {
+        show(indexRef.current + dir)
+      }
+    }
+
+    const onScroll = () => setAway(window.scrollY > 40)
+
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [deck, count])
+
+  // Phones: a section's content rises the first time a fifth of it is in view.
+  useEffect(() => {
+    if (deck) return
+    const slides = deckRef.current?.querySelectorAll<HTMLElement>('[data-slide]')
+    if (!slides) return
+    const observer = new IntersectionObserver(
+      (records) => {
+        const arrived = records
+          .filter((r) => r.isIntersecting)
+          .map((r) => Number((r.target as HTMLElement).dataset.slide))
+        if (arrived.length === 0) return
+        setSeen((prev) => (arrived.every((i) => prev.has(i)) ? prev : new Set([...prev, ...arrived])))
+      },
+      { threshold: 0.2 }
+    )
+    slides.forEach((s) => observer.observe(s))
+    return () => observer.disconnect()
+  }, [deck])
+
+  return (
+    <div className="[--s:min(1px,calc(100vw/1440),calc(100svh/900))]">
+      <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT }} />
+      <Counter
+        index={index}
+        count={count}
+        light={TONES[sections[index].tone].light}
+        away={away}
+        tag={tag}
+      />
+      <div ref={deckRef} className="jf-deck">
+        {sections.map((s, i) => (
+          <Slide
+            key={s.id}
+            s={s}
+            index={i}
+            count={count}
+            tag={tag}
+            active={deck ? i === index : seen.has(i)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Slide({
+  s,
+  index,
+  count,
+  tag,
+  active,
+}: {
+  s: SectionDef
+  index: number
+  count: number
+  tag?: string
+  active: boolean
+}) {
+  const tone = TONES[s.tone]
+  return (
+    <section
+      id={s.id}
+      data-slide={index}
+      data-active={active}
+      className={`relative flex flex-col overflow-hidden ${tone.band} pt-24 pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
+    >
+      {/* What turns the header white. In the deck only the section on
+          screen keeps it (globals.css), since all seven lie behind the
+          header at once. */}
+      {tone.light && <span aria-hidden data-header="light" className="pointer-events-none absolute inset-0" />}
+
+      <div className={`${SHELL} relative flex flex-1 flex-col`}>
+        {/* Phones: the section's own pill; the deck has one that stays. */}
+        <div className="deck:hidden mb-10">
+          <Pill>
+            {pad(index + 1)}/{pad(count)}
+          </Pill>
+          <Tag text={tag} />
+        </div>
+
+        {s.hiddenTitle && <h2 className="sr-only">{s.title}</h2>}
+        <div className="flex flex-1 flex-col justify-center">
+          <Composition s={s} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Title({ s, className }: { s: SectionDef; className: string }) {
+  return (
+    <h2 className={`whitespace-pre-line font-medium ${className}`}>
+      <Accent text={s.title} />
+    </h2>
+  )
+}
+
+function Composition({ s }: { s: SectionDef }) {
+  const images = s.images ?? []
+
+  switch (s.layout) {
+    // Text at the left, its foot level with the caption's; the slider starts
+    // higher and runs off the right edge.
+    case 'feature':
+      return (
+        <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-end">
+          <Rise className="md:col-span-5 md:row-start-1">
+            <Title s={s} className={T70} />
+            <Paragraphs
+              text={s.body}
+              className={`mt-[max(20px,calc(48*var(--s)))] md:max-w-[max(300px,calc(441*var(--s)))] ${B30}`}
+            />
+          </Rise>
+          <Rise d={150} className="mt-10 md:mt-0 md:col-start-7 md:col-span-6 lg:col-start-8 lg:col-span-5 md:row-start-1">
+            <Slider images={images} captions={s.captions} />
+          </Rise>
+        </div>
+      )
+
+    case 'text':
+      return (
+        <>
+          <Rise>
+            <Title s={s} className={`md:max-w-[max(420px,calc(849*var(--s)))] ${T70}`} />
+          </Rise>
+          <Rise d={120}>
+            <Paragraphs
+              text={s.body}
+              className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(550*var(--s)))] ${B25}`}
+            />
+          </Rise>
+        </>
+      )
+
+    // Heading, then the cards in three columns: a big number, a blank line,
+    // then the card's title and its text run together.
+    case 'columns':
+      return (
+        <>
+          <Rise>
+            <Title s={s} className={`text-[#E4E4E4] ${T60}`} />
+          </Rise>
+          <div className="mt-[max(32px,calc(77*var(--s)))] grid gap-y-10 md:grid-cols-3 md:gap-x-[calc(90*var(--s))] md:pl-[calc(90*var(--s))]">
+            {(s.cards ?? []).map((card, i) => (
+              <Rise key={i} d={120 + i * 120} className="font-medium text-[#E4E4E4]">
+                <p className={`tabular-nums ${T50}`}>{pad(i + 1)}.</p>
+                <p className={`mt-[max(16px,calc(44*var(--s)))] ${B30}`}>{card.title}</p>
+                {card.body && <p className={B30}>{card.body}</p>}
+              </Rise>
+            ))}
+          </div>
+        </>
+      )
+
+    // The figure at the left, the paragraph at the right, a little lower.
+    case 'stat':
+      return (
+        <div className="md:flex md:items-start md:justify-between md:gap-x-10">
+          <Rise>
+            <p className={`-ml-[0.05em] tabular-nums ${STAT}`}>{s.stat}</p>
+          </Rise>
+          <Rise d={150} className="mt-8 md:mt-[calc(64*var(--s))] md:max-w-[max(280px,calc(490*var(--s)))]">
+            <Paragraphs text={s.body} className={B35} />
+          </Rise>
+        </div>
+      )
+
+    // Five to a row, each photographed, ruled and numbered, and each a way
+    // into the Loja.
+    case 'catalogue':
+      return (
+        // Across the whole column, the room shared out between the cards:
+        // held to the frame's width it stopped short of the right margin
+        // whenever the window was shorter than the frame.
+        <ol className="grid grid-cols-2 md:grid-cols-5 gap-x-[max(14px,calc(28*var(--s)))] md:gap-x-[max(32px,calc(64*var(--s)))] gap-y-[max(28px,calc(48*var(--s)))]">
+          {(s.items ?? []).map((item, i) => {
+            const href = s.hrefs?.[i]
+            const card = (
+              <>
+                <Photo
+                  src={images[i]}
+                  ratio="aspect-[3/2]"
+                  sizes="(max-width: 768px) 50vw, 20vw"
+                  className="transition-[scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                />
+                <span aria-hidden className="block mt-[max(12px,calc(20*var(--s)))] h-px w-[89%] bg-current" />
+                <p className={`mt-[max(8px,calc(12*var(--s)))] font-medium ${B20}`}>
+                  <span className="tabular-nums">{i + 1}.</span> {item}
+                  {href && (
+                    <span
+                      aria-hidden
+                      className="inline-block ml-1.5 opacity-0 -translate-x-1 transition-[opacity,translate] duration-300 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0"
+                    >
+                      →
+                    </span>
+                  )}
+                </p>
+              </>
+            )
+            return (
+              <li key={i}>
+                <Rise d={(i % 5) * 70 + Math.floor(i / 5) * 140}>
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="group block outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
+                    >
+                      {card}
+                    </Link>
+                  ) : (
+                    card
+                  )}
+                </Rise>
+              </li>
+            )
+          })}
+        </ol>
+      )
+
+    // Heading and the two cards at the left, the photograph at the right.
+    case 'split':
+      return (
+        <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-center">
+          <div className="md:col-span-6">
+            <Rise>
+              <Title s={s} className={`text-[#E4E4E4] ${T60}`} />
+            </Rise>
+            {(s.cards ?? []).map((card, i) => (
+              <Rise
+                key={i}
+                d={(i + 1) * 120}
+                className={i === 0 ? 'mt-[max(28px,calc(56*var(--s)))]' : 'mt-[max(28px,calc(63*var(--s)))]'}
+              >
+                <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>
+                {card.body && (
+                  <p
+                    className={`mt-[max(8px,calc(16*var(--s)))] md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
+                  >
+                    {card.body}
+                  </p>
+                )}
+              </Rise>
+            ))}
+          </div>
+          <Rise d={150} className="mt-10 md:mt-0 md:col-start-8 md:col-span-5">
+            <div className="md:w-[min(100%,calc(457*var(--s)))]">
+              <Photo src={images[0]} ratio="aspect-[457/527]" sizes="(max-width: 768px) 100vw, 32vw" />
+            </div>
+          </Rise>
+        </div>
+      )
+
+    // The body as one large quotation, each line justified, then who said it.
+    case 'quote':
+      return (
+        <Rise>
+          <figure className="mx-auto w-full md:max-w-[calc(1032*var(--s))]">
+            <blockquote className={`tracking-[-0.02em] md:text-justify ${T70}`}>
+              {(s.body ?? '').split('\n').map((line, i, all) => (
+                <span key={i} className="block">
+                  {i === 0 && '“'}
+                  {line}
+                  {i === all.length - 1 && '”'}
+                </span>
+              ))}
+            </blockquote>
+            {s.cite && <figcaption className={`mt-[max(16px,calc(24*var(--s)))] ${T40}`}>— {s.cite}</figcaption>}
+          </figure>
+        </Rise>
+      )
+  }
 }
