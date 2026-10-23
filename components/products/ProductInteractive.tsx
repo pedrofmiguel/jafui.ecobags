@@ -328,7 +328,9 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               </button>
             </div>
 
-            <p className="mt-6 text-[11px] text-ink-faint leading-[1.6] whitespace-pre-line">
+            {/* In the ink, and justified so it runs edge to edge under the
+                buttons rather than stopping short of the heart. */}
+            <p className="mt-5 text-[12px] text-ink leading-[1.6] text-justify whitespace-pre-line">
               {t.product.craftNote}
             </p>
           </div>

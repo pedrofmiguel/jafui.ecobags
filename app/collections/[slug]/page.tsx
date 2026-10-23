@@ -101,7 +101,7 @@ export default async function CollectionPage({ params }: PageProps) {
         </div>
       </section>
 
-      <section className="max-w-[1400px] mx-auto px-6 sm:px-8 py-20 sm:py-24">
+      <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-20 sm:py-24">
         {products.length === 0 ? (
           <p className="py-24 text-center text-[13px] text-ink-muted">{t.shop.noResults}</p>
         ) : (

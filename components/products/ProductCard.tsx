@@ -22,16 +22,12 @@ const SURFACE = {
   paper: {
     card: 'bg-paper',
     well: 'bg-[#EFEFEF]',
-    caption: 'px-3 border-rule/30',
-    name: 'text-ink',
-    price: 'text-ink-muted',
+    caption: 'border-rule/30',
   },
   sand: {
     card: '',
     well: 'bg-jf-card',
     caption: 'border-jf-sand-line',
-    name: 'text-jf-ink',
-    price: 'text-jf-ink-soft',
   },
 }
 
@@ -91,21 +87,22 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
           onClick={toggleWishlist}
           aria-label={wished ? t.product.removeFromWishlist : t.product.saveToWishlist}
           aria-pressed={wished}
-          className="group/wish absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] transition-[background-color,scale] duration-150 hover:bg-paper active:scale-[0.96]"
+          className="absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center bg-paper/90 backdrop-blur-[2px] transition-[background-color,scale] duration-150 hover:bg-paper active:scale-[0.96]"
         >
           <Heart
-            size={13}
-            strokeWidth={1.5}
-            className={`transition-colors duration-150 ${
-              wished ? 'fill-ink stroke-ink' : 'stroke-ink-muted group-hover/wish:stroke-ink'
-            }`}
+            size={15}
+            strokeWidth={1.75}
+            className={`stroke-ink transition-colors duration-150 ${wished ? 'fill-ink' : ''}`}
           />
         </button>
       </div>
 
-      <div className={`pt-2.5 pb-3.5 border-t flex items-baseline justify-between gap-3 ${s.caption}`}>
-        <p className={`text-[12px] tracking-[0.02em] truncate ${s.name}`}>{product.name}</p>
-        <p className={`text-[12px] tabular-nums flex-shrink-0 ${s.price}`}>
+      {/* Flush with the photograph's edges, in black on either ground, and
+          heavy enough to hold up under the photograph: inset, grey and 12px,
+          the name and price were hard to read. */}
+      <div className={`pt-3 pb-3.5 border-t flex items-baseline justify-between gap-3 text-ink ${s.caption}`}>
+        <p className="text-[15px] sm:text-[16px] font-semibold truncate">{product.name}</p>
+        <p className="text-[15px] sm:text-[16px] font-medium tabular-nums flex-shrink-0">
           €{product.price.toFixed(2)}
         </p>
       </div>

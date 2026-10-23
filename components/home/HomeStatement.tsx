@@ -1,9 +1,9 @@
 'use client'
 
 import { Fragment, useEffect, useRef } from 'react'
-import Link from 'next/link'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
+import { ShopButton } from './ShopButton'
 
 /**
  * The image slots set inline in the sentence, sized in em so they scale
@@ -132,13 +132,9 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
           </div>
         </div>
 
-        <Link
-          data-statement-link
-          href="/products"
-          className="mt-10 self-end text-[14px] text-jf-ink underline decoration-1 underline-offset-[6px] transition-[color,scale] duration-150 hover:text-jf-ink-soft active:scale-[0.96]"
-        >
+        <ShopButton data-statement-link className="mt-10 self-end">
           {cta}
-        </Link>
+        </ShopButton>
       </div>
     </section>
   )

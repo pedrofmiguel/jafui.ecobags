@@ -47,7 +47,7 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-32 pb-28">
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-32 pb-28">
 
       <header className="rise flex items-baseline justify-between gap-6 mb-12">
         <div>
@@ -98,10 +98,12 @@ export default function WishlistPage() {
               </button>
             </div>
 
-            <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30">
+            {/* Flush with the photograph's edges and set as the shop's cards
+                set theirs (ProductCard). */}
+            <div className="pt-3 pb-3.5 border-t border-rule/30">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[12px] text-ink tracking-[0.02em] truncate">{item.name}</p>
-                <p className="text-[12px] text-ink-muted tabular-nums flex-shrink-0">
+                <p className="text-[15px] sm:text-[16px] font-semibold text-ink truncate">{item.name}</p>
+                <p className="text-[15px] sm:text-[16px] font-medium text-ink tabular-nums flex-shrink-0">
                   €{item.price.toFixed(2)}
                 </p>
               </div>

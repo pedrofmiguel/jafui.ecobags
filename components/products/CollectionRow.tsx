@@ -16,8 +16,8 @@ interface CollectionRowProps {
 }
 
 const SURFACE = {
-  paper: { heading: 'text-ink', text: 'text-ink-muted', link: 'text-ink-muted hover:text-ink', cover: 'bg-[#D9D9D9]' },
-  sand: { heading: 'text-jf-ink', text: 'text-jf-ink-soft', link: 'text-jf-ink-soft hover:text-jf-ink', cover: 'bg-jf-linen' },
+  paper: { heading: 'text-ink', text: 'text-ink-muted', link: 'text-ink', cover: 'bg-[#D9D9D9]' },
+  sand: { heading: 'text-jf-ink', text: 'text-jf-ink-soft', link: 'text-jf-ink', cover: 'bg-jf-linen' },
 }
 
 /**
@@ -62,15 +62,19 @@ export function CollectionRow({
             coleção's picture started lower than the pieces beside it and the
             row never lined up. */}
         <div className="relative">
+          {/* Underlined and with an arrow at rest, not only on hover: in
+              small grey type with nothing to mark it, it read as a caption. */}
           <Link
             href={`/collections/${collection.slug}`}
-            className={`group absolute -top-7 left-0 text-[12px] transition-colors duration-150 ${s.link}`}
+            className={`group absolute -top-8 left-0 inline-flex items-center gap-1.5 text-[13px] ${s.link}`}
           >
-            {seeLabel}
+            <span className="underline decoration-1 underline-offset-[5px]">{seeLabel}</span>
             <span
               aria-hidden
-              className="block h-px w-full bg-current origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
-            />
+              className="transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:translate-x-1 motion-reduce:transition-none"
+            >
+              →
+            </span>
           </Link>
 
           {/* Same ratio as a ProductCard's photograph, so the cover and the

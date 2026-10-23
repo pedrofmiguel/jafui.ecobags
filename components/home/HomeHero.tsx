@@ -1,10 +1,12 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { ArrowDown } from 'lucide-react'
+import { useLenis } from 'lenis/react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
+import { ShopButton } from './ShopButton'
 
 interface Piece {
   file: string
@@ -27,6 +29,8 @@ interface Piece {
   mw: string
   /** Left out of the smaller collage below lg. */
   wideOnly?: boolean
+  /** Carries the woven label on its corner (Label). */
+  label?: boolean
 }
 
 /**
@@ -35,12 +39,96 @@ interface Piece {
  */
 const PIECES: Piece[] = [
   { file: 'scrap-rust.webp', color: 'var(--color-jf-rust)', ratio: '4 / 3', width: 800, height: 600, depth: 0.6, rot: -7, x: '46%', y: '14%', w: '15%', mx: '2%', my: '6%', mw: '32%' },
-  { file: 'product-cintura.webp', color: 'var(--color-jf-linen)', ratio: '1 / 1', width: 1000, height: 1000, depth: 1, rot: 4, x: '57%', y: '30%', w: '18%', mx: '30%', my: '26%', mw: '38%' },
-  { file: 'scrap-olive.webp', color: 'var(--color-jf-olive)', ratio: '5 / 4', width: 800, height: 640, depth: 0.4, rot: 9, x: '73%', y: '12%', w: '13%', mx: '68%', my: '4%', mw: '28%' },
-  { file: 'scrap-ochre.webp', color: 'var(--color-jf-ochre)', ratio: '4 / 3', width: 800, height: 600, depth: 0.8, rot: -4, x: '72%', y: '52%', w: '16%', mx: '0%', my: '0%', mw: '0%', wideOnly: true },
-  { file: 'product-tiracolo.webp', color: 'var(--color-jf-linen)', ratio: '3 / 4', width: 750, height: 1000, depth: 0.9, rot: 6, x: '84%', y: '34%', w: '15%', mx: '64%', my: '44%', mw: '30%' },
-  { file: 'label.webp', color: 'var(--color-jf-label)', ratio: '2 / 1', width: 400, height: 200, depth: 1.2, rot: -12, x: '50%', y: '60%', w: '5%', mx: '0%', my: '0%', mw: '0%', wideOnly: true },
+  { file: 'product-cintura.webp', color: 'var(--color-jf-linen)', ratio: '1 / 1', width: 1000, height: 1000, depth: 1, rot: 4, x: '57%', y: '30%', w: '18%', mx: '30%', my: '26%', mw: '38%', label: true },
+  { file: 'scrap-olive.webp', color: 'var(--color-jf-olive)', ratio: '5 / 4', width: 800, height: 640, depth: 0.4, rot: 9, x: '71%', y: '11%', w: '13%', mx: '68%', my: '4%', mw: '28%' },
+  { file: 'scrap-ochre.webp', color: 'var(--color-jf-ochre)', ratio: '4 / 3', width: 800, height: 600, depth: 0.8, rot: -4, x: '70%', y: '52%', w: '15%', mx: '0%', my: '0%', mw: '0%', wideOnly: true },
+  // Its right edge, rotation included, stays inside the page's right margin
+  // (the line the header's glyphs end on) rather than running off the window.
+  { file: 'product-tiracolo.webp', color: 'var(--color-jf-linen)', ratio: '3 / 4', width: 750, height: 1000, depth: 0.9, rot: 6, x: '80%', y: '33%', w: '14%', mx: '64%', my: '44%', mw: '30%' },
 ]
+
+/**
+ * The mark as a woven label, the way it is sewn onto every piece: black,
+ * the mark in white, a little askew across the corner of the bag that
+ * carries it. Placed inside that bag's box, so it sits on the same corner
+ * whatever the window's shape and sinks with the bag as the hero scrolls
+ * away. It lands after the pieces.
+ */
+const LABEL_ROT = -6
+
+function Label() {
+  return (
+    <div data-label className="absolute -left-[12%] -bottom-[10%] w-[36%]">
+      <div
+        className="jf-piece-inner"
+        data-rot={LABEL_ROT}
+        style={{ '--rot': `${LABEL_ROT}deg` } as React.CSSProperties}
+      >
+        <div className="jf-shadow aspect-square bg-jf-label p-[14%]">
+          <Image
+            src="/brand/jafui-mark-white.png"
+            alt=""
+            width={609}
+            height={604}
+            sizes="100px"
+            className="w-full h-auto"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Ascenders and descenders are thin strokes; they count for this much of a full line's weight. */
+const STROKE_WEIGHT = 0.5
+
+/**
+ * Optical corrections for the headline, measured from the font itself so
+ * they hold for whatever title is typed in Textos.
+ *
+ * - Left: each line moves left by its first letter's side bearing, so the
+ *   ink (not the letter's box) starts on the column edge the logo and the
+ *   lines below start on. At 170px the "h" of "história" otherwise starts
+ *   about 10px in.
+ * - Top: the line height is even, but the space the eye reads between lines
+ *   is not. A line of short letters ("com") leaves a hole above it that a
+ *   line with ascenders or accents ("história") fills. Each gap is measured
+ *   from the ink, the thin strokes counting half, and every gap is set to
+ *   their average.
+ *
+ * Both are in em, so they scale with the type.
+ */
+function opticalLines(heading: HTMLElement) {
+  const wraps = Array.from(heading.querySelectorAll<HTMLElement>('[data-line]'))
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx || wraps.length === 0) return
+
+  const style = getComputedStyle(heading)
+  const size = 1000
+  ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`
+  const measure = (text: string) => {
+    const m = ctx.measureText(text)
+    return {
+      bearing: m.actualBoundingBoxLeft / size,
+      ascent: m.actualBoundingBoxAscent / size,
+      descent: m.actualBoundingBoxDescent / size,
+    }
+  }
+
+  const xHeight = measure('x').ascent
+  const leading = parseFloat(style.lineHeight) / parseFloat(style.fontSize)
+  const lines = wraps.map((w) => measure(w.textContent ?? ''))
+  const top = (l: (typeof lines)[number]) => xHeight + STROKE_WEIGHT * Math.max(0, l.ascent - xHeight)
+  const bottom = (l: (typeof lines)[number]) => STROKE_WEIGHT * l.descent
+
+  const gaps = lines.slice(1).map((l, i) => leading - bottom(lines[i]) - top(l))
+  const even = gaps.reduce((sum, g) => sum + g, 0) / (gaps.length || 1)
+
+  wraps.forEach((w, i) => {
+    w.style.setProperty('--jf-nudge-x', `${lines[i].bearing}em`)
+    w.style.setProperty('--jf-nudge-y', i === 0 ? '0em' : `${even - gaps[i - 1]}em`)
+  })
+}
 
 /** Resolves once an image has loaded or failed, whichever comes first. */
 function settled(img: HTMLImageElement) {
@@ -82,14 +170,38 @@ export function HomeHero({
   title,
   sub,
   cta,
+  scrollLabel,
 }: {
   title: string
   /** The lines under the headline, one per entry (Textos: the two "Frase" lines). */
   sub: string[]
   cta: string
+  /** The scroll arrow's name for screen readers. */
+  scrollLabel: string
 }) {
   const root = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const lenis = useLenis()
+
+  // Once the face has loaded, since the corrections are measured from it.
+  // The lines are still below their clips then, so they rise already in place.
+  useEffect(() => {
+    let live = true
+    document.fonts.ready.then(() => {
+      if (live && heading.current) opticalLines(heading.current)
+    })
+    return () => {
+      live = false
+    }
+  }, [title])
+
+  /** On to the statement, through Lenis so the glide matches the wheel's. */
+  function scrollOn() {
+    const next = root.current?.nextElementSibling
+    if (!(next instanceof HTMLElement)) return
+    if (lenis) lenis.scrollTo(next)
+    else next.scrollIntoView({ behavior: 'smooth' })
+  }
 
   useGSAP(
     () => {
@@ -117,26 +229,18 @@ export function HomeHero({
 
         Promise.race([ready, timeout]).then(() => {
           if (!live) return
+          const from = { opacity: 0, y: -24, rotation: (_: number, el: HTMLElement) => Number(el.dataset.rot) + 6 }
+          const to = {
+            opacity: 1,
+            y: 0,
+            rotation: (_: number, el: HTMLElement) => Number(el.dataset.rot),
+            duration: 1.6,
+            ease: 'power3.out',
+          }
           intro = gsap
             .timeline({ delay: 0.2 })
-            .fromTo(
-              '[data-piece] .jf-piece-inner',
-              { opacity: 0, y: -24, rotation: (_: number, el: HTMLElement) => Number(el.dataset.rot) + 6 },
-              {
-                opacity: 1,
-                y: 0,
-                rotation: (_: number, el: HTMLElement) => Number(el.dataset.rot),
-                duration: 1.6,
-                ease: 'power3.out',
-                stagger: 0.14,
-              }
-            )
-            .fromTo(
-              '[data-logo] .jf-piece-inner',
-              { opacity: 0, y: 14 },
-              { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' },
-              '-=1.1'
-            )
+            .fromTo('[data-piece] > .jf-piece-inner', from, { ...to, stagger: 0.14 })
+            .fromTo('[data-label] .jf-piece-inner', from, to, '-=1.1')
         })
 
         return () => {
@@ -172,20 +276,25 @@ export function HomeHero({
           {title.split('\n').map((line, i) => (
             // Each line in its own clip, so it rises out of nothing. The
             // padding and matching negative margin widen the clip past the
-            // tight line height, so accents and descenders are not cut.
-            <span key={i} className="block overflow-hidden py-[0.08em] -my-[0.08em]">
+            // tight line height, so accents and descenders are not cut. The
+            // nudges are the optical corrections (opticalLines).
+            <span
+              key={i}
+              data-line
+              className="block overflow-hidden py-[0.08em] mb-[-0.08em] mt-[calc(var(--jf-nudge-y,0em)_-_0.08em)] ml-[var(--jf-nudge-x,0em)]"
+            >
               <span className="jf-line block">{line}</span>
             </span>
           ))}
         </h1>
 
         {/* Right under the headline: the lines that sat under the mark on
-            the old green opening, set the same way (small, uppercase, wide),
-            then the way into the shop. */}
+            the old green opening, set the same way (uppercase, wide), then
+            the way into the shop. */}
         {sub.some(Boolean) && (
           <p
             data-hero-fade
-            className="mt-8 sm:mt-10 text-[10px] sm:text-[11px] lg:text-[12px] leading-[1.8] tracking-[0.16em] uppercase text-jf-ink"
+            className="mt-8 sm:mt-10 text-[12px] sm:text-[13px] lg:text-[14px] leading-[1.55] tracking-[0.14em] uppercase font-medium text-jf-ink"
           >
             {sub.filter(Boolean).map((line, i) => (
               <span key={i} className="block">
@@ -194,18 +303,32 @@ export function HomeHero({
             ))}
           </p>
         )}
-        <Link
-          data-hero-fade
-          href="/products"
-          className="mt-6 inline-block text-[14px] text-jf-ink underline decoration-1 underline-offset-[6px] transition-[color,scale] duration-150 hover:text-jf-ink-soft active:scale-[0.96]"
-        >
+        <ShopButton data-hero-fade className="mt-8">
           {cta}
-        </Link>
+        </ShopButton>
       </div>
 
+      {/* The hero fills the screen from lg, and nothing below it shows, so
+          the arrow says there is more. Below lg the collage already runs
+          off the bottom of the screen and says it. */}
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-10 mt-auto pt-10 pb-8 max-lg:hidden">
+        <button
+          type="button"
+          data-hero-fade
+          onClick={scrollOn}
+          aria-label={scrollLabel}
+          className="flex size-11 items-center justify-center rounded-full border border-jf-ink/35 text-jf-ink transition-[border-color,scale] duration-150 hover:border-jf-ink active:scale-[0.96]"
+        >
+          <ArrowDown size={17} strokeWidth={1.5} className="jf-nudge" />
+        </button>
+      </div>
+
+      {/* From lg the collage covers the hero, but only as wide as the page's
+          column (1440), so on a wider window its pieces keep the same place
+          beside the type and inside the right margin. */}
       <div
         aria-hidden
-        className="jf-collage relative z-0 h-[min(100vw,560px)] sm:h-[min(72vw,520px)] lg:absolute lg:inset-0 lg:h-auto"
+        className="jf-collage relative z-0 h-[min(100vw,560px)] sm:h-[min(72vw,520px)] lg:absolute lg:inset-0 lg:mx-auto lg:max-w-[1440px] lg:h-auto"
       >
         {PIECES.map((p) => (
           <div
@@ -237,30 +360,9 @@ export function HomeHero({
                 className="jf-shadow"
               />
             </div>
+            {p.label && <Label />}
           </div>
         ))}
-
-        {/* The mark on a sand tile: upright always, and left out of the
-            scroll-away and (later) the cursor parallax, so it always reads
-            cleanly. */}
-        <div
-          data-logo
-          className="jf-piece"
-          style={{ '--x': '58%', '--y': '62%', '--w': '12.5%', '--mx': '6%', '--my': '58%', '--mw': '26%' } as React.CSSProperties}
-        >
-          <div className="jf-piece-inner">
-            <div className="jf-shadow aspect-square bg-jf-sand p-[16%]">
-              <Image
-                src="/brand/jafui-mark-black.png"
-                alt=""
-                width={609}
-                height={604}
-                sizes="180px"
-                className="w-full h-auto"
-              />
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   )

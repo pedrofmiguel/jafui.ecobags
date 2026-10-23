@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import type { AboutSlideCopy } from '@/lib/copy'
+import { slugify } from '@/lib/slug'
 
 // ─── Types ───────────────────────────────────────────────────
 
@@ -246,6 +247,34 @@ const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.0
 const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
 
 const pad = (n: number) => String(n).padStart(2, '0')
+
+// ─── Matching a piece to the Loja ────────────────────────────
+
+const SMALL_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'para', 'com'])
+
+/** A name's words, without accents, small words or a plural "s": "Sacos de Praia" is saco, praia. */
+function words(slug: string) {
+  return slug
+    .split('-')
+    .filter((w) => w && !SMALL_WORDS.has(w))
+    .map((w) => w.replace(/s$/, ''))
+}
+
+/**
+ * The Tipos de Produto (by slug) a piece of O Que Criamos names, for when
+ * none were picked for it in Textos: those whose name holds every word of
+ * the piece's. "Bolsas de cintura" finds "Bolsa cintura pequena" and "Bolsa
+ * de cintura grande"; "Acessórios" finds nothing, and stays a plain card
+ * until types are picked for it.
+ */
+function matchingTypes(item: string, typeSlugs: string[]) {
+  const wanted = words(slugify(item))
+  if (wanted.length === 0) return []
+  return [...new Set(typeSlugs)].filter((slug) => {
+    const have = words(slug)
+    return wanted.every((w) => have.includes(w))
+  })
+}
 
 /** `*word*` becomes the same family at a heavier weight. */
 function Accent({ text }: { text: string }) {
@@ -649,11 +678,12 @@ export function AboutContent({
               : Array.from({ length: s.slots }, (_, i) => s.images?.[i]),
       captions: over?.captions?.length ? over.captions : s.captions,
       // A piece opens the Loja filtered to the types picked for it, all of
-      // them at once.
-      hrefs: s.items?.map((_, i) => {
-        const slugs = [
+      // them at once; with none picked, to the types its name matches.
+      hrefs: s.items?.map((item, i) => {
+        const picked = [
           ...new Set((over?.shopTypes?.[i] ?? []).map((id) => typeSlugs?.[id]).filter(Boolean)),
         ]
+        const slugs = picked.length ? picked : matchingTypes(item, Object.values(typeSlugs ?? {}))
         return slugs.length ? `/products?tipo=${slugs.join(',')}` : s.hrefs?.[i]
       }),
     }
@@ -950,7 +980,10 @@ function Composition({ s }: { s: SectionDef }) {
     // into the Loja.
     case 'catalogue':
       return (
-        <ol className="grid grid-cols-2 md:grid-cols-5 gap-x-[max(14px,calc(28*var(--s)))] gap-y-[max(28px,calc(48*var(--s)))] md:max-w-[calc(1308*var(--s))]">
+        // Across the whole column, the room shared out between the cards:
+        // held to the frame's width it stopped short of the right margin
+        // whenever the window was shorter than the frame.
+        <ol className="grid grid-cols-2 md:grid-cols-5 gap-x-[max(14px,calc(28*var(--s)))] md:gap-x-[max(32px,calc(64*var(--s)))] gap-y-[max(28px,calc(48*var(--s)))]">
           {(s.items ?? []).map((item, i) => {
             const href = s.hrefs?.[i]
             const card = (

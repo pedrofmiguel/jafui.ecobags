@@ -127,25 +127,33 @@ export function Navbar() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
-        <div className="flex items-start justify-between p-6 sm:p-8">
+        {/* The pages' own column (1440 wide, 40px in), so the mark and the
+            glyphs share the left and right edges of the content under them. */}
+        <div className="mx-auto max-w-[1440px] flex items-start justify-between px-6 sm:px-10 py-6 sm:py-8">
 
-          <Link href="/" aria-label="Já Fui" className="relative pointer-events-auto">
-            <Image
-              src="/brand/jafui-mark-black.png"
-              alt=""
-              width={609}
-              height={604}
-              className={`${mark} ${light ? 'opacity-0' : 'opacity-100'}`}
-              priority
-            />
-            <Image
-              src="/brand/jafui-mark-white.png"
-              alt=""
-              width={609}
-              height={604}
-              className={`${mark} absolute inset-0 ${light ? 'opacity-100' : 'opacity-0'}`}
-              priority
-            />
+          {/* A block with room around the mark: as an inline link the
+              clickable box followed the line, not the image, and was no
+              bigger than the mark. The negative margin keeps the mark where
+              it was while the padding widens what takes the click. */}
+          <Link href="/" aria-label="Já Fui" className="pointer-events-auto block -m-3 p-3">
+            <span className="relative block">
+              <Image
+                src="/brand/jafui-mark-black.png"
+                alt=""
+                width={609}
+                height={604}
+                className={`${mark} ${light ? 'opacity-0' : 'opacity-100'}`}
+                priority
+              />
+              <Image
+                src="/brand/jafui-mark-white.png"
+                alt=""
+                width={609}
+                height={604}
+                className={`${mark} absolute inset-0 ${light ? 'opacity-100' : 'opacity-0'}`}
+                priority
+              />
+            </span>
           </Link>
 
           <div className="flex items-center gap-5 pointer-events-auto">

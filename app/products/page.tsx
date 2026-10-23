@@ -133,7 +133,7 @@ export default async function ProductsPage() {
   )
 
   return (
-    <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-28 pb-28">
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-28 pb-28">
       {/* The filters read the URL through useSearchParams, which needs a
           boundary if this route is ever prerendered. The plain rows are the
           honest fallback: the Loja without its filters. */}

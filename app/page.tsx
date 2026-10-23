@@ -79,15 +79,16 @@ export default async function HomePage() {
           title={t.home.hero.title}
           sub={[t.home.tagline, t.home.taglineSecond]}
           cta={t.home.hero.cta}
+          scrollLabel={t.home.hero.scroll}
         />
         <HomeStatement text={t.home.statement} cta={t.home.hero.cta} />
 
         {/* ── Coleções ──────────────────────────────────────────
             The ones featured in the backoffice, one row each: the cover,
             then three of its pieces. Each fades up as it scrolls into view. */}
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-16 sm:pt-24 pb-24 sm:pb-32">
+        <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-16 sm:pt-24 pb-24 sm:pb-32">
           {collections.map((collection) => (
-            <ScrollReveal key={collection.id} className="mb-24 sm:mb-32">
+            <ScrollReveal key={collection.id} className="mb-16 sm:mb-24">
               <CollectionRow
                 collection={collection}
                 preview={3}

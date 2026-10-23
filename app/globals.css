@@ -209,6 +209,21 @@
     opacity: 0;
   }
 
+  /* The hero's scroll arrow drifts down and back, slowly enough to read as
+     a hint rather than an alarm. */
+  .jf-nudge {
+    animation: jf-nudge 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  @keyframes jf-nudge {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+
   /* Front page coleção rows fade up as they scroll into view (ScrollReveal). */
   .scroll-reveal {
     opacity: 0;

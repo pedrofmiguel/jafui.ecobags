@@ -112,6 +112,7 @@ const pt = {
     hero: {
       title: 'Tecidos\ncom\nhistória.',
       cta: 'Ver a loja',
+      scroll: 'Descer',
     },
     /* [name] is an image slot (cortina, sofa or tua), {words} are set
        muted, and a line break starts a new line. */
@@ -379,6 +380,7 @@ const en: Dictionary = {
     hero: {
       title: 'Fabrics\nwith a\nhistory.',
       cta: 'Visit the shop',
+      scroll: 'Scroll down',
     },
     statement: 'I was a [cortina] curtain,\na sofa [sofa] and a sheet.\nNow I am [tua] yours.',
   },

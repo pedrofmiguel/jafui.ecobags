@@ -21,7 +21,7 @@ export function Footer() {
 
   return (
     <footer className="bg-ground">
-      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pt-16 pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-10">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-16 pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-10">
 
         <Image
           src="/brand/jafui-mark-black.png"
@@ -46,7 +46,7 @@ export function Footer() {
         </nav>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="text-[11px] text-ink-faint tabular-nums">
           © {new Date().getFullYear()} {t.footer.rights}
         </p>
