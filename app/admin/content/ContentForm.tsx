@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { uploadPhoto } from '@/lib/photo-upload'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -89,10 +91,6 @@ function Section({
   )
 }
 
-function aboutPhotoPath(file: File): string {
-  const ext = file.name.split('.').pop()
-  return `about/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-}
 
 const photoCount = (n: number) => `${n} ${n === 1 ? 'fotografia' : 'fotografias'}`
 
@@ -339,17 +337,11 @@ export function ContentForm({
       )
     }
     setUploadingId(id)
-    const supabase = createClient()
     const urls: string[] = []
     for (const file of files) {
-      const path = aboutPhotoPath(file)
-      const { error } = await supabase.storage.from('product-images').upload(path, file)
-      if (error) {
-        toast.error(`Erro no upload: ${error.message}`)
-      } else {
-        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-        urls.push(data.publicUrl)
-      }
+      const result = await uploadPhoto('about', file)
+      if ('error' in result) toast.error(`Erro no upload: ${result.error}`)
+      else urls.push(result.url)
     }
     if (urls.length > 0) addAboutPhotos(id, urls)
     setUploadingId(null)
@@ -761,8 +753,7 @@ export function ContentForm({
                       {images.map((src, i) => (
                         <div key={src} className="flex gap-3 items-start">
                           <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
-                            <img src={src} alt="" className="w-full h-full object-cover" />
+                            <Image src={src} alt="" fill sizes="80px" className="object-cover" />
                             <button
                               type="button"
                               aria-label={`Remover fotografia ${i + 1}`}

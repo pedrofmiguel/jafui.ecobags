@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { uploadPhoto } from '@/lib/photo-upload'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,12 +13,6 @@ import { toast } from 'sonner'
 import { Upload, X, Trash2 } from 'lucide-react'
 import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/adminStyles'
 import type { Collection } from '@/types'
-
-/** Kept at module scope: Date.now() and Math.random() trip react-hooks/purity. */
-function uploadPath(file: File): string {
-  const ext = file.name.split('.').pop()
-  return `collections/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-}
 
 export function EditCollectionForm({ collection }: { collection: Collection }) {
   const router = useRouter()
@@ -35,15 +31,9 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    const supabase = createClient()
-    const path = uploadPath(file)
-    const { error } = await supabase.storage.from('product-images').upload(path, file)
-    if (error) {
-      toast.error(`Erro no upload da imagem: ${error.message}`)
-    } else {
-      const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-      setImage(data.publicUrl)
-    }
+    const result = await uploadPhoto('collections', file)
+    if ('error' in result) toast.error(`Erro no upload da imagem: ${result.error}`)
+    else setImage(result.url)
     setUploading(false)
     // Lets the same file be chosen again after a removal.
     e.target.value = ''
@@ -95,8 +85,7 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
           <Label className={labelClass}>Fotografia</Label>
           {image ? (
             <div className="relative w-full max-w-[220px] aspect-[4/3] rounded-sm overflow-hidden bg-gray-100">
-              {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
-              <img src={image} alt="" className="w-full h-full object-cover" />
+              <Image src={image} alt="" fill sizes="220px" className="object-cover" />
               <button
                 type="button"
                 onClick={() => setImage(null)}

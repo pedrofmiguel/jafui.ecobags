@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { slugify } from '@/lib/slug'
 import { variantImages } from '@/lib/products'
+import { uploadPhoto } from '@/lib/photo-upload'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,16 +44,6 @@ interface VariantDraft {
   loadedStock: number | null
   /** Ticked to put a variant that is off the shop with stock left back on sale. */
   relist?: boolean
-}
-
-/**
- * Collision-resistant storage path. Kept at module scope: Date.now() and
- * Math.random() are impure, and calling them inside the component body trips
- * react-hooks/purity even though these only ever run from event handlers.
- */
-function uploadPath(folder: string, file: File): string {
-  const ext = file.name.split('.').pop()
-  return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 }
 
 export function ProductForm({ product, tags, categories, collections, mode }: ProductFormProps) {
@@ -99,17 +91,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     const files = e.target.files
     if (!files || files.length === 0) return
     setUploading(true)
-    const supabase = createClient()
     const urls: string[] = []
     for (const file of Array.from(files)) {
-      const path = uploadPath('products', file)
-      const { error } = await supabase.storage.from('product-images').upload(path, file)
-      if (error) {
-        toast.error(`Erro no upload: ${error.message}`)
-      } else {
-        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-        urls.push(data.publicUrl)
-      }
+      const result = await uploadPhoto('products', file)
+      if ('error' in result) toast.error(`Erro no upload: ${result.error}`)
+      else urls.push(result.url)
     }
     setImages((prev) => [...prev, ...urls])
     setUploading(false)
@@ -191,17 +177,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     const files = e.target.files
     if (!files || files.length === 0) return
     setUploading(true)
-    const supabase = createClient()
     const urls: string[] = []
     for (const file of Array.from(files)) {
-      const path = uploadPath('variants', file)
-      const { error } = await supabase.storage.from('product-images').upload(path, file)
-      if (error) {
-        toast.error(`Erro no upload da imagem: ${error.message}`)
-      } else {
-        const { data } = supabase.storage.from('product-images').getPublicUrl(path)
-        urls.push(data.publicUrl)
-      }
+      const result = await uploadPhoto('variants', file)
+      if ('error' in result) toast.error(`Erro no upload da imagem: ${result.error}`)
+      else urls.push(result.url)
     }
     // Appends, so picking a second batch adds to the gallery instead of
     // replacing what was already uploaded.
@@ -438,10 +418,9 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
         <div className="flex flex-wrap gap-2">
           {images.map((url) => (
             <div key={url} className="relative w-20 h-20 bg-gray-100 overflow-hidden rounded-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element -- next.config sets
-                  images.unoptimized, so next/image would add no optimisation here,
-                  and these are small admin-only thumbnails. */}
-              <img src={url} alt="" className="w-full h-full object-cover" />
+              {/* Resized, never the original: a phone photo is several MB,
+                  and every download of it is paid for in Supabase egress. */}
+              <Image src={url} alt="" fill sizes="80px" className="object-cover" />
               <button
                 type="button"
                 onClick={() => removeImage(url)}
@@ -550,8 +529,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
               <div className="flex flex-col gap-1">
                 {v.images.map((img) => (
                   <div key={img} className="relative w-14 h-16 overflow-hidden rounded-sm bg-gray-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- see note above */}
-                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <Image src={img} alt="" fill sizes="56px" className="object-cover" />
                     <button
                       type="button"
                       onClick={() => removeVariantImage(v.id, img)}
