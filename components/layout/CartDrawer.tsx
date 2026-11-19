@@ -3,9 +3,10 @@
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useCartStore } from '@/lib/stores/cart'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Minus, Plus, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { formatPrice } from '@/lib/format'
 
 interface CartDrawerProps {
   open: boolean
@@ -13,22 +14,25 @@ interface CartDrawerProps {
 }
 
 const button = 'block text-center text-[13px] py-3.5 transition-[background-color,color,scale] duration-150 active:scale-[0.96]'
-const stepper =
-  'w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]'
 
 /**
  * The basket, from the header. Set in the cart page's language rather than
  * the old sand theme: white, the 11px faint label over the title, lines
  * ruled off with the same hairline, the total under a black rule, and the
- * site's two buttons. The links are styled links, not links wrapped round
+ * checkout button. The links are styled links, not links wrapped round
  * buttons, which made two nested controls out of one.
+ *
+ * It is the only cart: the /cart page repeated the same lines, total and
+ * button, so the drawer no longer links to it. What /cart added, the note on
+ * how paying works, sits here above the button instead, so the shortcut to
+ * checkout no longer skips it.
  *
  * It slides fully in from the right on the iOS drawer curve, and leaves a
  * little faster than it came.
  */
 export function CartDrawer({ open, onClose }: CartDrawerProps) {
-  const { items, removeItem, updateQuantity, totalPrice } = useCartStore()
-  const { t } = useT()
+  const { items, removeItem, totalPrice } = useCartStore()
+  const { t, locale } = useT()
   // Counted the way the header's badge counts, so the two always agree.
   const pieces = items.reduce((n, i) => n + i.quantity, 0)
 
@@ -51,7 +55,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
           </div>
           <SheetClose
             aria-label={t.cart.close}
-            className="-mr-1.5 p-1.5 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+            className="-mr-[13px] -mt-[13px] grid place-items-center size-11 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
           >
             <X size={18} strokeWidth={1.5} />
           </SheetClose>
@@ -88,10 +92,6 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                       {item.image && (
                         <Image src={item.image} alt="" fill sizes="88px" className="object-cover" />
                       )}
-                      <span
-                        aria-hidden
-                        className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-                      />
                     </Link>
 
                     <div className="flex-1 min-w-0 flex flex-col">
@@ -104,7 +104,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                           {item.name}
                         </Link>
                         <p className="text-[15px] text-ink tabular-nums flex-shrink-0">
-                          €{(item.price * item.quantity).toFixed(2)}
+                          {formatPrice(item.price * item.quantity, locale)}
                         </p>
                       </div>
 
@@ -114,29 +114,14 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                         </p>
                       )}
 
-                      <div className="flex items-center gap-3 mt-auto pt-4">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.product_id, item.quantity - 1, item.variant?.id)}
-                          aria-label={t.cart.decrease}
-                          className={stepper}
-                        >
-                          <Minus size={12} strokeWidth={1.5} />
-                        </button>
-                        <span className="text-[14px] w-6 text-center tabular-nums">{item.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.product_id, item.quantity + 1, item.variant?.id)}
-                          aria-label={t.cart.increase}
-                          className={stepper}
-                        >
-                          <Plus size={12} strokeWidth={1.5} />
-                        </button>
+                      {/* No quantity: every piece is one of a kind. A 44px
+                          target, overhanging so the icon keeps its place. */}
+                      <div className="flex items-center gap-3 mt-auto pt-2">
                         <button
                           type="button"
                           onClick={() => removeItem(item.product_id, item.variant?.id)}
                           aria-label={t.cart.remove}
-                          className="ml-auto p-1 -mr-1 text-ink-faint hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+                          className="ml-auto -mr-[15px] -mb-[15px] grid place-items-center size-11 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
                         >
                           <Trash2 size={14} strokeWidth={1.5} />
                         </button>
@@ -150,24 +135,25 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             <footer className="px-6 sm:px-8 pt-6 pb-8 border-t border-ink">
               <div className="flex items-baseline justify-between text-[15px] text-ink">
                 <span>{t.cart.total}</span>
-                <span className="tabular-nums">€{totalPrice().toFixed(2)}</span>
+                <span className="tabular-nums">{formatPrice(totalPrice(), locale)}</span>
               </div>
-              <div className="mt-6 grid gap-3">
+              <p className="mt-4 text-[13px] text-ink-muted leading-[1.55]">
+                {t.cart.processNote}{' '}
                 <Link
-                  href="/checkout"
+                  href="/como-funciona"
                   onClick={onClose}
-                  className={`${button} bg-ink text-paper hover:bg-ink-muted`}
+                  className="text-ink underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
                 >
-                  {t.cart.checkout}
+                  {t.cart.processLink}
                 </Link>
-                <Link
-                  href="/cart"
-                  onClick={onClose}
-                  className={`${button} border border-ink text-ink hover:bg-ink hover:text-paper`}
-                >
-                  {t.cart.viewCart}
-                </Link>
-              </div>
+              </p>
+              <Link
+                href="/checkout"
+                onClick={onClose}
+                className={`mt-6 ${button} bg-ink text-paper hover:bg-ink-muted`}
+              >
+                {t.cart.checkout}
+              </Link>
             </footer>
           </>
         )}

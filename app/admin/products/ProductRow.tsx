@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Star } from 'lucide-react'
 import { DeleteProductButton } from './DeleteProductButton'
+import { formatPrice } from '@/lib/format'
 
 interface Props {
   product: {
@@ -49,7 +50,7 @@ export function ProductRow({ product: p }: Props) {
           )}
         </span>
       </td>
-      <td className="px-4 py-3.5 text-gray-500 text-sm">€{Number(p.price).toFixed(2)}</td>
+      <td className="px-4 py-3.5 text-gray-500 text-sm">{formatPrice(p.price)}</td>
       <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={toggleActive}

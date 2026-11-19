@@ -122,6 +122,11 @@ alter table products
 
 create index if not exists products_collection_id_idx on products(collection_id);
 
+-- Folded in from migrations/2026-10-02-variant-colour-and-accents.sql.
+-- The hero band behind a featured coleção, as a hex colour.
+alter table collections
+  add column if not exists accent_color text;
+
 
 
 create table if not exists product_variants (
@@ -154,6 +159,25 @@ update product_variants
    set images = array[image]
  where image is not null and image <> '' and images = '{}';
 
+-- Folded in from migrations/2026-10-02-variant-colour-and-accents.sql.
+-- A colour option's swatch; null for a group of sizes or materials.
+alter table product_variants
+  add column if not exists color text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'product_variants_color_hex') then
+    alter table product_variants
+      add constraint product_variants_color_hex
+      check (color is null or color ~* '^#[0-9a-f]{6}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'collections_accent_hex') then
+    alter table collections
+      add constraint collections_accent_hex
+      check (accent_color is null or accent_color ~* '^#[0-9a-f]{6}$');
+  end if;
+end $$;
+
 create table if not exists product_tags (
   product_id uuid not null references products(id) on delete cascade,
   tag_id uuid not null references tags(id) on delete cascade,
@@ -169,6 +193,18 @@ create table if not exists store_locations (
   website text,
   created_at timestamptz not null default now()
 );
+
+-- Folded in from migrations/2026-10-03-store-maps-query.sql: a place is
+-- found by what you would type into Google Maps, so coordinates are optional.
+alter table store_locations
+  add column if not exists maps_query text;
+
+update store_locations
+set maps_query = trim(both ' ' from coalesce(name, '') || ', ' || coalesce(address, ''))
+where maps_query is null;
+
+alter table store_locations alter column lat drop not null;
+alter table store_locations alter column lng drop not null;
 
 
 -- ============================================================
@@ -232,6 +268,7 @@ create table if not exists orders (
 
 alter table orders
   add column if not exists shipping_method text not null default 'pickup',
+  add column if not exists country text,
   add column if not exists shipping_fee numeric(10,2) not null default 0,
   add column if not exists sent_at timestamptz,
   add column if not exists coupon_code text,

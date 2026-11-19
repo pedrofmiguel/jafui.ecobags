@@ -6,6 +6,7 @@ import { OrderActions } from './OrderActions'
 import { estimateShipping, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
 import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -157,13 +158,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <span className="text-[#0D0D0D]">
             {shippingMethodLabel(order.shipping_method)}
             {Number(order.shipping_fee) > 0 && (
-              <span className="text-gray-600"> — €{Number(order.shipping_fee).toFixed(2)}</span>
+              <span className="text-gray-600"> — {formatPrice(order.shipping_fee)}</span>
             )}
           </span>
           <span className="text-gray-600">Morada</span>
           <span className="text-[#0D0D0D]">
             {order.address !== '-'
-              ? `${order.address}, ${order.city} ${order.postal_code}`
+              ? `${order.address}, ${order.city} ${order.postal_code}${order.country ? `, ${order.country}` : ''}`
               : 'Entrega em mãos (Porto)'}
           </span>
           {order.notes && (
@@ -193,7 +194,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 )}
                 <p className="text-[13px] text-gray-600 mt-0.5">×{item.quantity}</p>
               </div>
-              <p className="text-sm text-[#0D0D0D] font-semibold">€{(Number(item.price) * item.quantity).toFixed(2)}</p>
+              <p className="text-sm text-[#0D0D0D] font-semibold">{formatPrice(Number(item.price) * item.quantity)}</p>
             </div>
           ))}
         </div>
@@ -207,13 +208,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 )}
               </span>
               <span className="text-sm text-green-700">
-                −€{Number(order.discount_amount).toFixed(2)}
+                −{formatPrice(order.discount_amount)}
               </span>
             </div>
           )}
           <div className="flex justify-between items-baseline">
             <span className="text-sm text-gray-600 tracking-wide">Total</span>
-            <span className="text-xl font-bold text-[#0D0D0D]">€{Number(order.total).toFixed(2)}</span>
+            <span className="text-xl font-bold text-[#0D0D0D]">{formatPrice(order.total)}</span>
           </div>
         </div>
       </div>

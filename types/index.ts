@@ -190,6 +190,8 @@ export interface Order {
   address: string
   city: string
   postal_code: string
+  /** Asked at checkout for mail delivery; null on pickup and on older orders. */
+  country?: string | null
   notes: string | null
   total: number
   shipping_method: ShippingMethod | null

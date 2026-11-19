@@ -12,6 +12,7 @@ import { rateForWeight, formatWeight } from '@/lib/shipping'
 import type { ProductCategory, ShippingRate } from '@/types'
 
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
+import { formatPrice } from '@/lib/format'
 
 interface Props {
   initialCategories: ProductCategory[]
@@ -521,7 +522,7 @@ export function ShippingManager({
                 <p className={labelClass}>Custo de envio</p>
                 {simRate ? (
                   <p className="text-lg font-bold text-[#0D0D0D] mt-0.5 tabular-nums">
-                    €{Number(simRate.price).toFixed(2)}
+                    {formatPrice(simRate.price)}
                   </p>
                 ) : (
                   <p className="text-xs text-amber-700 mt-1 leading-snug">

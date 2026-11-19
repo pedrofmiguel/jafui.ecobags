@@ -217,7 +217,7 @@ export const HOW_IT_WORKS_DEFAULTS = {
   steps: [
     {
       title: 'Escolhe a tua peça',
-      body: 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
+      body: 'Adiciona os teus artigos favoritos ao cesto e finaliza o pedido.',
     },
     {
       title: 'Estado Pendente',

@@ -37,10 +37,6 @@ export function CollectionCard({ collection, count }: CollectionCardProps) {
           </div>
         )}
 
-        <span
-          aria-hidden
-          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-        />
       </div>
 
       <div className="px-3 pt-2.5 pb-3.5 border-t border-rule/30 flex items-baseline justify-between gap-3">

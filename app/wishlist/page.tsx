@@ -7,11 +7,12 @@ import { X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { formatPrice } from '@/lib/format'
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
   const { addItem } = useCartStore()
-  const { t } = useT()
+  const { t, locale } = useT()
 
   function moveToCart(item: (typeof items)[number]) {
     addItem({
@@ -84,15 +85,11 @@ export default function WishlistPage() {
                 )}
               </Link>
 
-              <span
-                aria-hidden
-                className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-              />
 
               <button
                 onClick={() => removeItem(item.product_id)}
                 aria-label={t.cart.remove}
-                className="absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] text-ink-muted hover:text-ink hover:bg-paper transition-[background-color,color,scale] duration-150 active:scale-[0.96]"
+                className="absolute top-2.5 right-2.5 w-9 h-9 flex items-center justify-center bg-paper/85 backdrop-blur-[2px] text-ink-muted hover:text-ink hover:bg-paper transition-[background-color,color,scale] duration-150 active:scale-[0.96]"
               >
                 <X size={12} strokeWidth={1.5} />
               </button>
@@ -101,10 +98,10 @@ export default function WishlistPage() {
             {/* Flush with the photograph's edges and set as the shop's cards
                 set theirs (ProductCard). */}
             <div className="pt-3 pb-3.5 border-t border-rule/30">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[15px] sm:text-[16px] font-semibold text-ink truncate">{item.name}</p>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                <p className="text-[15px] sm:text-[16px] font-semibold text-ink line-clamp-2 sm:line-clamp-1">{item.name}</p>
                 <p className="text-[15px] sm:text-[16px] font-medium text-ink tabular-nums flex-shrink-0">
-                  €{item.price.toFixed(2)}
+                  {formatPrice(item.price, locale)}
                 </p>
               </div>
               <button

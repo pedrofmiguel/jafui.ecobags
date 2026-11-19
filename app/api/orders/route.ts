@@ -5,6 +5,7 @@ import { pendingEmail, emailText } from '@/lib/email-templates'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import { variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -23,6 +24,8 @@ interface CustomerInfo {
   address: string
   city: string
   postal_code: string
+  /** Asked for mail delivery only. */
+  country?: string
   notes?: string
 }
 
@@ -40,7 +43,8 @@ export async function POST(req: NextRequest) {
       couponCode?: string
     } = await req.json()
 
-    if (!customer?.email || !customer?.name || !items?.length) {
+    // The phone is required: it is how the atelier arranges delivery.
+    if (!customer?.email || !customer?.name || !customer?.phone?.trim() || !items?.length) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
@@ -48,10 +52,19 @@ export async function POST(req: NextRequest) {
     if (items.length > 50) {
       return NextResponse.json({ error: 'Too many items' }, { status: 400 })
     }
+    // Every piece is one of a kind: each is ordered once, at quantity 1, on
+    // a line of its own. The cart already works this way; this stops a
+    // hand-made request from ordering the same piece twice.
+    const pieces = new Set<string>()
     for (const item of items) {
-      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
-        return NextResponse.json({ error: 'Invalid quantity' }, { status: 400 })
+      if (item.quantity !== 1) {
+        return NextResponse.json({ error: 'Each piece can only be ordered once', code: 'invalid_quantity' }, { status: 400 })
       }
+      const piece = item.variant_id ?? item.product_id
+      if (pieces.has(piece)) {
+        return NextResponse.json({ error: 'The same piece appears twice', code: 'invalid_quantity' }, { status: 400 })
+      }
+      pieces.add(piece)
     }
 
     const supabase = createServiceClient()
@@ -158,24 +171,38 @@ export async function POST(req: NextRequest) {
     total = Math.round((total - discount) * 100) / 100
 
     // Create order
-    const { data: order, error: orderError } = await supabase
+    const country = customer.country?.trim() || null
+    const row = {
+      customer_name: customer.name,
+      customer_email: customer.email,
+      customer_phone: customer.phone?.trim() || null,
+      address: customer.address,
+      city: customer.city,
+      postal_code: customer.postal_code,
+      notes: customer.notes ?? null,
+      shipping_method: shippingMethod ?? 'pickup',
+      shipping_fee: 0,
+      coupon_code: appliedCode,
+      discount_amount: discount,
+      total,
+    }
+    let { data: order, error: orderError } = await supabase
       .from('orders')
-      .insert({
-        customer_name: customer.name,
-        customer_email: customer.email,
-        customer_phone: customer.phone ?? null,
-        address: customer.address,
-        city: customer.city,
-        postal_code: customer.postal_code,
-        notes: customer.notes ?? null,
-        shipping_method: shippingMethod ?? 'pickup',
-        shipping_fee: 0,
-        coupon_code: appliedCode,
-        discount_amount: discount,
-        total,
-      })
+      .insert({ ...row, country })
       .select('id')
       .single()
+
+    // Until supabase/migrations/2026-11-18-order-country.sql has run there is
+    // no country column. Keep taking orders meanwhile: the country goes on
+    // the end of the address instead.
+    if (orderError && /country/i.test(orderError.message ?? '')) {
+      console.warn('orders.country is missing: run supabase/migrations/2026-11-18-order-country.sql')
+      ;({ data: order, error: orderError } = await supabase
+        .from('orders')
+        .insert({ ...row, address: country ? `${row.address}, ${country}` : row.address })
+        .select('id')
+        .single())
+    }
 
     if (orderError || !order) {
       console.error('Order insert failed:', orderError)
@@ -268,8 +295,8 @@ export async function POST(req: NextRequest) {
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>
               ${customer.phone ? `<tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Telefone</td><td style="font-size:14px;color:#2C2416;">${esc(customer.phone)}</td></tr>` : ''}
-              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}</td></tr>
-              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">€${orderTotal.toFixed(2)}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}${country ? `, ${esc(country)}` : ''}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">${formatPrice(orderTotal)}</td></tr>
             </table>
             <div style="padding:20px;background:#EDE5D8;border:1px solid #D5C5B0;margin-bottom:24px;">
               <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8C7D67;margin-bottom:12px;">Artigos</p>

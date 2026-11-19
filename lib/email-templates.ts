@@ -1,4 +1,5 @@
 import { normaliseCopy } from '@/lib/copy'
+import { formatPrice } from '@/lib/format'
 
 interface OrderItem {
   product_name: string
@@ -126,7 +127,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
     return `<tr>
       <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${item.product_name}${variant}</td>
       <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.muted};text-align:center;">${item.quantity}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">€${(item.price * item.quantity).toFixed(2)}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${formatPrice(item.price * item.quantity)}</td>
     </tr>`
   }).join('')
 
@@ -144,9 +145,9 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
   const summaryRows =
     hasDiscount || hasShipping
       ? [
-          line(text.subtotal, `€${subtotal.toFixed(2)}`),
-          hasDiscount ? line(text.discount, `−€${discount!.toFixed(2)}`, '#2D6A2D') : '',
-          hasShipping ? line(text.shipping, `€${shippingFee!.toFixed(2)}`) : '',
+          line(text.subtotal, formatPrice(subtotal)),
+          hasDiscount ? line(text.discount, `−${formatPrice(discount!)}`, '#2D6A2D') : '',
+          hasShipping ? line(text.shipping, formatPrice(shippingFee!)) : '',
         ].join('')
       : ''
 
@@ -163,7 +164,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
     ${summaryRows}
     <tr>
       <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${fill(text.total)}</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">€${total.toFixed(2)}</td>
+      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${formatPrice(total)}</td>
     </tr>
   </table>`
 }

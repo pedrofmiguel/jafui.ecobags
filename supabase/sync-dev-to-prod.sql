@@ -12,6 +12,12 @@
 --
 -- Nothing here is destructive on prod except by overwriting the exact
 -- columns named. Orders, products and customers are never touched.
+--
+-- THE CATALOGUE (products, variants, coleções, types, tags, photographs)
+-- is not copied here. Since November 2026 the client builds it on dev, and
+-- scripts/migrate-dev-to-prod.ts copies it, photographs included, with a
+-- dry run first. That script can also copy the texts (--with-texts), with
+-- any photographs in them, which block 1 below cannot.
 -- ============================================================
 
 
@@ -101,10 +107,12 @@ from shipping_rates order by max_weight_g;
 -- ============================================================
 
 select format(
-  'insert into store_locations (name, address, lat, lng, website) values (%L, %L, %s, %s, %L);',
-  name, address, lat, lng, website
+  'insert into store_locations (name, address, maps_query, lat, lng, website) values (%L, %L, %L, %L, %L, %L);',
+  name, address, maps_query, lat, lng, website
 ) as run_this_on_prod
-from store_locations order by name;
+from store_locations
+where name !~* 'teste'   -- the test market on dev
+order by name;
 
 
 -- ============================================================
@@ -133,8 +141,8 @@ from site_settings where id = 1;
 -- NEVER COPY THESE
 --
 --   orders, order_items   real customer orders live on prod
---   products, product_variants, product_tags, tags
---                         the real catalogue lives on prod; dev holds tests
+--   products, product_variants, product_tags, tags, collections
+--                         use scripts/migrate-dev-to-prod.ts, never hand-copied SQL
 --   coupons               dev codes are throwaway; copying them would make
 --                         test discounts redeemable by real customers
 --   site_mode             see block 2 — it can take the live shop offline

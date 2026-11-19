@@ -10,6 +10,7 @@ import { formatDiscount, normalizeCode } from '@/lib/coupons'
 import type { Coupon, DiscountType } from '@/types'
 
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
+import { formatPrice } from '@/lib/format'
 
 function isExpired(c: Coupon) {
   return c.expires_at != null && new Date(c.expires_at) < new Date()
@@ -232,7 +233,7 @@ export function CouponManager({ initialCoupons }: { initialCoupons: Coupon[] }) 
                     </div>
 
                     <p className="text-[13px] text-gray-600 mt-1.5">
-                      {Number(c.min_order_total) > 0 && `Mínimo €${Number(c.min_order_total).toFixed(2)} · `}
+                      {Number(c.min_order_total) > 0 && `Mínimo ${formatPrice(c.min_order_total)} · `}
                       Usado {c.used_count}
                       {c.max_uses != null ? ` de ${c.max_uses}` : ' vezes'}
                       {c.expires_at &&

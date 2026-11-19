@@ -93,10 +93,6 @@ export function CollectionRow({
                 className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
               />
             )}
-            <span
-              aria-hidden
-              className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-            />
           </Link>
         </div>
 

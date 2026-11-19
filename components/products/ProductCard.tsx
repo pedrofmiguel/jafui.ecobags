@@ -7,6 +7,7 @@ import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { useT } from '@/components/i18n/I18nProvider'
 import type { Product } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 interface ProductCardProps {
   product: Product
@@ -39,7 +40,7 @@ const SURFACE = {
  */
 export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
   const s = SURFACE[surface]
-  const { t } = useT()
+  const { t, locale } = useT()
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
   const image = product.images[0] ?? null
@@ -77,11 +78,6 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
           </div>
         )}
 
-        {/* Keeps the photograph's edge from dissolving into the paper. */}
-        <span
-          aria-hidden
-          className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-        />
 
         <button
           onClick={toggleWishlist}
@@ -99,11 +95,13 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
 
       {/* Flush with the photograph's edges, in black on either ground, and
           heavy enough to hold up under the photograph: inset, grey and 12px,
-          the name and price were hard to read. */}
-      <div className={`pt-3 pb-3.5 border-t flex items-baseline justify-between gap-3 text-ink ${s.caption}`}>
-        <p className="text-[15px] sm:text-[16px] font-semibold truncate">{product.name}</p>
+          the name and price were hard to read. In the phone's two columns
+          the name takes up to two lines with the price under it, since one
+          line beside the price cut most names short. */}
+      <div className={`pt-3 pb-3.5 border-t flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 text-ink ${s.caption}`}>
+        <p className="text-[15px] sm:text-[16px] font-semibold line-clamp-2 sm:line-clamp-1">{product.name}</p>
         <p className="text-[15px] sm:text-[16px] font-medium tabular-nums flex-shrink-0">
-          €{product.price.toFixed(2)}
+          {formatPrice(product.price, locale)}
         </p>
       </div>
     </Link>

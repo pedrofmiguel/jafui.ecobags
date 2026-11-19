@@ -10,12 +10,13 @@ import type { ShippingRate } from '@/types'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { formatPrice } from '@/lib/format'
 
 type ShippingMethod = 'mail' | 'pickup'
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
-  const { t } = useT()
+  const { t, locale } = useT()
   const [submitted, setSubmitted] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -89,8 +90,12 @@ export default function CheckoutPage() {
     packagingWeight
   )
 
-  // Pickup is always free; mail uses the weight estimate (admin confirms on approval).
-  const shippingFee = shippingMethod === 'pickup' ? 0 : estimate.price
+  // Pickup is always free; mail uses the weight estimate (admin confirms on
+  // approval). With no method chosen yet there is no fee at all: counting
+  // the mail estimate here showed a total with postage in it beside a
+  // shipping line of "–", so pickup looked dearer than it is.
+  const shippingFee =
+    shippingMethod === null ? null : shippingMethod === 'pickup' ? 0 : estimate.price
   const discount = appliedCoupon?.discount ?? 0
   const grandTotal = Math.max(0, totalPrice() - discount) + (shippingFee ?? 0)
 
@@ -166,10 +171,11 @@ export default function CheckoutPage() {
     const customer = {
       name: `${data.get('firstName')} ${data.get('lastName')}`.trim(),
       email: data.get('email') as string,
-      phone: (data.get('phone') as string) || undefined,
+      phone: ((data.get('phone') as string) || '').trim(),
       address: shippingMethod === 'mail' ? (data.get('address') as string) : '-',
       city: shippingMethod === 'mail' ? (data.get('city') as string) : '-',
       postal_code: shippingMethod === 'mail' ? (data.get('postal_code') as string) : '-',
+      country: shippingMethod === 'mail' ? ((data.get('country') as string) || '').trim() : undefined,
       notes: combinedNotes,
     }
 
@@ -211,10 +217,23 @@ export default function CheckoutPage() {
     }
   }
 
-  const field =
-    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[14px] text-ink outline-none transition-colors duration-150'
-  const label = 'block text-[11px] text-ink-muted mb-2'
-  const section = 'text-[11px] text-ink-faint mb-6'
+  // 16px text and 44px tall: under 16px, Safari on iPhone zooms the page
+  // in on every field it focuses. The text box keeps its own height.
+  const fieldBase =
+    'w-full bg-transparent border-0 border-b border-border focus:border-ink text-[16px] text-ink outline-none transition-colors duration-150'
+  const field = `${fieldBase} h-11`
+  const label = 'block text-[13px] text-ink mb-1'
+  const section = 'text-[12px] text-ink-muted mb-6'
+
+  // Under the total, here and by the button on phones.
+  const totalNote =
+    shippingMethod === null
+      ? t.checkout.shippingNotChosen
+      : shippingMethod === 'mail'
+        ? estimate.overweight
+          ? t.checkout.shippingPending
+          : t.checkout.shippingEstimated
+        : null
 
   if (items.length === 0 && !submitted) {
     return (
@@ -298,10 +317,8 @@ export default function CheckoutPage() {
                 <input id="email" name="email" required type="email" autoComplete="email" className={field} />
               </div>
               <div>
-                <label htmlFor="phone" className={label}>
-                  {t.checkout.phone} <span className="text-ink-faint">{t.checkout.optional}</span>
-                </label>
-                <input id="phone" name="phone" type="tel" autoComplete="tel" className={field} />
+                <label htmlFor="phone" className={label}>{t.checkout.phone} *</label>
+                <input id="phone" name="phone" type="tel" required autoComplete="tel" className={field} />
               </div>
             </div>
           </section>
@@ -316,7 +333,7 @@ export default function CheckoutPage() {
                   desc: t.checkout.mailDesc,
                   price:
                     estimate.price != null
-                      ? `€${estimate.price.toFixed(2)}`
+                      ? formatPrice(estimate.price, locale)
                       : t.checkout.toBeCalculated,
                 },
                 {
@@ -395,20 +412,31 @@ export default function CheckoutPage() {
                     <input id="postal_code" name="postal_code" required autoComplete="postal-code" className={field} />
                   </div>
                 </div>
+                <div>
+                  <label htmlFor="country" className={label}>{t.checkout.country} *</label>
+                  <input
+                    id="country"
+                    name="country"
+                    required
+                    autoComplete="country-name"
+                    defaultValue={t.checkout.countryDefault}
+                    className={field}
+                  />
+                </div>
               </div>
             </section>
           )}
 
           <section className="border-t border-border pt-10">
             <label htmlFor="notes" className={label}>
-              {t.checkout.notes} <span className="text-ink-faint">{t.checkout.optional}</span>
+              {t.checkout.notes} <span className="text-ink-muted">{t.checkout.optional}</span>
             </label>
             <textarea
               id="notes"
               name="notes"
               rows={3}
               placeholder={t.checkout.notesPlaceholder}
-              className={`${field} resize-none placeholder:text-ink-faint`}
+              className={`${fieldBase} py-2 resize-none placeholder:text-ink-muted`}
             />
           </section>
 
@@ -416,9 +444,27 @@ export default function CheckoutPage() {
               not take payment. Given weight by a rule and the ink colour
               rather than by inverting a block out of the page's theme. */}
           <section className="border-l-2 border-ink pl-5">
-            <p className="text-[11px] text-ink-faint mb-2">{t.checkout.paymentTitle}</p>
-            <p className="text-[14px] text-ink leading-[1.6]">{t.checkout.paymentNote}</p>
+            <p className="text-[12px] text-ink-muted mb-2">{t.checkout.paymentTitle}</p>
+            <p className="text-[14px] text-ink leading-[1.6]">
+              {t.checkout.paymentNote}{' '}
+              <Link
+                href="/como-funciona"
+                className="underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
+              >
+                {t.cart.processLink}
+              </Link>
+            </p>
           </section>
+
+          {/* Phones: the summary comes after the form, far below this
+              button, so the total is repeated here, where the order is placed. */}
+          <div className="lg:hidden flex items-baseline justify-between gap-4 border-t border-ink pt-5">
+            <span className="text-[14px] text-ink">{t.checkout.total}</span>
+            <div className="text-right">
+              <span className="text-[20px] text-ink tabular-nums">{formatPrice(grandTotal, locale)}</span>
+              {totalNote && <p className="text-[12px] text-ink-muted mt-1">{totalNote}</p>}
+            </div>
+          </div>
 
           <button
             type="submit"
@@ -443,10 +489,6 @@ export default function CheckoutPage() {
                       {item.image && (
                         <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
                       )}
-                      <span
-                        aria-hidden
-                        className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] text-ink truncate">{item.name}</p>
@@ -455,9 +497,8 @@ export default function CheckoutPage() {
                           {item.variant.label}: {item.variant.value}
                         </p>
                       )}
-                      <p className="text-[12px] text-ink-faint mt-0.5 tabular-nums">x{item.quantity}</p>
                       <p className="text-[13px] text-ink mt-1 tabular-nums">
-                        €{(item.price * item.quantity).toFixed(2)}
+                        {formatPrice(item.price * item.quantity, locale)}
                       </p>
                     </div>
                   </div>
@@ -491,7 +532,7 @@ export default function CheckoutPage() {
                     }}
                     placeholder={t.checkout.couponPlaceholder}
                     aria-label={t.checkout.coupon}
-                    className={`${field} uppercase placeholder:text-ink-faint placeholder:normal-case`}
+                    className={`${field} uppercase placeholder:text-ink-muted placeholder:normal-case`}
                   />
                   <button
                     type="button"
@@ -513,12 +554,12 @@ export default function CheckoutPage() {
             <div className="mt-8 pt-6 border-t border-border space-y-2.5">
               <div className="flex justify-between items-baseline">
                 <span className="text-[13px] text-ink-muted">{t.checkout.subtotal}</span>
-                <span className="text-[13px] text-ink tabular-nums">€{totalPrice().toFixed(2)}</span>
+                <span className="text-[13px] text-ink tabular-nums">{formatPrice(totalPrice(), locale)}</span>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-[13px] text-[#1E6B3A]">{t.checkout.discount}</span>
-                  <span className="text-[13px] text-[#1E6B3A] tabular-nums">-€{discount.toFixed(2)}</span>
+                  <span className="text-[13px] text-[#1E6B3A] tabular-nums">-{formatPrice(discount, locale)}</span>
                 </div>
               )}
               <div className="flex justify-between items-baseline">
@@ -530,21 +571,15 @@ export default function CheckoutPage() {
                     ? t.checkout.free
                     : shippingFee == null
                     ? t.checkout.toBeCalculated
-                    : `€${shippingFee.toFixed(2)}`}
+                    : formatPrice(shippingFee, locale)}
                 </span>
               </div>
 
               <div className="flex justify-between items-baseline pt-4 mt-4 border-t border-ink">
                 <span className="text-[13px] text-ink">{t.checkout.total}</span>
                 <div className="text-right">
-                  <span className="text-[20px] text-ink tabular-nums">€{grandTotal.toFixed(2)}</span>
-                  {shippingMethod === 'mail' && (
-                    <p className="text-[11px] text-ink-faint mt-1">
-                      {estimate.overweight
-                        ? t.checkout.shippingPending
-                        : t.checkout.shippingEstimated}
-                    </p>
-                  )}
+                  <span className="text-[20px] text-ink tabular-nums">{formatPrice(grandTotal, locale)}</span>
+                  {totalNote && <p className="text-[12px] text-ink-muted mt-1">{totalNote}</p>}
                 </div>
               </div>
             </div>

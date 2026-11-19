@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { ArrowDown } from 'lucide-react'
-import { useLenis } from 'lenis/react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
 import { ShopButton } from './ShopButton'
@@ -181,7 +180,6 @@ export function HomeHero({
 }) {
   const root = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const lenis = useLenis()
 
   // Once the face has loaded, since the corrections are measured from it.
   // The lines are still below their clips then, so they rise already in place.
@@ -195,12 +193,11 @@ export function HomeHero({
     }
   }, [title])
 
-  /** On to the statement, through Lenis so the glide matches the wheel's. */
+  /** On to the statement. */
   function scrollOn() {
     const next = root.current?.nextElementSibling
     if (!(next instanceof HTMLElement)) return
-    if (lenis) lenis.scrollTo(next)
-    else next.scrollIntoView({ behavior: 'smooth' })
+    next.scrollIntoView({ behavior: 'smooth' })
   }
 
   useGSAP(

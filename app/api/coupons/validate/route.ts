@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import type { Coupon } from '@/types'
+import { isLocale, LOCALE_COOKIE } from '@/lib/i18n/dictionaries'
 
 /**
  * Preview only — tells the checkout what a code is worth so the customer sees
@@ -25,7 +26,9 @@ export async function POST(req: NextRequest) {
       .eq('code', normalizeCode(code))
       .maybeSingle()
 
-    const result = checkCoupon((data as Coupon) ?? null, subtotal)
+    // The amounts it quotes are written the way the shopper's language writes prices.
+    const cookie = req.cookies.get(LOCALE_COOKIE)?.value
+    const result = checkCoupon((data as Coupon) ?? null, subtotal, new Date(), isLocale(cookie) ? cookie : 'pt')
     return NextResponse.json(result)
   } catch (err) {
     console.error('Coupon validation error:', err)

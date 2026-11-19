@@ -106,7 +106,10 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
 
   return (
     <section ref={root} data-statement className="overflow-hidden">
-      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 pt-24 pb-10 sm:pb-12 min-h-svh flex flex-col">
+      {/* A full screen from sm up, where the sentence is sized to fill it.
+          On a phone the sentence is only a few lines tall, so a full screen
+          left a gap the height of the screen between it and the button. */}
+      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 pt-16 sm:pt-24 pb-10 sm:pb-12 sm:min-h-svh flex flex-col">
         <div className="flex-1 flex items-center">
           <div className="w-full">
             <p
@@ -132,7 +135,7 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
           </div>
         </div>
 
-        <ShopButton data-statement-link className="mt-10 self-end">
+        <ShopButton data-statement-link className="mt-8 sm:mt-10 self-end">
           {cta}
         </ShopButton>
       </div>

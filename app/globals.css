@@ -246,8 +246,9 @@
    so a white ground never flashes between two dark ones. Past the last
    section the page scrolls on to the footer as usual.
 
-   Anywhere smaller (phones, or a phone on its side) the sections are a
-   column of screens and the page snaps from one to the next. */
+   Anywhere smaller (phones, or a phone on its side) the sections simply
+   run on, one after another, as a page of text: no snapping and no
+   full-screen sections, which left half of each screen empty. */
 @media (min-width: 48rem) and (min-height: 35rem) {
   .jf-deck {
     position: relative;
@@ -274,19 +275,6 @@
      tell it to turn white (the header's own observer reads data-header). */
   .jf-deck > [data-slide]:not([data-active='true']) [data-header] {
     display: none;
-  }
-}
-@media (max-width: 47.99rem), (max-height: 34.99rem) {
-  html:has(.jf-deck) {
-    scroll-snap-type: y mandatory;
-  }
-  .jf-deck > [data-slide] {
-    min-height: 100svh;
-    scroll-snap-align: start;
-  }
-  /* Otherwise mandatory snapping would pull the page back off the footer. */
-  html:has(.jf-deck) footer {
-    scroll-snap-align: end;
   }
 }
 /* A section's content rises in each time the section arrives, after its
@@ -352,6 +340,10 @@
   --border: #E0E0E0;
   --input: #E0E0E0;
   --ring: #000000;
+  /* The header's ground once the page scrolls (Navbar). The page white by
+     default; the front page, which is sand, gives it sand (below). One
+     place for design to change it. */
+  --header-ground: #FFFFFF;
   /* Square by default. The brand draws with rules and dashes, not
      rounded corners; radius survives only where a control needs it. */
   --radius: 0rem;
@@ -375,4 +367,10 @@
   html {
     @apply font-sans;
   }
+}
+
+/* A page on the sand ground (the front page marks its wrapper) gives the
+   solid header the same sand, so the bar reads as part of the page. */
+:root:has([data-page-ground='sand']) {
+  --header-ground: #EDE4D6; /* --color-jf-sand */
 }

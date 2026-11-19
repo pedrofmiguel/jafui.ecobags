@@ -30,6 +30,7 @@ const pt = {
     openCart: 'Abrir cesto',
     wishlist: 'Favoritos',
     home: 'Já Fui, página inicial',
+    main: 'Navegação principal',
   },
   cart: {
     title: 'O Teu Cesto',
@@ -40,19 +41,17 @@ const pt = {
     emptyLabel: 'Vazio',
     subtotal: 'Subtotal',
     total: 'Total',
-    viewCart: 'Ver Cesto',
     checkout: 'Finalizar Compra',
     continueShopping: 'Continuar a Comprar',
-    processNote: 'Submetes o pedido sem pagamento imediato. Verificamos o stock no atelier e enviamos-te um email com os detalhes de pagamento.',
+    processNote: 'Não pagas já. Confirmamos a peça no atelier e enviamos-te um email com os detalhes de pagamento. A partir daí tens 48 horas para pagar.',
     processLink: 'Como funciona',
     remove: 'Remover',
     close: 'Fechar o cesto',
-    decrease: 'Diminuir quantidade',
-    increase: 'Aumentar quantidade',
   },
   product: {
     addToCart: 'Adicionar ao Cesto',
-    addedToCart: 'Adicionado ao cesto',
+    /* The same button once the piece is in the cart: each piece is one of a kind. */
+    inCart: 'No cesto',
     outOfStock: 'Esgotado',
     backToShop: 'Voltar à loja',
     noImage: 'Sem imagem',
@@ -91,7 +90,7 @@ const pt = {
     productTypes: 'Tipo',
     tags: 'Tags',
     clearFilters: 'Limpar filtros',
-    search: 'Pesquisar artigos...',
+    search: 'Pesquisar peças',
     noResults: 'Nenhum produto encontrado',
     clearSearch: 'Limpar pesquisa',
     priceFrom: 'desde',
@@ -151,11 +150,14 @@ const pt = {
     addressLine: 'Morada',
     city: 'Cidade',
     postalCode: 'Código Postal',
+    country: 'País',
+    /* Filled in for the customer; most orders ship within Portugal. */
+    countryDefault: 'Portugal',
     notes: 'Notas',
     notesPlaceholder: 'Alguma indicação especial sobre a encomenda?',
     paymentTitle: 'Sobre o pagamento',
     paymentNote:
-      'O pagamento é tratado após analisarmos e aprovarmos o teu pedido. Receberás um email com todos os detalhes de pagamento.',
+      'Não pagas já: confirmamos o teu pedido no atelier e enviamos-te um email com os detalhes de pagamento. A partir daí tens 48 horas para pagar.',
     submit: 'Fazer Pedido',
     submitting: 'A enviar pedido...',
     orderSummary: 'Resumo do Pedido',
@@ -164,6 +166,8 @@ const pt = {
     discount: 'Desconto',
     total: 'Total',
     shippingEstimated: 'envio estimado',
+    /* Under the total before a shipping method is chosen; the total is then the pieces only. */
+    shippingNotChosen: 'envio calculado depois de escolheres o método',
     shippingPending: '+ envio a calcular',
     coupon: 'Cupão',
     couponPlaceholder: 'Código',
@@ -223,6 +227,9 @@ const pt = {
     eyebrow: 'Encontra-nos pessoalmente',
     title: 'Onde Estamos',
     empty: 'Ainda sem localizações. Volta em breve.',
+    viewMap: 'Ver no mapa',
+    shopNote: 'Não consegues vir a um mercado? Todas as peças estão também na loja online.',
+    shopLink: 'Ver a loja',
   },
   comingSoon: {
     title: 'Em Breve',
@@ -238,11 +245,30 @@ const pt = {
   },
   common: {
     language: 'Idioma',
+    /* Heard by screen readers on a photograph that opens large. */
+    enlargePhoto: 'Ver fotografia em grande',
   },
   about: {
     photos: 'Fotografias',
     previousPhoto: 'Fotografia anterior',
     nextPhoto: 'Fotografia seguinte',
+    backToTop: 'Voltar ao topo',
+  },
+  /* A product link whose piece is gone: sold, withdrawn, or never there. */
+  unavailable: {
+    eyebrow: 'Peça indisponível',
+    title: 'Esta peça já foi vendida',
+    body: 'Cada peça é única. Esta já encontrou dono ou saiu da loja, mas há outras à tua espera.',
+    shop: 'Ver a loja',
+    similar: 'Peças semelhantes',
+  },
+  /* Any other address that does not exist. */
+  notFound: {
+    eyebrow: 'Página não encontrada',
+    title: 'Esta página não existe',
+    body: 'O endereço pode estar errado, ou a página já não existe.',
+    shop: 'Ver a loja',
+    home: 'Página inicial',
   },
   /* Where to find her, as the footer, Contactos and Em Breve list it. The
      same in both languages: edited once, on the Portuguese side. */
@@ -257,17 +283,19 @@ const pt = {
     email: 'jafui.ecobags@gmail.com',
   },
   paused: {
-    eyebrow: 'Jafui Ecobags',
+    eyebrow: 'Já Fui Ecobags',
   },
   /* Each page's browser-tab title and the description search engines show. */
   meta: {
-    siteTitle: 'Jafui Ecobags — Artesanal com Tecidos Reutilizados',
+    /* After the name in a piece's or a coleção's tab title: "Necessaire — Já Fui Ecobags". */
+    brand: 'Já Fui Ecobags',
+    siteTitle: 'Já Fui Ecobags — Artesanal com Tecidos Reutilizados',
     siteDescription:
       'Malas artesanais únicas feitas de sofás, cortinas e tecidos reutilizados. Feitas com amor no Porto.',
     shopTitle: 'Loja — Já Fui Ecobags',
     shopDescription:
       'Bolsas, mochilas, totebags e acessórios feitos à mão com tecidos reutilizados. Cada peça é única.',
-    aboutTitle: 'Sobre — Jafui Ecobags',
+    aboutTitle: 'Sobre — Já Fui Ecobags',
     aboutDescription:
       'Malas artesanais feitas de sofás, cortinas e tecidos reutilizados. Feitas à mão no Porto.',
     howItWorksTitle: 'Como Funciona — Já Fui Ecobags',
@@ -303,6 +331,7 @@ const en: Dictionary = {
     openCart: 'Open basket',
     wishlist: 'Wishlist',
     home: 'Já Fui, home',
+    main: 'Main navigation',
   },
   cart: {
     title: 'Your Basket',
@@ -313,19 +342,16 @@ const en: Dictionary = {
     emptyLabel: 'Empty',
     subtotal: 'Subtotal',
     total: 'Total',
-    viewCart: 'View Basket',
     checkout: 'Checkout',
     continueShopping: 'Continue Shopping',
-    processNote: 'You place the order with no immediate payment. We check stock at the atelier and email you the payment details.',
+    processNote: "You don't pay yet. We check the piece at the atelier and email you the payment details. From then on you have 48 hours to pay.",
     processLink: 'How it works',
     remove: 'Remove',
     close: 'Close the basket',
-    decrease: 'Decrease quantity',
-    increase: 'Increase quantity',
   },
   product: {
     addToCart: 'Add to Basket',
-    addedToCart: 'Added to basket',
+    inCart: 'In your basket',
     outOfStock: 'Sold out',
     backToShop: 'Back to shop',
     noImage: 'No image',
@@ -363,7 +389,7 @@ const en: Dictionary = {
     productTypes: 'Type',
     tags: 'Tags',
     clearFilters: 'Clear filters',
-    search: 'Search items...',
+    search: 'Search pieces',
     noResults: 'No products found',
     clearSearch: 'Clear search',
     priceFrom: 'from',
@@ -417,11 +443,13 @@ const en: Dictionary = {
     addressLine: 'Address',
     city: 'City',
     postalCode: 'Postcode',
+    country: 'Country',
+    countryDefault: 'Portugal',
     notes: 'Notes',
     notesPlaceholder: 'Anything we should know about your order?',
     paymentTitle: 'About payment',
     paymentNote:
-      'Payment is handled after we review and approve your order. You will receive an email with all the payment details.',
+      "You don't pay yet: we confirm your order at the atelier and email you the payment details. From then on you have 48 hours to pay.",
     submit: 'Place Order',
     submitting: 'Sending order...',
     orderSummary: 'Order Summary',
@@ -430,6 +458,7 @@ const en: Dictionary = {
     discount: 'Discount',
     total: 'Total',
     shippingEstimated: 'estimated shipping',
+    shippingNotChosen: 'shipping calculated once you choose a method',
     shippingPending: '+ shipping to be calculated',
     coupon: 'Coupon',
     couponPlaceholder: 'Code',
@@ -487,6 +516,9 @@ const en: Dictionary = {
     eyebrow: 'Find us in person',
     title: 'Where We Are',
     empty: 'No locations yet. Check back soon.',
+    viewMap: 'View on map',
+    shopNote: "Can't make it to a market? Every piece is in the online shop too.",
+    shopLink: 'Visit the shop',
   },
   comingSoon: {
     title: 'Coming Soon',
@@ -502,11 +534,27 @@ const en: Dictionary = {
   },
   common: {
     language: 'Language',
+    enlargePhoto: 'View photo larger',
   },
   about: {
     photos: 'Photographs',
     previousPhoto: 'Previous photograph',
     nextPhoto: 'Next photograph',
+    backToTop: 'Back to top',
+  },
+  unavailable: {
+    eyebrow: 'Piece unavailable',
+    title: 'This piece has been sold',
+    body: 'Every piece is one of a kind. This one has found its owner or left the shop, but there are others waiting for you.',
+    shop: 'Visit the shop',
+    similar: 'Similar pieces',
+  },
+  notFound: {
+    eyebrow: 'Page not found',
+    title: 'This page does not exist',
+    body: 'The address may be wrong, or the page no longer exists.',
+    shop: 'Visit the shop',
+    home: 'Home',
   },
   social: {
     instagramLabel: 'Instagram',
@@ -519,16 +567,17 @@ const en: Dictionary = {
     email: 'jafui.ecobags@gmail.com',
   },
   paused: {
-    eyebrow: 'Jafui Ecobags',
+    eyebrow: 'Já Fui Ecobags',
   },
   meta: {
-    siteTitle: 'Jafui Ecobags — Handmade from Reclaimed Fabrics',
+    brand: 'Já Fui Ecobags',
+    siteTitle: 'Já Fui Ecobags — Handmade from Reclaimed Fabrics',
     siteDescription:
       'One-of-a-kind handmade bags made from reclaimed sofas, curtains and fabrics. Made with love in Porto.',
     shopTitle: 'Shop — Já Fui Ecobags',
     shopDescription:
       'Bags, backpacks, totes and accessories handmade from reclaimed fabrics. Every piece is one of a kind.',
-    aboutTitle: 'About — Jafui Ecobags',
+    aboutTitle: 'About — Já Fui Ecobags',
     aboutDescription: 'Handmade bags made from reclaimed sofas, curtains and fabrics. Made by hand in Porto.',
     howItWorksTitle: 'How It Works — Já Fui Ecobags',
     howItWorksDescription:

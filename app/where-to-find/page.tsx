@@ -1,6 +1,7 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getT } from '@/lib/i18n/server'
-import { mapsUrl } from '@/lib/maps'
+import { isMapsLink, mapsUrl } from '@/lib/maps'
 import { ArrowUpRight } from 'lucide-react'
 import type { StoreLocation } from '@/types'
 import type { Metadata } from 'next'
@@ -11,6 +12,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const revalidate = 3600
 
+/** An address without any line that is a link: some were pasted with the Maps URL in them. */
+function plainAddress(address: string) {
+  return address
+    .split('\n')
+    .filter((line) => !/^\s*https?:\/\//i.test(line))
+    .join('\n')
+    .trim()
+}
+
 /**
  * A list, not a map.
  *
@@ -18,9 +28,11 @@ export const revalidate = 3600
  * plus its stylesheet, loaded so someone could read an address they were
  * always going to copy into their own maps app anyway.
  *
- * So the address is the link, and it goes straight to Google Maps. On a
- * phone that opens the Maps app at the place, which is what someone reading
- * this list is actually trying to reach.
+ * Each place has its address as plain text and one "Ver no mapa" link,
+ * which opens Google Maps (the Maps app, on a phone). A website that is
+ * itself a Google Maps link is not printed again: that was a second Maps
+ * link, spelled out as a raw URL over several lines. The page ends with the
+ * way to the online Loja, for anyone who cannot get to a market.
  */
 export default async function WhereToFindPage() {
   const supabase = await createClient()
@@ -46,62 +58,65 @@ export default async function WhereToFindPage() {
         <p className="py-24 text-center text-[13px] text-ink-muted">{t.whereToFind.empty}</p>
       ) : (
         <div className="rise" style={{ animationDelay: '100ms' }}>
-          {stores.map((store, i) => (
-            <article
-              key={store.id}
-              className="grid grid-cols-12 gap-x-6 gap-y-2 py-8 border-t border-border"
-            >
-              <p className="col-span-12 sm:col-span-2 text-[15px] leading-none text-ink-faint tabular-nums">
-                {String(i + 1).padStart(2, '0')}.
-              </p>
+          {stores.map((store, i) => {
+            const address = plainAddress(store.address ?? '')
+            const map = mapsUrl({ ...store, address })
+            const website = store.website && !isMapsLink(store.website) ? store.website : null
+            return (
+              <article
+                key={store.id}
+                className="grid grid-cols-12 gap-x-6 gap-y-2 py-8 border-t border-border"
+              >
+                <p className="col-span-12 sm:col-span-2 text-[15px] leading-none text-ink-faint tabular-nums">
+                  {String(i + 1).padStart(2, '0')}.
+                </p>
 
-              <div className="col-span-12 sm:col-span-5 sm:col-start-4">
-                <h2 className="text-[15px] text-ink tracking-[-0.01em]">{store.name}</h2>
-                {(() => {
-                  const href = mapsUrl(store)
-                  const address = (
-                    <span className="whitespace-pre-line">{store.address}</span>
-                  )
-                  return href ? (
+                <div className="col-span-12 sm:col-span-5 sm:col-start-4">
+                  <h2 className="text-[15px] text-ink tracking-[-0.01em]">{store.name}</h2>
+                  {address && (
+                    <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">{address}</p>
+                  )}
+                  {map && (
                     <a
-                      href={href}
+                      href={map}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex items-start gap-1.5 text-[14px] text-ink-muted hover:text-ink leading-[1.6] mt-1 transition-colors duration-150"
+                      className="group mt-2 inline-flex items-center gap-1.5 py-1.5 text-[13px] text-ink underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
                     >
-                      {address}
-                      <ArrowUpRight
-                        size={13}
-                        strokeWidth={1.5}
-                        aria-hidden
-                        className="mt-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-                      />
+                      {t.whereToFind.viewMap}
+                      <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
                     </a>
-                  ) : (
-                    <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">
-                      {store.address}
-                    </p>
-                  )
-                })()}
-              </div>
-
-              {store.website && (
-                <div className="col-span-12 sm:col-span-3 sm:col-start-10 sm:text-right">
-                  <a
-                    href={store.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[13px] text-ink-muted hover:text-ink transition-colors duration-150 break-words"
-                  >
-                    {store.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                  </a>
+                  )}
                 </div>
-              )}
-            </article>
-          ))}
+
+                {website && (
+                  <div className="col-span-12 sm:col-span-3 sm:col-start-10 sm:text-right">
+                    <a
+                      href={website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[13px] text-ink-muted hover:text-ink transition-colors duration-150 break-words"
+                    >
+                      {website.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')}
+                    </a>
+                  </div>
+                )}
+              </article>
+            )
+          })}
           <div className="border-t border-border" />
         </div>
       )}
+
+      <div className="mt-16 sm:mt-20 max-w-[52ch]">
+        <p className="text-[14px] text-ink-muted leading-[1.6] mb-6">{t.whereToFind.shopNote}</p>
+        <Link
+          href="/products"
+          className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
+        >
+          {t.whereToFind.shopLink}
+        </Link>
+      </div>
     </div>
   )
 }

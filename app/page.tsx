@@ -5,7 +5,6 @@ import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
-import { SmoothScroll } from '@/components/home/SmoothScroll'
 import { getT } from '@/lib/i18n/server'
 import type { Collection, Product } from '@/types'
 
@@ -16,7 +15,8 @@ export const revalidate = 60
  * (headline, the two lines from the old green opening, the atelier collage),
  * the statement ("Já fui cortina, sofá e lençol. Agora sou tua.") fading in
  * as it arrives, then the coleções chosen in the backoffice, one row each.
- * The whole page runs on Lenis smooth scrolling synced to GSAP.
+ * It scrolls natively, like every other page: the eased Lenis scrolling it
+ * used to run on made the wheel feel delayed here and nowhere else.
  */
 export default async function HomePage() {
   const [supabase, t] = await Promise.all([createClient(), getT()])
@@ -73,8 +73,7 @@ export default async function HomePage() {
   }))
 
   return (
-    <SmoothScroll>
-      <div className="bg-jf-sand text-jf-ink">
+    <div data-page-ground="sand" className="bg-jf-sand text-jf-ink">
         <HomeHero
           title={t.home.hero.title}
           sub={[t.home.tagline, t.home.taglineSecond]}
@@ -115,7 +114,6 @@ export default async function HomePage() {
             </div>
           )}
         </div>
-      </div>
-    </SmoothScroll>
+    </div>
   )
 }

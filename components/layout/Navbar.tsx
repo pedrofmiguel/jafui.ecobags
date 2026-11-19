@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/lib/stores/cart'
+import { useCartDrawer } from '@/lib/stores/ui'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { CartDrawer } from './CartDrawer'
@@ -12,23 +13,38 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { ShoppingBag, Heart, Menu, X } from 'lucide-react'
 
+/** Where the header shows its links instead of the ☰ menu. Tailwind's `lg`. */
+const DESKTOP_QUERY = '(min-width: 64rem)'
+
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener('scroll', onChange, { passive: true })
+  return () => window.removeEventListener('scroll', onChange)
+}
+
 /**
- * No links in the header at all.
+ * The header.
  *
- * Navigation used to sit as small grey type across the top, which on a page
- * whose first element is a full-bleed photograph meant the labels landed on
- * whatever the image happened to be. On a pale wall it read; on a bright
- * outdoor shot it vanished. Moving the whole menu behind one control solves
- * that structurally rather than managing it image by image: what remains
- * over the photograph is the mark and three glyphs.
+ * At the top of a page it is clear, as the designer drew it, over the
+ * photograph or ground beneath. Once the page scrolls it takes a solid
+ * ground and a hairline, so it never sits on top of photographs, prices or
+ * buttons. The ground is --header-ground (globals.css): the page white,
+ * or the front page's sand there.
  *
- * Those turn white over any section marked data-header="light" (the front
- * page's green frame) and stay black everywhere else.
+ * On desktop the pages are listed in the header; the ☰ menu is for phones
+ * and tablets only. PT / EN sits beside the links on desktop and at the foot
+ * of the phone menu.
+ *
+ * While clear, the mark and glyphs turn white over any section marked
+ * data-header="light" (the Sobre page's olive and ochre slides) and stay
+ * black everywhere else.
+ *
+ * Every glyph is a 44px target; the icons keep their size inside it.
  */
 export function Navbar() {
   const { t } = useT()
   const pathname = usePathname()
-  const [cartOpen, setCartOpen] = useState(false)
+  const cartOpen = useCartDrawer((s) => s.open)
+  const setCartOpen = useCartDrawer((s) => s.setOpen)
   const [menuOpen, setMenuOpen] = useState(false)
   const mounted = useIsMounted()
   // Select the counts, not the stores' totalItems functions: a function
@@ -37,6 +53,10 @@ export function Navbar() {
   // order.
   const cartTotal = useCartStore((s) => s.items.reduce((n, i) => n + i.quantity, 0))
   const wishlistTotal = useWishlistStore((s) => s.items.length)
+
+  // Solid once the page has moved at all. Read as a boolean, so the header
+  // re-renders when it crosses the line rather than on every scroll event.
+  const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 8, () => false)
 
   // Close the menu on navigation. Deriving from pathname during render avoids
   // an effect that would setState on every route change.
@@ -84,10 +104,10 @@ export function Navbar() {
       window.removeEventListener('resize', watch)
     }
   }, [pathname])
-  // The open menu is white whatever is behind it.
-  const light = tone.path === pathname && tone.dark && !menuOpen
 
-  // The overlay covers the page, so the page behind it must not scroll.
+  // The overlay covers the page, so the page behind it must not scroll. It
+  // also closes if the window grows to desktop width, where the ☰ button that
+  // would close it is no longer shown.
   useEffect(() => {
     if (!menuOpen) return
     const previous = document.body.style.overflow
@@ -95,9 +115,15 @@ export function Navbar() {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setMenuOpen(false)
     }
+    const desktop = window.matchMedia(DESKTOP_QUERY)
+    function onDesktop(e: MediaQueryListEvent) {
+      if (e.matches) setMenuOpen(false)
+    }
     window.addEventListener('keydown', onKey)
+    desktop.addEventListener('change', onDesktop)
     return () => {
       window.removeEventListener('keydown', onKey)
+      desktop.removeEventListener('change', onDesktop)
       document.body.style.overflow = previous
     }
   }, [menuOpen])
@@ -107,6 +133,10 @@ export function Navbar() {
   const cartCount = mounted ? cartTotal : 0
   const wishCount = mounted ? wishlistTotal : 0
 
+  const solid = mounted && scrolled && !menuOpen
+  // The open menu is white whatever is behind it, and so is a solid header.
+  const light = tone.path === pathname && tone.dark && !menuOpen && !solid
+
   const links = [
     { href: '/products', label: t.nav.shop },
     { href: '/about', label: t.nav.about },
@@ -114,28 +144,49 @@ export function Navbar() {
     { href: '/where-to-find', label: t.nav.whereToFind },
     { href: '/contactos', label: t.nav.contact },
   ]
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   const badge = `absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-[3px] rounded-full text-[9px] leading-[15px] text-center tabular-nums transition-colors duration-300 ${
     light ? 'bg-paper text-ink' : 'bg-ink text-paper'
   }`
-  const glyph = `relative transition-[color,scale] duration-300 active:scale-[0.96] ${
+  const glyph = `relative grid place-items-center size-11 transition-[color,scale] duration-300 active:scale-[0.96] ${
     light ? 'text-paper/85 hover:text-paper' : 'text-ink-muted hover:text-ink'
   }`
+  const headerLink = (current: boolean) =>
+    `py-3 text-[14px] tracking-[-0.01em] transition-colors duration-200 ${
+      light
+        ? current
+          ? 'text-paper'
+          : 'text-paper/80 hover:text-paper'
+        : current
+          ? 'text-ink'
+          : 'text-ink-muted hover:text-ink'
+    }`
   // Both marks stay mounted and cross-fade, as the menu glyphs do.
   const mark = 'w-10 h-auto sm:w-12 transition-opacity duration-300 motion-reduce:transition-none'
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color] duration-200 motion-reduce:transition-none ${
+          solid
+            ? 'bg-[var(--header-ground)] border-border'
+            : 'bg-transparent border-transparent pointer-events-none'
+        }`}
+      >
         {/* The pages' own column (1440 wide, 40px in), so the mark and the
-            glyphs share the left and right edges of the content under them. */}
-        <div className="mx-auto max-w-[1440px] flex items-start justify-between px-6 sm:px-10 py-6 sm:py-8">
-
+            glyphs share the left and right edges of the content under them.
+            Tighter once solid, so the bar takes less of the screen. */}
+        <div
+          className={`mx-auto max-w-[1440px] flex items-center justify-between px-6 sm:px-10 transition-[padding] duration-200 motion-reduce:transition-none ${
+            solid ? 'py-2 sm:py-3' : 'py-5 sm:py-7'
+          }`}
+        >
           {/* A block with room around the mark: as an inline link the
               clickable box followed the line, not the image, and was no
               bigger than the mark. The negative margin keeps the mark where
               it was while the padding widens what takes the click. */}
-          <Link href="/" aria-label="Já Fui" className="pointer-events-auto block -m-3 p-3">
+          <Link href="/" aria-label={t.nav.home} className="pointer-events-auto block -m-3 p-3">
             <span className="relative block">
               <Image
                 src="/brand/jafui-mark-black.png"
@@ -156,85 +207,118 @@ export function Navbar() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-5 pointer-events-auto">
-            <Link href="/wishlist" aria-label={t.nav.wishlist} className={glyph}>
-              <Heart size={17} strokeWidth={1.5} />
-              {wishCount > 0 && <span className={badge}>{wishCount}</span>}
-            </Link>
+          <div className="flex items-center pointer-events-auto">
+            <nav aria-label={t.nav.main} className="hidden lg:flex items-center gap-7 mr-6">
+              {links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={isCurrent(l.href) ? 'page' : undefined}
+                  className={headerLink(isCurrent(l.href))}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
 
-            <button onClick={() => setCartOpen(true)} className={glyph} aria-label={t.nav.openCart}>
-              <ShoppingBag size={17} strokeWidth={1.5} />
-              {cartCount > 0 && <span className={badge}>{cartCount}</span>}
-            </button>
+            <LanguageSwitcher tone={light ? 'light' : 'dark'} className="hidden lg:flex mr-3" />
 
-            {/* Both glyphs stay mounted and cross-fade, so the control never
-                jumps between two icons mid-press. */}
-            <button
-              className={`relative w-[18px] h-[18px] transition-[color,scale] duration-300 active:scale-[0.96] ${
-                light ? 'text-paper' : 'text-ink'
-              }`}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={t.nav.openMenu}
-              aria-expanded={menuOpen}
-            >
-              <Menu
-                size={18}
-                strokeWidth={1.5}
-                aria-hidden
-                className={`absolute inset-0 transition-[opacity,scale,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-                  menuOpen ? 'opacity-0 scale-25 blur-[4px]' : 'opacity-100 scale-100 blur-0'
-                }`}
-              />
-              <X
-                size={18}
-                strokeWidth={1.5}
-                aria-hidden
-                className={`absolute inset-0 transition-[opacity,scale,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-                  menuOpen ? 'opacity-100 scale-100 blur-0' : 'opacity-0 scale-25 blur-[4px]'
-                }`}
-              />
-            </button>
+            {/* The last glyph's box overhangs by the room around its icon,
+                so the icon itself stays on the column's right edge. */}
+            <div className="flex items-center -mr-[13px]">
+              <Link href="/wishlist" aria-label={t.nav.wishlist} className={glyph}>
+                <span className="relative">
+                  <Heart size={17} strokeWidth={1.5} />
+                  {wishCount > 0 && <span className={badge}>{wishCount}</span>}
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className={glyph}
+                aria-label={t.nav.openCart}
+              >
+                <span className="relative">
+                  <ShoppingBag size={17} strokeWidth={1.5} />
+                  {cartCount > 0 && <span className={badge}>{cartCount}</span>}
+                </span>
+              </button>
+
+              {/* Both glyphs stay mounted and cross-fade, so the control never
+                  jumps between two icons mid-press. */}
+              <button
+                type="button"
+                className={`${glyph} lg:hidden ${light ? 'text-paper' : 'text-ink'}`}
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label={t.nav.openMenu}
+                aria-expanded={menuOpen}
+                aria-controls="site-menu"
+              >
+                <span className="relative block size-[18px]">
+                  <Menu
+                    size={18}
+                    strokeWidth={1.5}
+                    aria-hidden
+                    className={`absolute inset-0 transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                      menuOpen ? 'opacity-0 scale-25 blur-[4px]' : 'opacity-100 scale-100 blur-0'
+                    }`}
+                  />
+                  <X
+                    size={18}
+                    strokeWidth={1.5}
+                    aria-hidden
+                    className={`absolute inset-0 transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                      menuOpen ? 'opacity-100 scale-100 blur-0' : 'opacity-0 scale-25 blur-[4px]'
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* ── Full page menu ──────────────────────────────────────
-          Sits under the header so the mark and the close control
-          stay put while the panel arrives beneath them. */}
+      {/* ── Phone menu ──────────────────────────────────────────
+          Sits under the header so the mark and the close control stay put
+          while the panel arrives beneath them. Quick: the panel and every
+          link are in place within 300ms of the tap. */}
       <div
         id="site-menu"
+        inert={!menuOpen}
         aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-40 bg-ground transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+        className={`lg:hidden fixed inset-0 z-40 bg-ground transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
           menuOpen
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 -translate-y-3 pointer-events-none'
         }`}
       >
-        <nav className="h-full flex flex-col justify-center px-6 sm:px-12 lg:px-20">
+        <nav aria-label={t.nav.main} className="h-full flex flex-col justify-center px-6 sm:px-12">
           {links.map((l, i) => (
             <Link
               key={l.href}
               href={l.href}
               onClick={() => setMenuOpen(false)}
               tabIndex={menuOpen ? 0 : -1}
+              aria-current={isCurrent(l.href) ? 'page' : undefined}
               // Staggered so the list reads top to bottom on arrival rather
-              // than appearing as one block.
-              style={{ transitionDelay: menuOpen ? `${120 + i * 55}ms` : '0ms' }}
-              className={`group w-fit py-2 sm:py-3 text-[clamp(2rem,7vw,4.5rem)] leading-[1.08] tracking-[-0.03em] transition-[opacity,transform,color] duration-[400ms] ease-out motion-reduce:transition-none ${
-                menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              } ${pathname === l.href ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
+              // than appearing as one block, but tightly.
+              style={{ transitionDelay: menuOpen ? `${i * 20}ms` : '0ms' }}
+              className={`group w-fit py-2 sm:py-3 text-[clamp(2rem,7vw,4.5rem)] leading-[1.08] tracking-[-0.03em] transition-[opacity,transform,color] duration-[180ms] ease-out motion-reduce:transition-none ${
+                menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+              } ${isCurrent(l.href) ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
             >
               {l.label}
             </Link>
           ))}
 
           <div
-            style={{ transitionDelay: menuOpen ? `${120 + links.length * 55}ms` : '0ms' }}
-            className={`mt-12 transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none ${
-              menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+            style={{ transitionDelay: menuOpen ? `${links.length * 20}ms` : '0ms' }}
+            className={`mt-10 -ml-3 transition-[opacity,transform] duration-[180ms] ease-out motion-reduce:transition-none ${
+              menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
             }`}
           >
-            <LanguageSwitcher />
+            <LanguageSwitcher size="lg" />
           </div>
         </nav>
       </div>

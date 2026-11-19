@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
 import type { OrderStatus } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 interface OrderRow {
   id: string
@@ -150,7 +151,7 @@ export default async function AdminOrdersPage({
                     </p>
                   </div>
                   <p className="text-base font-bold text-[#0D0D0D] tabular-nums">
-                    €{Number(order.total).toFixed(2)}
+                    {formatPrice(order.total)}
                   </p>
                 </div>
 
@@ -203,7 +204,7 @@ export default async function AdminOrdersPage({
                       {order.items.length}
                     </td>
                     <td className="px-4 py-3.5 text-[#0D0D0D] text-sm font-semibold tabular-nums">
-                      €{Number(order.total).toFixed(2)}
+                      {formatPrice(order.total)}
                     </td>
                     <td className="px-4 py-3.5">
                       <span
