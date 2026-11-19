@@ -24,6 +24,19 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
   const status = order.status as OrderStatus
   const items = (order.items ?? []) as OrderItem[]
+  const isPaid = status === 'paid' || status === 'processing' || status === 'sent' || status === 'returned'
+
+  // When each step happened. The later dates only exist once the
+  // order-statuses migration has run, and only for steps taken since.
+  const when = (iso: string) =>
+    new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const history = [
+    { label: 'Pedido feito', at: order.created_at as string | null },
+    { label: order.paid_manually ? 'Paga (à mão)' : 'Paga', at: order.paid_at as string | null },
+    { label: 'Em processamento', at: order.processing_at as string | null },
+    { label: order.shipping_method === 'mail' ? 'Enviada' : 'Entregue', at: order.sent_at as string | null },
+    { label: 'Devolvida', at: order.returned_at as string | null },
+  ].filter((s): s is { label: string; at: string } => !!s.at)
 
   // Suggest a shipping fee from the ordered products' category weights.
   const productIds = items.map((i) => i.product_id).filter((id): id is string => !!id)
@@ -109,20 +122,29 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           suggestedFee={suggested.price}
           weightLabel={formatWeight(suggested.weightG)}
         />
+        {history.length > 1 && (
+          <ol className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap gap-x-5 gap-y-1.5">
+            {history.map((step) => (
+              <li key={step.label} className="text-[13px] text-gray-600">
+                <span className="text-[#0D0D0D]">{step.label}</span> · {when(step.at)}
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
-      {/* Payment details (if approved or paid) */}
-      {(status === 'approved' || status === 'paid') && order.sumup_checkout_url && (
+      {/* Payment details: the link while it is awaited, how it was paid after. */}
+      {(status === 'approved' || isPaid) && (order.sumup_checkout_url || order.paid_manually) && (
         <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-3">
           <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
-            {status === 'paid' ? 'Pagamento Concluído' : 'Link de Pagamento Enviado'}
+            {isPaid ? 'Pagamento Concluído' : 'Link de Pagamento Enviado'}
           </p>
-          {status === 'paid' ? (
+          {isPaid ? (
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded-sm">
-                Pago via SumUp
+                {order.paid_manually ? 'Marcada como paga à mão (fora do SumUp)' : 'Pago via SumUp'}
               </span>
-              {order.sumup_transaction_id && (
+              {!order.paid_manually && order.sumup_transaction_id && (
                 <span className="text-[13px] text-gray-600 font-mono">{order.sumup_transaction_id}</span>
               )}
             </div>

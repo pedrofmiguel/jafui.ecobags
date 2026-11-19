@@ -58,6 +58,8 @@ select format(
        email_approved_subject = %L, email_approved_body = %L,
        email_declined_subject = %L, email_declined_body = %L,
        email_sent_subject = %L,     email_sent_body = %L,
+       email_processing_subject = %L, email_processing_body = %L,
+       email_returned_subject = %L,   email_returned_body = %L,
        shipping_packaging_weight_g = %s,
        updated_at = now()
      where id = 1;$f$,
@@ -66,6 +68,8 @@ select format(
   email_approved_subject, email_approved_body,
   email_declined_subject, email_declined_body,
   email_sent_subject,     email_sent_body,
+  email_processing_subject, email_processing_body,
+  email_returned_subject,   email_returned_body,
   shipping_packaging_weight_g
 ) as run_this_on_prod
 from site_settings where id = 1;

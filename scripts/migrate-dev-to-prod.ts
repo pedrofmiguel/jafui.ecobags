@@ -125,6 +125,8 @@ const SETTINGS_TEXT = [
   'email_approved_subject', 'email_approved_body',
   'email_declined_subject', 'email_declined_body',
   'email_sent_subject', 'email_sent_body',
+  'email_processing_subject', 'email_processing_body',
+  'email_returned_subject', 'email_returned_body',
   'hiw_intro', 'hiw_closing',
   'hiw_step1_title', 'hiw_step1_body', 'hiw_step2_title', 'hiw_step2_body',
   'hiw_step3_title', 'hiw_step3_body', 'hiw_step4_title', 'hiw_step4_body',

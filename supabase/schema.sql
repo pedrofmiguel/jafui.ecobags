@@ -303,8 +303,18 @@ begin
   if c is not null then execute format('alter table orders drop constraint %I', c); end if;
 end $$;
 
+-- pending_approval → approved | declined; approved → paid (SumUp, or by
+-- hand); paid → processing; processing → sent; sent → returned.
 alter table orders add constraint orders_status_check
-  check (status in ('pending_approval', 'approved', 'declined', 'paid', 'sent'));
+  check (status in ('pending_approval', 'approved', 'declined', 'paid', 'processing', 'sent', 'returned'));
+
+-- Folded in from migrations/2026-11-19-order-statuses.sql: when each step
+-- happened, and whether the payment was marked by hand (MB Way, cash...).
+alter table orders
+  add column if not exists paid_at timestamptz,
+  add column if not exists paid_manually boolean not null default false,
+  add column if not exists processing_at timestamptz,
+  add column if not exists returned_at timestamptz;
 
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
@@ -348,6 +358,10 @@ alter table site_settings
   add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
   add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem — Jafui Ecobags',
   add column if not exists email_sent_body text default 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  add column if not exists email_processing_subject text default 'Pagamento recebido — Já Fui Ecobags',
+  add column if not exists email_processing_body text default 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
+  add column if not exists email_returned_subject text default 'Recebemos a tua devolução — Já Fui Ecobags',
+  add column if not exists email_returned_body text default 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
   -- Superseded by site_settings.copy, still read as a fallback so anything
   -- written before the move to the copy blob is not lost.
   add column if not exists hiw_intro text,

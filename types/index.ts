@@ -177,7 +177,18 @@ export interface WishlistItem {
   slug: string
 }
 
-export type OrderStatus = 'pending_approval' | 'approved' | 'declined' | 'paid' | 'sent'
+/**
+ * pending_approval → approved | declined; approved → paid (SumUp, or by
+ * hand); paid → processing; processing → sent; sent → returned.
+ */
+export type OrderStatus =
+  | 'pending_approval'
+  | 'approved'
+  | 'declined'
+  | 'paid'
+  | 'processing'
+  | 'sent'
+  | 'returned'
 
 export type ShippingMethod = 'mail' | 'pickup'
 
@@ -210,6 +221,12 @@ export interface Order {
   shipping_method: ShippingMethod | null
   shipping_fee: number | null
   sent_at: string | null
+  /** When each step happened. Missing before the 2026-11-19 order-statuses migration. */
+  paid_at?: string | null
+  /** Marked paid by hand (MB Way, cash...) rather than by SumUp. */
+  paid_manually?: boolean
+  processing_at?: string | null
+  returned_at?: string | null
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null

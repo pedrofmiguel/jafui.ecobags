@@ -34,7 +34,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const finalTotal = Math.round((Number(order.total) + shippingFee) * 100) / 100
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  // Where SumUp reports the payment and sends the customer back. Must be the
+  // site's public address. NEXT_PUBLIC_SITE_URL when set; otherwise the
+  // address the order was approved from, which is the live site (it used to
+  // fall back to localhost, where SumUp can reach nothing and the customer
+  // lands on a page that does not exist).
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).replace(/\/$/, '')
+  if (/localhost|127\.0\.0\.1/.test(siteUrl)) {
+    console.warn(`Approving with site address ${siteUrl}: SumUp cannot report this payment back.`)
+  }
   const merchantCode = process.env.SUMUP_MERCHANT_CODE
   if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
 

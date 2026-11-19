@@ -24,9 +24,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .single()
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-  if (order.status !== 'paid') {
+  // Normally from Em processamento. Straight from Paga too, so a skipped
+  // step never leaves an order impossible to send.
+  if (order.status !== 'processing' && order.status !== 'paid') {
     return NextResponse.json(
-      { error: 'Só encomendas pagas podem ser marcadas como enviadas.' },
+      { error: 'Só encomendas pagas ou em processamento podem ser marcadas como enviadas.' },
       { status: 400 }
     )
   }
@@ -40,7 +42,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)
-    .eq('status', 'paid')
+    .in('status', ['paid', 'processing'])
     .select('id')
 
   if (updateError) {

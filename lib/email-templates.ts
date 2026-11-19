@@ -33,11 +33,15 @@ export const EMAIL_TEXT_DEFAULTS = {
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
+  processingTitle: 'Pagamento Recebido',
+  processingClosing: 'Avisamos-te assim que a encomenda seguir.',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
   declinedTitle: 'Atualização do Pedido',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
+  returnedTitle: 'Devolução Recebida',
+  returnedClosing: 'Se tiveres alguma dúvida, responde a este email.',
 }
 
 export type EmailText = typeof EMAIL_TEXT_DEFAULTS
@@ -210,6 +214,30 @@ export function sentEmail({
     ${closing(text.sentClosing)}
   `
   return base(`${heading} — ${text.brand}`, body, text)
+}
+
+/** Her payment is in and the order is being prepared. */
+export function processingEmail({
+  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number }) {
+  const body = `
+    ${opening(text.processingTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
+    ${closing(text.processingClosing)}
+  `
+  return base(`${text.processingTitle} — ${text.brand}`, body, text)
+}
+
+/** The order came back to the atelier. */
+export function returnedEmail({
+  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number }) {
+  const body = `
+    ${opening(text.returnedTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
+    ${closing(text.returnedClosing)}
+  `
+  return base(`${text.returnedTitle} — ${text.brand}`, body, text)
 }
 
 export function declinedEmail({

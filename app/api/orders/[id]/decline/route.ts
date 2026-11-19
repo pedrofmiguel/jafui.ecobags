@@ -23,12 +23,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .single()
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-  if (order.status === 'declined') {
-    return NextResponse.json({ error: 'Order is already declined' }, { status: 400 })
+  // Once an order has gone out, it can only come back as Devolvida.
+  if (!['pending_approval', 'approved', 'paid', 'processing'].includes(order.status)) {
+    return NextResponse.json({ error: 'Esta encomenda já não pode ser recusada.' }, { status: 400 })
   }
 
-  // If the order was already paid, issue a full refund via SumUp before declining
-  if (order.status === 'paid' && order.sumup_transaction_id) {
+  // If the order was already paid through SumUp, refund it in full before declining
+  if ((order.status === 'paid' || order.status === 'processing') && order.sumup_transaction_id) {
     try {
       await getSumUp().transactions.refund(order.sumup_transaction_id)
     } catch (refundErr) {
