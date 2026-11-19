@@ -11,7 +11,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { toast } from 'sonner'
-import { galleryFor } from '@/lib/products'
+import { galleryFor, isSoldOut, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 
@@ -34,8 +34,12 @@ interface ProductInteractiveProps {
  */
 export function ProductInteractive({ product }: ProductInteractiveProps) {
   const { t, locale } = useT()
-  const firstVariant = product.variants?.[0] ?? null
+  // Opens on a variant that can still be bought. A sold-out one is never
+  // chosen for her, or it could go in the cart; the first is shown only
+  // when every one is gone, and then nothing can be added.
+  const firstVariant = product.variants?.find(variantAvailable) ?? product.variants?.[0] ?? null
   const fallback = product.images[0] ?? null
+  const soldOut = isSoldOut(product)
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(firstVariant)
   const [activeImage, setActiveImage] = useState<string | null>(
@@ -86,6 +90,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
       openCart(true)
       return
     }
+    if (soldOut || (selectedVariant && !variantAvailable(selectedVariant))) return
     const price = product.price + (selectedVariant?.price_modifier ?? 0)
     addToCart({
       product_id: product.id,
@@ -174,26 +179,35 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-contain"
+                  className={`object-contain ${soldOut ? 'grayscale opacity-45' : ''}`}
                 />
               ) : (
                 <span className="absolute inset-0 bg-[#D9D9D9]" />
+              )}
+              {soldOut && (
+                <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="bg-paper px-4 py-2 text-[13px] sm:text-[14px] tracking-[0.14em] uppercase text-ink">
+                    {t.product.soldOut}
+                  </span>
+                </span>
               )}
             </button>
 
             {gallery.length > 1 && (
               <>
-                {/* Rules off the image column only, as in the frame. Each
-                    small photograph opens large at itself. */}
+                {/* Rules off the image column only, as in the frame. A small
+                    photograph only takes the large place above; it is the
+                    large one that opens over the page, on a second click. */}
                 <div className="border-t border-ink mt-4" />
                 <div className="mt-5 grid grid-cols-5 gap-5">
                   {gallery.map((img, i) => (
                     <button
                       key={img}
                       type="button"
-                      onClick={() => view(i)}
-                      aria-label={`${t.common.enlargePhoto}: ${product.name} ${i + 1}`}
-                      className={`relative aspect-square overflow-hidden bg-[#D9D9D9] cursor-zoom-in transition-[opacity,scale] duration-150 active:scale-[0.96] ${
+                      onClick={() => setActiveImage(img)}
+                      aria-label={`${t.product.showPhoto}: ${product.name} ${i + 1}`}
+                      aria-pressed={activeImage === img}
+                      className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
                         activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-85'
                       }`}
                     >
@@ -245,7 +259,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                       <div className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}>
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id
-                          const outOfStock = v.stock === 0
+                          const outOfStock = !variantAvailable(v)
 
                           if (asSwatches) {
                             return (
@@ -324,18 +338,25 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             <div className="mt-9 flex items-stretch gap-3">
               {/* Once the piece is in the cart the button says so, in the
                   muted ink, and opens the cart instead of adding again. */}
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className={`flex-1 h-[47px] inline-flex items-center justify-center gap-2 border text-[13px] tracking-[0.08em] uppercase transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] ${
-                  inCart
-                    ? 'border-border text-ink-muted hover:border-ink hover:text-ink'
-                    : 'border-ink text-ink hover:bg-ink hover:text-paper'
-                }`}
-              >
-                {inCart && <Check size={14} strokeWidth={1.75} aria-hidden />}
-                {inCart ? t.product.inCart : t.product.addToCart}
-              </button>
+              {soldOut && !inCart ? (
+                // Nothing left to add: the words stand where the button was.
+                <p className="flex-1 h-[47px] inline-flex items-center justify-center border border-border text-[13px] tracking-[0.08em] uppercase text-ink-muted">
+                  {t.product.soldOut}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`flex-1 h-[47px] inline-flex items-center justify-center gap-2 border text-[13px] tracking-[0.08em] uppercase transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] ${
+                    inCart
+                      ? 'border-border text-ink-muted hover:border-ink hover:text-ink'
+                      : 'border-ink text-ink hover:bg-ink hover:text-paper'
+                  }`}
+                >
+                  {inCart && <Check size={14} strokeWidth={1.75} aria-hidden />}
+                  {inCart ? t.product.inCart : t.product.addToCart}
+                </button>
+              )}
 
               {/* Kept, though the frame has no heart here. Without it the one
                   piece someone is actually looking at is the only piece on the

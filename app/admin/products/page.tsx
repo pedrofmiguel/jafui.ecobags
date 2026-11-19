@@ -1,13 +1,22 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { ProductRow } from './ProductRow'
+import { isSoldOut, withVariants } from '@/lib/products'
+import type { Product } from '@/types'
 
 export default async function AdminProductsPage() {
   const supabase = await createClient()
-  const { data: products } = await supabase
+  // `*` so products.stock is read once the 2026-11-19 migration has run,
+  // without breaking the list before it has.
+  const { data: rows } = await supabase
     .from('products')
-    .select('id, name, slug, price, is_active, is_surprise, is_featured, created_at')
+    .select('*, product_variants(stock, is_active)')
     .order('created_at', { ascending: false })
+
+  const products = ((rows ?? []) as Product[]).map((r) => {
+    const p = withVariants(r)
+    return { ...p, sold_out: isSoldOut(p) }
+  })
 
   return (
     <div>
@@ -21,7 +30,7 @@ export default async function AdminProductsPage() {
         </Link>
       </div>
 
-      {!products || products.length === 0 ? (
+      {products.length === 0 ? (
         <p className="text-sm text-gray-600 py-8">Ainda sem produtos.</p>
       ) : (
         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden overflow-x-auto">

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ProductCard } from './ProductCard'
 import { getT } from '@/lib/i18n/server'
+import { withVariants } from '@/lib/products'
 import type { Product } from '@/types'
 
 /**
@@ -34,7 +35,7 @@ export async function UnavailablePiece({ pieces }: { pieces: Product[] }) {
           <h2 className="text-[22px] sm:text-[26px] tracking-[-0.02em] text-ink mb-8">{t.unavailable.similar}</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {pieces.map((p) => (
-              <ProductCard key={p.id} product={{ ...p, variants: p.variants ?? [] }} />
+              <ProductCard key={p.id} product={withVariants(p)} />
             ))}
           </div>
         </section>

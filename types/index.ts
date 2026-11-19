@@ -27,7 +27,14 @@ export interface ProductVariant {
   /** The group's display name, e.g. "Cor". Repeated on each option in it. */
   label: string
   value: string
+  /** Pieces left. One unless the atelier has more; an order takes one. */
   stock: number
+  /**
+   * False once sold out (an order took the last piece) or after a refused
+   * order. Raising the stock in the backoffice switches it back on. Use
+   * variantAvailable() rather than reading this alone.
+   */
+  is_active?: boolean
   price_modifier: number
   /** @deprecated Read-only fallback for rows written before galleries. Use images. */
   image?: string
@@ -85,6 +92,12 @@ export interface Product {
   price: number
   images: string[]
   is_active: boolean
+  /**
+   * Pieces left, for a product WITHOUT variants; one unless the atelier has
+   * more. A product with variants ignores it. Missing on a database that
+   * has not run migrations/2026-11-19-stock-sells-out.sql.
+   */
+  stock?: number
   is_surprise: boolean
   category_id?: string | null
   created_at: string

@@ -6,6 +6,7 @@ import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { ProductCard } from '@/components/products/ProductCard'
 import { UnavailablePiece } from '@/components/products/UnavailablePiece'
 import { getT } from '@/lib/i18n/server'
+import { isSoldOut, withVariants } from '@/lib/products'
 import type { Collection, Product, Tag } from '@/types'
 
 export const revalidate = 60
@@ -103,10 +104,8 @@ export default async function ProductPage({ params }: PageProps) {
     collection: (collection as Collection) ?? null,
   }
 
-  // Related pieces, from the strongest signal down: her coleção, then shared
-  // tags, then the same product type, then the newest pieces. Every product
-  // gets a row, loose ones included; before, a piece in no coleção and with
-  // no tags had nothing under it but the link back to the Loja.
+  // Related pieces: her coleção mixed with others from across the Loja.
+  // Every product gets a row, loose ones included.
   const related = await relatedTo(product)
 
   // No container on the split: it runs edge to edge, so the component owns
@@ -122,7 +121,7 @@ export default async function ProductPage({ params }: PageProps) {
         <section className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24 sm:pb-32">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {related.map((p) => (
-              <ProductCard key={p.id} product={{ ...p, variants: p.variants ?? [] }} />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </section>
@@ -131,39 +130,53 @@ export default async function ProductPage({ params }: PageProps) {
   )
 }
 
+/** A fresh order every call (Fisher–Yates). */
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/**
+ * The pieces under a product: some from her coleção, the rest picked at
+ * random from the rest of the Loja, alternated so the row reads as both.
+ * Up to half the row comes from the coleção; whichever side runs short is
+ * topped up from the other. Pieces still for sale come first on each side,
+ * so a sold-out one only shows when there is nothing else to fill the row.
+ *
+ * The pick changes whenever the page is rebuilt, at most once a minute
+ * (see `revalidate`), so returning visitors see other pieces.
+ */
 async function relatedTo(product: Product): Promise<Product[]> {
   const supabase = await createClient()
-  const others = () =>
-    supabase.from('products').select('*, product_variants(*)').eq('is_active', true).neq('id', product.id)
+  const { data } = await supabase
+    .from('products')
+    .select('*, product_variants(*)')
+    .eq('is_active', true)
+    .neq('id', product.id)
+    .order('created_at', { ascending: false })
+    .limit(200)
 
-  if (product.collection_id) {
-    const { data } = await others().eq('collection_id', product.collection_id).limit(RELATED)
-    if (data?.length) return data as Product[]
+  const pool = shuffled(((data ?? []) as Product[]).map(withVariants))
+  const forSaleFirst = (list: Product[]) => [
+    ...list.filter((p) => !isSoldOut(p)),
+    ...list.filter((p) => isSoldOut(p)),
+  ]
+  const inCollection = (p: Product) => !!product.collection_id && p.collection_id === product.collection_id
+  const sameCollection = forSaleFirst(pool.filter(inCollection))
+  const elsewhere = forSaleFirst(pool.filter((p) => !inCollection(p)))
+
+  let fromCollection = Math.min(Math.ceil(RELATED / 2), sameCollection.length)
+  const fromElsewhere = Math.min(RELATED - fromCollection, elsewhere.length)
+  fromCollection = Math.min(RELATED - fromElsewhere, sameCollection.length)
+
+  const row: Product[] = []
+  for (let i = 0; i < Math.max(fromCollection, fromElsewhere); i++) {
+    if (i < fromCollection) row.push(sameCollection[i])
+    if (i < fromElsewhere) row.push(elsewhere[i])
   }
-
-  const tagIds = (product.tags ?? []).map((t) => t.id)
-  if (tagIds.length > 0) {
-    // Two steps rather than an embedded filter: a PostgREST embed needs a
-    // hint that fails silently if the constraint is ever renamed.
-    const { data: tagged } = await supabase
-      .from('product_tags')
-      .select('product_id')
-      .in('tag_id', tagIds)
-      .neq('product_id', product.id)
-      .limit(24)
-
-    const ids = [...new Set((tagged ?? []).map((r) => r.product_id as string))].slice(0, RELATED)
-    if (ids.length > 0) {
-      const { data } = await others().in('id', ids).limit(RELATED)
-      if (data?.length) return data as Product[]
-    }
-  }
-
-  if (product.category_id) {
-    const { data } = await others().eq('category_id', product.category_id).limit(RELATED)
-    if (data?.length) return data as Product[]
-  }
-
-  const { data } = await others().order('created_at', { ascending: false }).limit(RELATED)
-  return (data ?? []) as Product[]
+  return row
 }

@@ -3,12 +3,86 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail, emailText } from '@/lib/email-templates'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
-import { variantImages } from '@/lib/products'
+import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+type Db = ReturnType<typeof createServiceClient>
+
+/** A product as the stock check reads it. `stock` is absent before the 2026-11-19 migration. */
+interface StockProduct {
+  id: string
+  price: number
+  is_active: boolean
+  stock?: number
+  variants: Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>
+}
+
+/** A piece this order took, and the stock it had, so it can be put back. */
+interface Taken {
+  table: 'products' | 'product_variants'
+  id: string
+  stock: number
+}
+
+/** The checkout shows its own "no longer available" words for this code. */
+function unavailable(reason: string) {
+  return NextResponse.json({ error: reason, code: 'unavailable' }, { status: 409 })
+}
+
+/**
+ * Takes one piece: the variant's, or the product's own when it has no
+ * variants. Only succeeds if the stock is still what was read, so of two
+ * customers ordering the last piece at once, one gets it and the other is
+ * told it is gone. A variant left with none is switched off.
+ *
+ * Returns null when the piece is gone, and 'untracked' for a product
+ * without variants on a database that has no products.stock yet.
+ */
+async function takePiece(
+  db: Db,
+  product: StockProduct,
+  variantId: string | null
+): Promise<Taken | 'untracked' | null> {
+  if (variantId) {
+    const v = product.variants.find((x) => x.id === variantId)
+    if (!v) return null
+    const left = v.stock - 1
+    const { data, error } = await db
+      .from('product_variants')
+      .update({ stock: left, is_active: left > 0 })
+      .eq('id', v.id)
+      .eq('stock', v.stock)
+      .eq('is_active', true)
+      .select('id')
+    if (error) console.error('Taking variant stock failed:', error)
+    return data?.length ? { table: 'product_variants', id: v.id, stock: v.stock } : null
+  }
+
+  if (typeof product.stock !== 'number') return 'untracked'
+  const { data, error } = await db
+    .from('products')
+    .update({ stock: product.stock - 1 })
+    .eq('id', product.id)
+    .eq('stock', product.stock)
+    .select('id')
+  if (error) console.error('Taking product stock failed:', error)
+  return data?.length ? { table: 'products', id: product.id, stock: product.stock } : null
+}
+
+/** Returns pieces taken for an order that did not go through. */
+async function putBack(db: Db, taken: Taken[]) {
+  for (const t of taken) {
+    const back = t.table === 'product_variants' ? { stock: t.stock, is_active: true } : { stock: t.stock }
+    // Only if nothing has changed it since; otherwise the backoffice's
+    // newer number stands.
+    const { error } = await db.from(t.table).update(back).eq('id', t.id).eq('stock', t.stock - 1)
+    if (error) console.error(`Putting stock back failed (${t.table} ${t.id}):`, error)
+  }
 }
 
 interface CheckoutItem {
@@ -69,17 +143,20 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
-    // Validate prices server-side to prevent tampering
+    // Validate prices and stock server-side to prevent tampering. `*` rather
+    // than named columns: products.stock only exists once
+    // migrations/2026-11-19-stock-sells-out.sql has run.
     const productIds = [...new Set(items.map((i) => i.product_id))]
     const { data: products } = await supabase
       .from('products')
-      .select('id, price, variants:product_variants(id, price_modifier, stock, is_active)')
+      .select('*, variants:product_variants(id, price_modifier, stock, is_active)')
       .in('id', productIds)
 
     if (!products) return NextResponse.json({ error: 'Could not validate products' }, { status: 500 })
 
-
-    const productMap = Object.fromEntries(products.map((p) => [p.id, p]))
+    const productMap: Record<string, StockProduct> = Object.fromEntries(
+      (products as StockProduct[]).map((p) => [p.id, p])
+    )
 
     let total = 0
     const validatedItems: Array<{
@@ -95,18 +172,23 @@ export async function POST(req: NextRequest) {
 
     for (const item of items) {
       const product = productMap[item.product_id]
-      if (!product) return NextResponse.json({ error: `Product not found: ${item.product_id}`, code: 'unavailable' }, { status: 400 })
+      if (!product || product.is_active === false) return unavailable(`Product not available: ${item.product_id}`)
 
       let price = Number(product.price)
       // Filled in later from the full product fetch, once names are known.
       const variantLabel: string | null = null
       const variantValue: string | null = null
 
-      if (item.variant_id) {
-        const variant = (product.variants as Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>)
-          .find((v) => v.id === item.variant_id && v.is_active !== false)
-        if (!variant) return NextResponse.json({ error: `Variant not available`, code: 'unavailable' }, { status: 400 })
+      const variants = product.variants ?? []
+      if (variants.length) {
+        // A product with variants is bought as one of them, never on its
+        // own: without this, leaving the variant out would buy a product
+        // whose every variant is sold.
+        const variant = item.variant_id ? variants.find((v) => v.id === item.variant_id) : undefined
+        if (!variant || !variantAvailable(variant)) return unavailable('Variant sold out')
         price += Number(variant.price_modifier)
+      } else if (item.variant_id || isSoldOut({ variants: [], stock: product.stock })) {
+        return unavailable('Product sold out')
       }
 
       total += price * item.quantity
@@ -170,6 +252,19 @@ export async function POST(req: NextRequest) {
 
     total = Math.round((total - discount) * 100) / 100
 
+    // Take the pieces before the order exists, so two customers can never
+    // both get the last one. If one is gone, the pieces already taken go
+    // back and the customer is told.
+    const taken: Taken[] = []
+    for (const item of validatedItems) {
+      const piece = await takePiece(supabase, productMap[item.product_id], item.variant_id)
+      if (piece === null) {
+        await putBack(supabase, taken)
+        return unavailable('Sold out while ordering')
+      }
+      if (piece !== 'untracked') taken.push(piece)
+    }
+
     // Create order
     const country = customer.country?.trim() || null
     const row = {
@@ -206,6 +301,8 @@ export async function POST(req: NextRequest) {
 
     if (orderError || !order) {
       console.error('Order insert failed:', orderError)
+      // No order, so nobody bought them.
+      await putBack(supabase, taken)
       return NextResponse.json(
         {
           error: 'Failed to create order',
@@ -228,22 +325,6 @@ export async function POST(req: NextRequest) {
     if (appliedCode) {
       const { error: rpcError } = await supabase.rpc('increment_coupon_use', { p_code: appliedCode })
       if (rpcError) console.error('Coupon usage increment failed:', rpcError)
-    }
-
-    // Decrement stock for variant items (read then write — best-effort)
-    for (const item of validatedItems) {
-      if (!item.variant_id) continue
-      const { data: v } = await supabase
-        .from('product_variants')
-        .select('stock')
-        .eq('id', item.variant_id)
-        .single()
-      if (v && v.stock >= item.quantity) {
-        await supabase
-          .from('product_variants')
-          .update({ stock: v.stock - item.quantity })
-          .eq('id', item.variant_id)
-      }
     }
 
     // Fetch email template

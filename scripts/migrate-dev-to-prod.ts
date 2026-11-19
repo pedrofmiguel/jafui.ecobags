@@ -30,7 +30,8 @@
  *    option. Matches are updated, the rest inserted. Nothing is deleted.
  *  - A product or variant that is switched off on prod stays off: it may
  *    have been sold there. They are listed so you can check.
- *  - A variant's stock never goes up on prod: it keeps the lower of the two.
+ *  - Stock never goes up on prod, a product's or a variant's: it keeps the
+ *    lower of the two, so a piece sold on prod stays sold.
  *  - A variant prod has but dev no longer does is switched off.
  *  - A shipping bracket is matched by its weight, a store by its name. A
  *    store whose name says "teste" is left out. Brackets and stores that
@@ -103,7 +104,7 @@ const COLUMNS = {
   product_categories: ['name', 'weight_g', 'sort_order'],
   tags: ['name', 'slug', 'type'],
   collections: ['name', 'slug', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'accent_color'],
-  products: ['name', 'slug', 'description', 'price', 'images', 'is_active', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
+  products: ['name', 'slug', 'description', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
   product_variants: ['product_id', 'type', 'label', 'value', 'stock', 'price_modifier', 'image', 'images', 'color', 'category_id', 'is_active'],
   shipping_rates: ['max_weight_g', 'price', 'sort_order'],
   store_locations: ['name', 'address', 'maps_query', 'lat', 'lng', 'website'],
@@ -293,6 +294,7 @@ async function main() {
     const row: Row = { ...r, images: rewriteDeep(r.images ?? []), category_id: remapCat(r.category_id), collection_id: remapCol(r.collection_id) }
     // Off on prod stays off: it may have been sold there.
     if (p && p.is_active === false && r.is_active) row.is_active = false
+    if (p) row.stock = Math.min(p.stock ?? 1, r.stock ?? 1)
     return row
   }
   const products = tally(dProducts, (r) => pProdBySlug.get(r.slug), COLUMNS.products.filter((c) => c !== 'created_at'), productRow)
@@ -484,6 +486,8 @@ Texts           ${WITH_TEXTS ? (textChanges.length ? `${textChanges.length} of $
         category_id: r.category_id ? catId.get(dCatById.get(r.category_id)?.name)?.id ?? null : null,
         collection_id: r.collection_id ? colId.get(dColById.get(r.collection_id)?.slug)?.id ?? null : null,
         is_active: p && p.is_active === false ? false : r.is_active,
+        // Sold on prod stays sold.
+        stock: p ? Math.min(p.stock ?? 1, r.stock ?? 1) : r.stock ?? 1,
         // A product already on prod keeps its own date, so the Loja's order does not jump.
         created_at: p?.created_at ?? r.created_at,
       },

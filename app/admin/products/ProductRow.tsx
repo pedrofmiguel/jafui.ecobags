@@ -15,6 +15,8 @@ interface Props {
     price: number
     is_active: boolean
     is_featured?: boolean
+    /** Nothing left to buy: the shop shows it greyed out with "Já fui, ups!". */
+    sold_out?: boolean
   }
 }
 
@@ -46,6 +48,14 @@ export function ProductRow({ product: p }: Props) {
             >
               <Star size={10} className="fill-amber-800 stroke-amber-800" aria-hidden />
               Destaque
+            </span>
+          )}
+          {p.sold_out && (
+            <span
+              title="Sem stock: a loja mostra-o a cinzento. Aumenta o stock para o voltar a pôr à venda."
+              className="text-[11px] font-semibold uppercase tracking-wide text-red-700 bg-red-50 border border-red-200 rounded-sm px-1.5 py-0.5"
+            >
+              Esgotado
             </span>
           )}
         </span>

@@ -93,6 +93,13 @@ alter table products
 alter table products
   add column if not exists is_featured boolean not null default false;
 
+-- Folded in from migrations/2026-11-19-stock-sells-out.sql.
+-- Pieces left of a product WITHOUT variants: one, unless the atelier raises
+-- it. An order takes it, and at 0 the shop shows the product as sold out.
+-- A product with variants ignores this; each variant has its own stock.
+alter table products
+  add column if not exists stock int not null default 1;
+
 create index if not exists products_is_featured_idx
   on products(is_featured) where is_featured;
 
@@ -132,13 +139,18 @@ alter table collections
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
-  type text not null default 'color',
+  type text not null default 'co\lor',
   label text,
   value text not null,
-  stock int not null default 0,
+  stock int not null default 1,
   price_modifier numeric(10,2) not null default 0,
   is_active boolean not null default true
 );
+
+-- One of a kind: a new variant holds one piece. An order that takes the
+-- last one switches the variant off (is_active = false), and raising its
+-- stock in the backoffice switches it back on.
+alter table product_variants alter column stock set default 1;
 
 alter table product_variants add column if not exists image text;
 
@@ -381,9 +393,16 @@ create policy "Public read tags" on tags for select using (true);
 drop policy if exists "Public read products" on products;
 create policy "Public read products" on products for select using (is_active = true);
 
--- Declining an order deactivates that variant, which removes it from the shop.
+-- The variants for sale and the sold-out ones (stock 0): the shop strikes
+-- those through, and greys out a product with nothing left. A variant
+-- switched off with stock left was taken off prod by the migrate script
+-- and stays hidden, as do the variants of a switched-off product.
 drop policy if exists "Public read variants" on product_variants;
-create policy "Public read variants" on product_variants for select using (is_active = true);
+create policy "Public read variants" on product_variants for select
+  using (
+    (is_active or stock <= 0)
+    and exists (select 1 from products p where p.id = product_id and p.is_active)
+  );
 
 drop policy if exists "Public read product_tags" on product_tags;
 create policy "Public read product_tags" on product_tags for select using (true);

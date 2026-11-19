@@ -37,13 +37,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
   }
 
-  // Mark the specific variants as inactive so they no longer appear on the product page
-  const items = (order.items as Array<{ variant_id: string | null }>) ?? []
-  const variantIds = items.filter((i) => i.variant_id).map((i) => i.variant_id!)
-
-  if (variantIds.length > 0) {
-    await supabase.from('product_variants').update({ is_active: false }).in('id', variantIds)
-  }
+  // Stock is left as it is. The order took its pieces when it was placed,
+  // so a piece that was the last one is already sold out and stays so; the
+  // atelier puts it back on sale by raising its stock in the product. This
+  // used to switch the variants off as well, which also hid any pieces of
+  // them still left.
 
   await supabase
     .from('orders')

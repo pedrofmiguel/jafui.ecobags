@@ -36,6 +36,12 @@ interface VariantDraft {
   images: string[]
   /** Overrides the product's type for shipping weight. */
   category_id: string
+  /** As loaded. False once sold out, or when taken off the shop with stock left. */
+  is_active: boolean
+  /** The stock as loaded, or null for a variant added in this form. */
+  loadedStock: number | null
+  /** Ticked to put a variant that is off the shop with stock left back on sale. */
+  relist?: boolean
 }
 
 /**
@@ -77,8 +83,12 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       images: variantImages(v),
       color: v.color ?? '',
       category_id: v.category_id ?? '',
+      is_active: v.is_active !== false,
+      loadedStock: v.stock,
     })) as VariantDraft[]
   )
+  // Pieces of a product without variants. One of a kind unless she has more.
+  const [stock, setStock] = useState(product?.stock ?? 1)
 
   function handleNameChange(n: string) {
     setName(n)
@@ -214,11 +224,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 0, price_modifier: 0, color: '', images: [], category_id: '' },
+      { id: `new-${Date.now()}`, type: 'color', label: '', value: '', stock: 1, price_modifier: 0, color: '', images: [], category_id: '', is_active: true, loadedStock: null },
     ])
   }
 
-  function updateVariant(id: string, field: keyof VariantDraft, val: string | number) {
+  function updateVariant(id: string, field: keyof VariantDraft, val: string | number | boolean) {
     setVariants((prev) => prev.map((v) => (v.id === id ? { ...v, [field]: val } : v)))
   }
 
@@ -232,6 +242,13 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     setLoading(true)
     const supabase = createClient()
 
+    const kept = variants.filter((v) => v.value)
+
+    // Stock is written only when she changed it (or, on a new product, made
+    // it more than the one the database starts with). An order placed while
+    // the form was open has already taken its piece, and saving a new
+    // description must not give it back.
+    const stockChanged = mode === 'create' ? stock !== 1 : stock !== (product?.stock ?? 1)
     const productData = {
       name,
       slug,
@@ -246,44 +263,77 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       collection_id: collectionId || null,
       is_featured: isFeatured,
       images,
+      // A product with variants sells through them; its own stock is unused.
+      ...(kept.length === 0 && stockChanged ? { stock: Math.max(0, stock) } : {}),
     }
     let productId = product?.id
 
-    if (mode === 'create') {
-      const { data, error } = await supabase.from('products').insert(productData).select('id').single()
-      if (error) { toast.error(error.message); setLoading(false); return }
-      productId = data.id
-    } else {
-      const { error } = await supabase.from('products').update(productData).eq('id', productId!)
-      if (error) { toast.error(error.message); setLoading(false); return }
+    const { data: saved, error } =
+      mode === 'create'
+        ? await supabase.from('products').insert(productData).select('id').single()
+        : await supabase.from('products').update(productData).eq('id', productId!).select('id').single()
+    if (error || !saved) {
+      toast.error(
+        error && /stock/i.test(error.message)
+          ? 'Não foi possível guardar o stock: falta correr a migração supabase/migrations/2026-11-19-stock-sells-out.sql.'
+          : error?.message ?? 'Erro ao guardar o produto'
+      )
+      setLoading(false)
+      return
     }
+    productId = saved.id
 
     await supabase.from('product_tags').delete().eq('product_id', productId!)
     if (selectedTags.length > 0) {
       await supabase.from('product_tags').insert(selectedTags.map((tag_id) => ({ product_id: productId!, tag_id })))
     }
 
-    await supabase.from('product_variants').delete().eq('product_id', productId!)
-    const newVariants = variants.filter((v) => v.value)
-    if (newVariants.length > 0) {
-      // Listed explicitly rather than spread — the draft's client-side `id`
-      // must not be sent, and this way new draft fields can't leak into the DB.
-      await supabase.from('product_variants').insert(
-        newVariants.map((v) => ({
-          product_id: productId!,
-          type: v.type,
-          label: v.label,
-          value: v.value,
-          stock: v.stock,
-          price_modifier: v.price_modifier,
-          color: v.color || null,
-          images: v.images,
-          // The legacy singular column is kept in sync so anything still
-          // reading it during the transition shows the lead photo.
-          image: v.images[0] ?? null,
-          category_id: v.category_id || null,
-        }))
-      )
+    // Variants are saved in place: changed, added and removed one by one.
+    // Deleting and re-adding them all gave each a new id on every save,
+    // which emptied carts holding one, cut past orders off from it, and
+    // switched sold-out ones back on.
+    //
+    // Listed explicitly rather than spread — the draft's client-side `id`
+    // must not be sent, and this way new draft fields can't leak into the DB.
+    const fields = (v: VariantDraft) => ({
+      product_id: productId!,
+      type: v.type,
+      label: v.label,
+      value: v.value,
+      price_modifier: v.price_modifier,
+      color: v.color || null,
+      images: v.images,
+      // The legacy singular column is kept in sync so anything still
+      // reading it during the transition shows the lead photo.
+      image: v.images[0] ?? null,
+      category_id: v.category_id || null,
+    })
+    // A variant sells while it has stock: setting it decides whether the
+    // variant is on sale. Left alone, so is the variant, so one taken off
+    // the shop with stock left stays off.
+    const stockFields = (v: VariantDraft) => ({ stock: Math.max(0, v.stock), is_active: v.stock > 0 })
+
+    const failures: string[] = []
+    const note = (label: string, error: { message: string } | null) => {
+      if (error) failures.push(`${label}: ${error.message}`)
+    }
+
+    const removed = (product?.variants ?? []).filter((old) => !kept.some((v) => v.id === old.id)).map((v) => v.id)
+    if (removed.length) {
+      note('remover', (await supabase.from('product_variants').delete().in('id', removed)).error)
+    }
+    for (const v of kept.filter((d) => d.loadedStock !== null)) {
+      const row = v.stock !== v.loadedStock || v.relist ? { ...fields(v), ...stockFields(v) } : fields(v)
+      note(v.value, (await supabase.from('product_variants').update(row).eq('id', v.id)).error)
+    }
+    const added = kept.filter((d) => d.loadedStock === null)
+    if (added.length) {
+      note('novas', (await supabase.from('product_variants').insert(added.map((v) => ({ ...fields(v), ...stockFields(v) })))).error)
+    }
+    if (failures.length) {
+      toast.error(`O produto foi guardado, mas houve um erro nas variantes (${failures.join('; ')})`)
+      setLoading(false)
+      return
     }
 
     toast.success(mode === 'create' ? 'Produto criado!' : 'Produto atualizado!')
@@ -459,9 +509,39 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
         </p>
       </div>
 
+      {/* Stock of a product without variants. With variants, each has its own. */}
+      {variants.length === 0 && (
+        <div className="space-y-1.5">
+          <Label className={labelClass}>Stock</Label>
+          <Input
+            type="number"
+            min="0"
+            value={stock}
+            onChange={(e) => setStock(parseInt(e.target.value) || 0)}
+            className={`${inputClass} h-10 w-28`}
+          />
+          {stock <= 0 ? (
+            <p className="text-[13px] text-red-600">
+              Esgotado: a loja mostra-o a cinzento com &ldquo;Já fui, ups!&rdquo; e já não se pode
+              comprar. Aumenta o stock para o voltar a pôr à venda.
+            </p>
+          ) : (
+            <p className="text-[13px] text-gray-600">
+              Quantas peças há. Normalmente 1, porque cada peça é única: uma encomenda tira-a, e
+              o produto fica esgotado.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Variants */}
       <div className="space-y-3">
         <Label className={labelClass}>Variantes</Label>
+        <p className="text-[13px] text-gray-600">
+          Cada variante tem o seu stock, normalmente 1. A 0 fica esgotada e não se pode comprar;
+          quando estão todas esgotadas, a loja mostra o produto a cinzento com &ldquo;Já fui,
+          ups!&rdquo;.
+        </p>
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
             {/* Variant gallery. The first image leads the product page. */}
@@ -579,6 +659,24 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
                   <X size={14} />
                 </button>
               </div>
+
+              {v.stock <= 0 ? (
+                <p className="text-[12px] text-red-600">
+                  Esgotada: não se pode comprar. Aumenta o stock para a voltar a pôr à venda.
+                </p>
+              ) : !v.is_active && v.stock === v.loadedStock ? (
+                // Off the shop with stock left: refused before stock ran out
+                // on its own, or taken off prod by the migrate script.
+                <label className="flex items-center gap-2 text-[12px] text-amber-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!v.relist}
+                    onChange={(e) => updateVariant(v.id, 'relist', e.target.checked)}
+                    className="accent-[#0D0D0D]"
+                  />
+                  Fora da loja. Voltar a pôr à venda ao guardar
+                </label>
+              ) : null}
             </div>
           </div>
         ))}

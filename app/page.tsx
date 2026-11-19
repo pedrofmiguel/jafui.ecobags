@@ -6,6 +6,7 @@ import { HomeHero } from '@/components/home/HomeHero'
 import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
 import { getT } from '@/lib/i18n/server'
+import { withVariants } from '@/lib/products'
 import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
@@ -46,7 +47,7 @@ export default async function HomePage() {
   for (const cp of (colProducts ?? []) as Product[]) {
     if (!cp.collection_id) continue
     const list = byCollection.get(cp.collection_id) ?? []
-    list.push({ ...cp, variants: cp.variants ?? [] })
+    list.push(withVariants(cp))
     byCollection.set(cp.collection_id, list)
   }
 
@@ -67,10 +68,7 @@ export default async function HomePage() {
         .order('created_at', { ascending: false })
         .limit(8)
 
-  const fallbackProducts = ((rawFallback ?? []) as Product[]).map((p) => ({
-    ...p,
-    variants: p.variants ?? [],
-  }))
+  const fallbackProducts = ((rawFallback ?? []) as Product[]).map(withVariants)
 
   return (
     <div data-page-ground="sand" className="bg-jf-sand text-jf-ink">

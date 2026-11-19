@@ -18,8 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Products shown beside a coleção before you have to open it. */
 const PREVIEW = 4
 
-type RawVariant = ProductVariant & { is_active?: boolean }
-type RawProduct = Product & { product_variants?: RawVariant[] }
+type RawProduct = Product & { product_variants?: ProductVariant[] }
 
 /**
  * The types a product is sold as. A variant's own type wins over the
@@ -28,7 +27,9 @@ type RawProduct = Product & { product_variants?: RawVariant[] }
  * whatever the product row says.
  */
 function typesOf(p: RawProduct): ProductCategory[] {
-  const variants = (p.product_variants ?? []).filter((v) => v.is_active !== false)
+  // Sold-out variants count too: the product still shows, greyed out, and
+  // should still be found under what it was sold as.
+  const variants = p.product_variants ?? []
   const types = variants.length
     ? variants.map((v) => v.category ?? p.category ?? null)
     : [p.category ?? null]

@@ -69,7 +69,12 @@ export function OrderActions({
   }
 
   async function handleDecline() {
-    if (!confirm('Recusar esta encomenda? O cliente será notificado e o stock será restaurado.')) return
+    if (
+      !confirm(
+        'Recusar esta encomenda? O cliente será notificado.\n\nAs peças continuam esgotadas na loja. Para voltar a pôr uma à venda, aumenta o stock dela em Produtos.'
+      )
+    )
+      return
     setLoading('decline')
     const res = await fetch(`/api/orders/${orderId}/decline`, { method: 'POST' })
     const json = await res.json()

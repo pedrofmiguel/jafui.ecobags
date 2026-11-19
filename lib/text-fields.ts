@@ -49,7 +49,7 @@ export const TEXT_GROUPS: TextGroup[] = [
     where: 'Os nomes das páginas no menu que abre no canto do topo (☰).',
     fields: [
       { key: 'nav.shop', label: 'Loja' },
-      { key: 'nav.about', label: 'Sobre' },
+      { key: 'nav.about', label: 'Sobre nós' },
       { key: 'nav.howItWorks', label: 'Como Funciona' },
       { key: 'nav.whereToFind', label: 'Onde Estamos' },
       { key: 'nav.contact', label: 'Contactos' },
@@ -97,6 +97,11 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.backToShop', label: 'Link de voltar à loja' },
       { key: 'product.addToCart', label: 'Botão de adicionar ao cesto' },
       { key: 'product.inCart', label: 'O mesmo botão, quando a peça já está no cesto' },
+      {
+        key: 'product.soldOut',
+        label: 'Peça esgotada',
+        help: 'Aparece sobre a fotografia, a cinzento, quando já não há stock da peça (na Loja e na página dela), e no lugar do botão de adicionar ao cesto.',
+      },
       { key: 'product.craftNote', label: 'Nota por baixo do botão' },
       { key: 'product.savedToWishlist', label: 'Aviso ao guardar nos favoritos' },
       { key: 'product.removedFromWishlist', label: 'Aviso ao tirar dos favoritos' },

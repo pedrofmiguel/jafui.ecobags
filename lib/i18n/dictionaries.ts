@@ -22,7 +22,7 @@ export function isLocale(value: unknown): value is Locale {
 const pt = {
   nav: {
     shop: 'Loja',
-    about: 'Sobre',
+    about: 'Sobre nós',
     howItWorks: 'Como Funciona',
     whereToFind: 'Onde Estamos',
     contact: 'Contactos',
@@ -53,9 +53,13 @@ const pt = {
     /* The same button once the piece is in the cart: each piece is one of a kind. */
     inCart: 'No cesto',
     outOfStock: 'Esgotado',
+    /* Over a piece with nothing left, greyed out in the shop and on its page. */
+    soldOut: 'Já fui, ups!',
     backToShop: 'Voltar à loja',
     noImage: 'Sem imagem',
     morePhotos: 'Mais fotos do produto',
+    /* Heard by screen readers on a small photograph that takes the large place. */
+    showPhoto: 'Mostrar fotografia',
     saveToWishlist: 'Guardar nos favoritos',
     removeFromWishlist: 'Remover dos favoritos',
     savedToWishlist: 'Guardado nos favoritos',
@@ -295,7 +299,7 @@ const pt = {
     shopTitle: 'Loja — Já Fui Ecobags',
     shopDescription:
       'Bolsas, mochilas, totebags e acessórios feitos à mão com tecidos reutilizados. Cada peça é única.',
-    aboutTitle: 'Sobre — Já Fui Ecobags',
+    aboutTitle: 'Sobre nós — Já Fui Ecobags',
     aboutDescription:
       'Malas artesanais feitas de sofás, cortinas e tecidos reutilizados. Feitas à mão no Porto.',
     howItWorksTitle: 'Como Funciona — Já Fui Ecobags',
@@ -323,7 +327,7 @@ export type Dictionary = typeof pt
 const en: Dictionary = {
   nav: {
     shop: 'Shop',
-    about: 'About',
+    about: 'About us',
     howItWorks: 'How It Works',
     whereToFind: 'Where We Are',
     contact: 'Contact',
@@ -353,9 +357,11 @@ const en: Dictionary = {
     addToCart: 'Add to Basket',
     inCart: 'In your basket',
     outOfStock: 'Sold out',
+    soldOut: 'Gone, oops!',
     backToShop: 'Back to shop',
     noImage: 'No image',
     morePhotos: 'More product photos',
+    showPhoto: 'Show photo',
     saveToWishlist: 'Save to wishlist',
     removeFromWishlist: 'Remove from wishlist',
     savedToWishlist: 'Saved to wishlist',
@@ -577,7 +583,7 @@ const en: Dictionary = {
     shopTitle: 'Shop — Já Fui Ecobags',
     shopDescription:
       'Bags, backpacks, totes and accessories handmade from reclaimed fabrics. Every piece is one of a kind.',
-    aboutTitle: 'About — Já Fui Ecobags',
+    aboutTitle: 'About us — Já Fui Ecobags',
     aboutDescription: 'Handmade bags made from reclaimed sofas, curtains and fabrics. Made by hand in Porto.',
     howItWorksTitle: 'How It Works — Já Fui Ecobags',
     howItWorksDescription:
