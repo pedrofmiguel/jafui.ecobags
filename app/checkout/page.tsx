@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
+import { countryOptions, HOME_COUNTRY, portuguesePostalCode } from '@/lib/countries'
 import { createClient } from '@/lib/supabase/client'
 import { estimateShipping, toWeighedItems, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -21,6 +22,10 @@ export default function CheckoutPage() {
   const [orderId, setOrderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
+  // A code ("PT"), not a name: see lib/countries.ts. Portugal to begin with.
+  const [country, setCountry] = useState<string>(HOME_COUNTRY)
+  const countries = useMemo(() => countryOptions(locale), [locale])
+  const isHome = country === HOME_COUNTRY
 
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null)
@@ -168,14 +173,22 @@ export default function CheckoutPage() {
     const userNotes = (data.get('notes') as string) || ''
     const combinedNotes = [shippingNote, userNotes].filter(Boolean).join('\n\n')
 
+    const text = (name: string) => ((data.get(name) as string) || '').trim()
+    const isMail = shippingMethod === 'mail'
+    // The second line (andar, porta) rides on the first: orders keep one
+    // address field.
+    const address = [text('address'), text('address2')].filter(Boolean).join(', ')
+    // Typed as 4000000 or 4000-000, stored as 4000-000.
+    const postalCode = isHome ? (portuguesePostalCode(text('postal_code')) ?? text('postal_code')) : text('postal_code')
+
     const customer = {
-      name: `${data.get('firstName')} ${data.get('lastName')}`.trim(),
-      email: data.get('email') as string,
-      phone: ((data.get('phone') as string) || '').trim(),
-      address: shippingMethod === 'mail' ? (data.get('address') as string) : '-',
-      city: shippingMethod === 'mail' ? (data.get('city') as string) : '-',
-      postal_code: shippingMethod === 'mail' ? (data.get('postal_code') as string) : '-',
-      country: shippingMethod === 'mail' ? ((data.get('country') as string) || '').trim() : undefined,
+      name: `${text('firstName')} ${text('lastName')}`.trim(),
+      email: text('email'),
+      phone: text('phone'),
+      address: isMail ? address : '-',
+      city: isMail ? text('city') : '-',
+      postal_code: isMail ? postalCode : '-',
+      country: isMail ? country : undefined,
       notes: combinedNotes,
     }
 
@@ -299,8 +312,8 @@ export default function CheckoutPage() {
         {/* ── Form ── */}
         <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-14">
 
-          <section className="border-t border-ink pt-10">
-            <p className={section}>{t.checkout.contactDetails}</p>
+          <section className="border-t border-ink pt-10" aria-labelledby="checkout-contact">
+            <h2 id="checkout-contact" className={section}>{t.checkout.contactDetails}</h2>
             <div className="space-y-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div>
@@ -314,7 +327,16 @@ export default function CheckoutPage() {
               </div>
               <div>
                 <label htmlFor="email" className={label}>{t.checkout.email} *</label>
-                <input id="email" name="email" required type="email" autoComplete="email" className={field} />
+                <input
+                  id="email"
+                  name="email"
+                  required
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className={field}
+                />
               </div>
               <div>
                 <label htmlFor="phone" className={label}>{t.checkout.phone} *</label>
@@ -323,9 +345,13 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          <section className="border-t border-border pt-10">
-            <p className={section}>{t.checkout.shippingMethod} *</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Real radio buttons, hidden behind the two cards: required, so the
+              browser itself points at them when none is chosen, and the
+              arrow keys move between them. The submit button used to stay
+              greyed out until a choice was made, with nothing saying why. */}
+          <section className="border-t border-border pt-10" aria-labelledby="checkout-shipping">
+            <h2 id="checkout-shipping" className={section}>{t.checkout.shippingMethod} *</h2>
+            <div role="radiogroup" aria-labelledby="checkout-shipping" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {([
                 {
                   value: 'mail' as const,
@@ -345,15 +371,21 @@ export default function CheckoutPage() {
               ] as const).map(({ value, label: optLabel, desc, price }) => {
                 const active = shippingMethod === value
                 return (
-                  <button
-                    type="button"
+                  <label
                     key={value}
-                    onClick={() => setShippingMethod(value)}
-                    aria-pressed={active}
-                    className={`p-5 text-left border transition-[border-color,scale] duration-150 active:scale-[0.99] ${
+                    className={`relative block cursor-pointer p-5 text-left border transition-[border-color,scale] duration-150 active:scale-[0.99] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
                       active ? 'border-ink' : 'border-border hover:border-ink-muted'
                     }`}
                   >
+                    <input
+                      type="radio"
+                      name="shippingMethod"
+                      value={value}
+                      required
+                      checked={active}
+                      onChange={() => setShippingMethod(value)}
+                      className="sr-only"
+                    />
                     <div className="flex items-baseline justify-between gap-3 mb-1.5">
                       <p className={`text-[14px] tracking-[-0.01em] ${active ? 'text-ink' : 'text-ink-muted'}`}>
                         {optLabel}
@@ -363,7 +395,7 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                     <p className="text-[12px] leading-[1.5] text-ink-faint">{desc}</p>
-                  </button>
+                  </label>
                 )
               })}
             </div>
@@ -394,34 +426,69 @@ export default function CheckoutPage() {
             )}
           </section>
 
+          {/* In the order a Portuguese address is written: the country
+              first, since it decides the postal code's format, then street,
+              andar, and "4000-000 Porto". */}
           {shippingMethod === 'mail' && (
-            <section className="border-t border-border pt-10">
-              <p className={section}>{t.checkout.address}</p>
+            <section className="border-t border-border pt-10" aria-labelledby="checkout-address">
+              <h2 id="checkout-address" className={section}>{t.checkout.address}</h2>
               <div className="space-y-8">
                 <div>
-                  <label htmlFor="address" className={label}>{t.checkout.addressLine} *</label>
-                  <input id="address" name="address" required autoComplete="street-address" className={field} />
+                  <label htmlFor="country" className={label}>{t.checkout.country} *</label>
+                  <select
+                    id="country"
+                    name="country"
+                    required
+                    autoComplete="country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className={`${field} cursor-pointer`}
+                  >
+                    {countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                <div>
+                  <label htmlFor="address" className={label}>{t.checkout.addressLine} *</label>
+                  <input id="address" name="address" required autoComplete="address-line1" className={field} />
+                </div>
+                <div>
+                  <label htmlFor="address2" className={label}>
+                    {t.checkout.addressLine2} <span className="text-ink-muted">{t.checkout.optional}</span>
+                  </label>
+                  <input id="address2" name="address2" autoComplete="address-line2" className={field} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8">
+                  <div>
+                    <label htmlFor="postal_code" className={label}>{t.checkout.postalCode} *</label>
+                    {/* Portugal: digits keypad and the 0000-000 format,
+                        typed with or without the dash. Elsewhere postcodes
+                        have letters and shapes of their own, so anything. */}
+                    <input
+                      key={isHome ? 'pt' : 'other'}
+                      id="postal_code"
+                      name="postal_code"
+                      required
+                      autoComplete="postal-code"
+                      {...(isHome
+                        ? {
+                            inputMode: 'numeric' as const,
+                            pattern: '\\d{4}\\s*-?\\s*\\d{3}',
+                            placeholder: '0000-000',
+                            title: t.checkout.postalCodeFormat,
+                            maxLength: 10,
+                          }
+                        : {})}
+                      className={`${field} placeholder:text-ink-faint`}
+                    />
+                  </div>
                   <div>
                     <label htmlFor="city" className={label}>{t.checkout.city} *</label>
                     <input id="city" name="city" required autoComplete="address-level2" className={field} />
                   </div>
-                  <div>
-                    <label htmlFor="postal_code" className={label}>{t.checkout.postalCode} *</label>
-                    <input id="postal_code" name="postal_code" required autoComplete="postal-code" className={field} />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="country" className={label}>{t.checkout.country} *</label>
-                  <input
-                    id="country"
-                    name="country"
-                    required
-                    autoComplete="country-name"
-                    defaultValue={t.checkout.countryDefault}
-                    className={field}
-                  />
                 </div>
               </div>
             </section>
@@ -468,7 +535,7 @@ export default function CheckoutPage() {
 
           <button
             type="submit"
-            disabled={loading || !shippingMethod}
+            disabled={loading}
             className="w-full bg-ink text-paper text-[13px] py-4 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
           >
             {loading ? t.checkout.submitting : t.checkout.submit}

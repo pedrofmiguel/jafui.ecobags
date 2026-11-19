@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { uploadPhoto } from '@/lib/photo-upload'
+import { HERO_PIECES, STATEMENT_SLOTS, type HomePhotoPlace } from '@/lib/home-photos'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -318,6 +319,81 @@ export function ContentForm({
   }
 
   /**
+   * One of the front page's photographs, or null to go back to its colour
+   * block. Shared by both languages, so on the Portuguese slice.
+   */
+  function setHomePhoto(kind: 'hero' | 'slots', id: string, url: string | null) {
+    setDirty(true)
+    setCopy((prev) => {
+      const slice = prev.pt ?? {}
+      const home = slice.home ?? {}
+      const places = { ...home[kind] }
+      if (url) places[id] = url
+      else delete places[id]
+      return { ...prev, pt: { ...slice, home: { ...home, [kind]: places } } }
+    })
+  }
+
+  async function uploadHomePhoto(kind: 'hero' | 'slots', id: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingId(`${kind}:${id}`)
+    const result = await uploadPhoto('home', file)
+    if ('error' in result) toast.error(`Erro no upload: ${result.error}`)
+    else setHomePhoto(kind, id, result.url)
+    setUploadingId(null)
+    // Lets the same file be chosen again after a removal.
+    e.target.value = ''
+  }
+
+  function renderHomePlace(kind: 'hero' | 'slots', place: HomePhotoPlace) {
+    const url = copy.pt?.home?.[kind]?.[place.id]
+    const busy = uploadingId === `${kind}:${place.id}`
+    return (
+      <div key={place.id} className="flex gap-4 items-start">
+        <div
+          className="relative w-24 h-24 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200"
+          style={url ? undefined : { background: place.color }}
+        >
+          {url && <Image src={url} alt="" fill sizes="96px" className="object-contain" />}
+        </div>
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <p className="text-sm font-semibold text-[#0D0D0D]">{place.name}</p>
+          <p className="text-[13px] text-gray-600">
+            {place.hint} {url ? '' : 'Sem fotografia, aparece este bloco de cor.'}
+          </p>
+          <div className="flex items-center gap-4 pt-1">
+            <label
+              className={`inline-flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm transition-colors ${
+                busy ? 'opacity-60' : 'cursor-pointer hover:bg-[#5C4030]'
+              }`}
+            >
+              <Upload size={12} aria-hidden />
+              {busy ? 'A carregar...' : url ? 'Trocar fotografia' : 'Escolher fotografia'}
+              <input
+                type="file"
+                accept="image/*"
+                disabled={busy}
+                onChange={(e) => uploadHomePhoto(kind, place.id, e)}
+                className="hidden"
+              />
+            </label>
+            {url && (
+              <button
+                type="button"
+                onClick={() => setHomePhoto(kind, place.id, null)}
+                className="text-[13px] text-gray-600 underline hover:text-red-600 transition-colors"
+              >
+                Tirar a fotografia
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  /**
    * `room` is how many more the section can show, undefined when there is no
    * limit. Files past it are left out rather than uploaded to sit unseen.
    */
@@ -485,14 +561,19 @@ export function ContentForm({
 
   const showSobre = found('Sobre', JSON.stringify(SECTIONS), JSON.stringify(current.about ?? {}), textAt(d, 'home.eyebrow'))
   const showHiw = found('Como Funciona', JSON.stringify(HOW_IT_WORKS_DEFAULTS), JSON.stringify(h))
+  const showHomePhotos = found(
+    'Página inicial fotografias imagens quadrados',
+    ...[...HERO_PIECES, ...STATEMENT_SLOTS].map((p) => `${p.name} ${p.hint}`)
+  )
 
-  // The editors in site order: the menu and the front page, then Sobre and
-  // Como Funciona, then everything else.
+  // The editors in site order: the menu and the front page (its texts, then
+  // its photographs), then Sobre and Como Funciona, then everything else.
   const isLeading = (g: { group: TextGroup }) => g.group.id === 'menu' || g.group.id === 'inicial'
   const leadingGroups = groups.filter(isLeading)
   const trailingGroups = groups.filter((g) => !isLeading(g))
   const order = [
     ...leadingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
+    ...(showHomePhotos ? [{ id: 'inicial-fotos', label: 'Página Inicial — fotografias' }] : []),
     ...(showSobre ? [{ id: 'sobre', label: 'Sobre' }] : []),
     ...(showHiw ? [{ id: 'como-funciona', label: 'Como Funciona' }] : []),
     ...trailingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
@@ -622,6 +703,21 @@ export function ContentForm({
       <div className="space-y-12">
 
         {leadingGroups.map(renderGroup)}
+
+        {showHomePhotos && (
+          <Section
+            id="inicial-fotos"
+            number={number('inicial-fotos')}
+            title="Página Inicial — fotografias"
+            where="As imagens da entrada do site: as cinco peças à volta do título grande e as três dentro da frase «Já fui cortina, sofá e lençol». São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página."
+          >
+            <p className="text-[13px] font-semibold text-[#0D0D0D] pt-1">À volta do título</p>
+            {HERO_PIECES.map((place) => renderHomePlace('hero', place))}
+            <p className="text-[13px] font-semibold text-[#0D0D0D] pt-4">Dentro da frase</p>
+            {STATEMENT_SLOTS.map((place) => renderHomePlace('slots', place))}
+            <p className="text-xs text-gray-500">Carrega em Guardar, em cima, para as fotografias aparecerem no site.</p>
+          </Section>
+        )}
 
         {showSobre && (
         <Section id="sobre" number={number('sobre')} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>

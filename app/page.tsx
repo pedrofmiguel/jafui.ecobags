@@ -5,7 +5,8 @@ import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
-import { getT } from '@/lib/i18n/server'
+import { getSiteCopy, getT } from '@/lib/i18n/server'
+import { homePhotos } from '@/lib/home-photos'
 import { withVariants } from '@/lib/products'
 import type { Collection, Product } from '@/types'
 
@@ -20,7 +21,9 @@ export const revalidate = 60
  * used to run on made the wheel feel delayed here and nowhere else.
  */
 export default async function HomePage() {
-  const [supabase, t] = await Promise.all([createClient(), getT()])
+  const [supabase, t, copy] = await Promise.all([createClient(), getT(), getSiteCopy()])
+  // The hero's and the sentence's photographs, chosen in Textos.
+  const photos = homePhotos(copy)
 
   // The front page shows coleções, not individual products: it is a way in
   // to the work rather than a catalogue, and the catalogue lives at /products.
@@ -77,8 +80,9 @@ export default async function HomePage() {
           sub={[t.home.tagline, t.home.taglineSecond]}
           cta={t.home.hero.cta}
           scrollLabel={t.home.hero.scroll}
+          photos={photos.hero}
         />
-        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} />
+        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} photos={photos.slots} />
 
         {/* ── Coleções ──────────────────────────────────────────
             The ones featured in the backoffice, one row each: the cover,

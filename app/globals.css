@@ -151,9 +151,9 @@
    The motion itself is GSAP, in HomeHero and HomeStatement; this holds the
    layout, the stand-ins and the entrance's starting states.
 
-   Media lives in public/home/ under fixed names (HomeAsset). Until a file
-   is there, a solid block in its palette colour stands in, set by a data
-   attribute when the image fails, so an image never shows broken. */
+   The photographs are chosen in Textos (HomeAsset). Until one is, or if it
+   fails to load, a solid block in its palette colour stands in, set by a
+   data attribute, so an image never shows broken. */
 .jf-asset[data-missing] {
   background: var(--fallback);
   aspect-ratio: var(--fallback-ratio, auto);

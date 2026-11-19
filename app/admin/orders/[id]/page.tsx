@@ -7,6 +7,7 @@ import { estimateShipping, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/li
 import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
 import { formatPrice } from '@/lib/format'
+import { countryName } from '@/lib/countries'
 
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -164,7 +165,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <span className="text-gray-600">Morada</span>
           <span className="text-[#0D0D0D]">
             {order.address !== '-'
-              ? `${order.address}, ${order.city} ${order.postal_code}${order.country ? `, ${order.country}` : ''}`
+              ? `${order.address}, ${order.postal_code} ${order.city}${order.country ? `, ${countryName(order.country, 'pt')}` : ''}`
               : 'Entrega em mãos (Porto)'}
           </span>
           {order.notes && (

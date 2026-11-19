@@ -6,6 +6,7 @@ import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
+import { countryName, isCountryCode } from '@/lib/countries'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -120,6 +121,14 @@ export async function POST(req: NextRequest) {
     // The phone is required: it is how the atelier arranges delivery.
     if (!customer?.email || !customer?.name || !customer?.phone?.trim() || !items?.length) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+    // A parcel needs somewhere to go, and a country from the list: a code
+    // ("PT"), which is what shipping prices by zone will key on.
+    if (
+      shippingMethod === 'mail' &&
+      (!customer.address?.trim() || !customer.city?.trim() || !customer.postal_code?.trim() || !isCountryCode(customer.country))
+    ) {
+      return NextResponse.json({ error: 'Missing or invalid delivery address' }, { status: 400 })
     }
 
     // Guard against absurd payloads
@@ -266,7 +275,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Create order
-    const country = customer.country?.trim() || null
+    const country = shippingMethod === 'mail' && isCountryCode(customer.country) ? customer.country : null
+    // For people: the admin email and, before the migration, the address.
+    const countryLabel = country ? countryName(country, 'pt') : null
     const row = {
       customer_name: customer.name,
       customer_email: customer.email,
@@ -294,7 +305,7 @@ export async function POST(req: NextRequest) {
       console.warn('orders.country is missing: run supabase/migrations/2026-11-18-order-country.sql')
       ;({ data: order, error: orderError } = await supabase
         .from('orders')
-        .insert({ ...row, address: country ? `${row.address}, ${country}` : row.address })
+        .insert({ ...row, address: countryLabel ? `${row.address}, ${countryLabel}` : row.address })
         .select('id')
         .single())
     }
@@ -376,7 +387,7 @@ export async function POST(req: NextRequest) {
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>
               ${customer.phone ? `<tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Telefone</td><td style="font-size:14px;color:#2C2416;">${esc(customer.phone)}</td></tr>` : ''}
-              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}${country ? `, ${esc(country)}` : ''}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}${countryLabel ? `, ${esc(countryLabel)}` : ''}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">${formatPrice(orderTotal)}</td></tr>
             </table>
             <div style="padding:20px;background:#EDE5D8;border:1px solid #D5C5B0;margin-bottom:24px;">

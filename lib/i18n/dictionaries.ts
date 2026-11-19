@@ -152,11 +152,13 @@ const pt = {
       'A tua encomenda excede o peso das tarifas automáticas. Iremos calcular o custo exacto e enviar-te por email antes do pagamento.',
     address: 'Morada de Entrega',
     addressLine: 'Morada',
+    /* The optional second address line. */
+    addressLine2: 'Andar, porta',
     city: 'Cidade',
     postalCode: 'Código Postal',
+    /* Shown by the browser when a Portuguese postal code is not 0000-000. */
+    postalCodeFormat: 'Formato 0000-000',
     country: 'País',
-    /* Filled in for the customer; most orders ship within Portugal. */
-    countryDefault: 'Portugal',
     notes: 'Notas',
     notesPlaceholder: 'Alguma indicação especial sobre a encomenda?',
     paymentTitle: 'Sobre o pagamento',
@@ -447,10 +449,11 @@ const en: Dictionary = {
       'Your order exceeds our automatic rate brackets. We will work out the exact cost and email it to you before payment.',
     address: 'Delivery Address',
     addressLine: 'Address',
+    addressLine2: 'Apartment, floor',
     city: 'City',
     postalCode: 'Postcode',
+    postalCodeFormat: 'Format 0000-000',
     country: 'Country',
-    countryDefault: 'Portugal',
     notes: 'Notes',
     notesPlaceholder: 'Anything we should know about your order?',
     paymentTitle: 'About payment',
