@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Star } from 'lucide-react'
 import { DeleteProductButton } from './DeleteProductButton'
+import { formatPrice } from '@/lib/format'
 
 interface Props {
   product: {
@@ -14,6 +15,8 @@ interface Props {
     price: number
     is_active: boolean
     is_featured?: boolean
+    /** Nothing left to buy: the shop shows it greyed out with "Já fui, ups!". */
+    sold_out?: boolean
   }
 }
 
@@ -47,9 +50,17 @@ export function ProductRow({ product: p }: Props) {
               Destaque
             </span>
           )}
+          {p.sold_out && (
+            <span
+              title="Sem stock: a loja mostra-o a cinzento. Aumenta o stock para o voltar a pôr à venda."
+              className="text-[11px] font-semibold uppercase tracking-wide text-red-700 bg-red-50 border border-red-200 rounded-sm px-1.5 py-0.5"
+            >
+              Esgotado
+            </span>
+          )}
         </span>
       </td>
-      <td className="px-4 py-3.5 text-gray-500 text-sm">€{Number(p.price).toFixed(2)}</td>
+      <td className="px-4 py-3.5 text-gray-500 text-sm">{formatPrice(p.price)}</td>
       <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={toggleActive}

@@ -21,3 +21,36 @@ export function galleryFor(
   const own = variant ? variantImages(variant) : []
   return own.length ? own : product.images
 }
+
+/**
+ * A variant can be bought: switched on, with a piece left. An order that
+ * takes the last piece switches it off, so either alone means sold out.
+ */
+export function variantAvailable(v: Pick<ProductVariant, 'stock' | 'is_active'>): boolean {
+  return v.is_active !== false && (v.stock ?? 0) > 0
+}
+
+/**
+ * Nothing of this product is left to buy: every variant sold out, or, for
+ * a product without variants, its own stock at 0. The shop shows it greyed
+ * out with "Já fui, ups!".
+ *
+ * A product without variants on a database that has no products.stock yet
+ * stays for sale, as it always did.
+ */
+export function isSoldOut(product: Pick<Product, 'variants' | 'stock'>): boolean {
+  const variants = product.variants ?? []
+  if (variants.length) return !variants.some(variantAvailable)
+  return typeof product.stock === 'number' && product.stock <= 0
+}
+
+/**
+ * A product row as PostgREST returns it, variants embedded under the
+ * table's name, turned into a Product. Without this a card sees no variants
+ * and cannot tell that every one of them is sold.
+ */
+export function withVariants<T extends Product & { product_variants?: ProductVariant[] | null }>(
+  row: T
+): Product {
+  return { ...row, variants: row.product_variants ?? row.variants ?? [] }
+}

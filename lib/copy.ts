@@ -123,6 +123,18 @@ export interface SiteCopy {
   comingSoonBodySecond?: string
   about?: Record<string, AboutSlideCopy>
   howItWorks?: HowItWorksCopy
+  /**
+   * The front page's photographs, by place: the hero collage's pieces and
+   * the pictures inside the "Já fui cortina…" sentence (lib/home-photos.ts
+   * lists them). Shared by both languages, so kept on the Portuguese slice.
+   */
+  home?: HomePhotosCopy
+}
+
+/** Photograph addresses keyed by piece id ("rust") and by slot name ("cortina"). */
+export interface HomePhotosCopy {
+  hero?: Record<string, string>
+  slots?: Record<string, string>
 }
 
 /**
@@ -217,7 +229,7 @@ export const HOW_IT_WORKS_DEFAULTS = {
   steps: [
     {
       title: 'Escolhe a tua peça',
-      body: 'Adiciona os teus artigos favoritos ao carrinho e finaliza o pedido.',
+      body: 'Adiciona os teus artigos favoritos ao cesto e finaliza o pedido.',
     },
     {
       title: 'Estado Pendente',

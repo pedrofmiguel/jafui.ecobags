@@ -7,7 +7,8 @@ import { ShopButton } from './ShopButton'
 
 /**
  * The image slots set inline in the sentence, sized in em so they scale
- * with the type. Each becomes a video loop later (slot-<name>.mp4/.webm).
+ * with the type. Their photographs are chosen in the backoffice
+ * (lib/home-photos.ts, STATEMENT_SLOTS); without one, a colour block.
  */
 const SLOTS: Record<string, { width: string; shape: string; color: string }> = {
   cortina: { width: '1.9em', shape: 'rounded-full', color: 'var(--color-jf-rust)' },
@@ -59,7 +60,16 @@ function tokenize(line: string): Token[] {
  * The words stay real text, so a screen reader reads the sentence as it
  * is; the slots are decorative and hidden from it.
  */
-export function HomeStatement({ text, cta }: { text: string; cta: string }) {
+export function HomeStatement({
+  text,
+  cta,
+  photos = {},
+}: {
+  text: string
+  cta: string
+  /** The slots' photographs by slot name. */
+  photos?: Record<string, string>
+}) {
   const root = useRef<HTMLElement>(null)
   const sentence = useRef<HTMLParagraphElement>(null)
 
@@ -106,7 +116,10 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
 
   return (
     <section ref={root} data-statement className="overflow-hidden">
-      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 pt-24 pb-10 sm:pb-12 min-h-svh flex flex-col">
+      {/* A full screen from sm up, where the sentence is sized to fill it.
+          On a phone the sentence is only a few lines tall, so a full screen
+          left a gap the height of the screen between it and the button. */}
+      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 pt-16 sm:pt-24 pb-10 sm:pb-12 sm:min-h-svh flex flex-col">
         <div className="flex-1 flex items-center">
           <div className="w-full">
             <p
@@ -122,7 +135,7 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
                       {token.kind === 'word' ? (
                         <span className={token.muted ? 'text-jf-ink-muted' : undefined}>{token.text}</span>
                       ) : (
-                        <Slot name={token.name} />
+                        <Slot name={token.name} src={photos[token.name] ?? null} />
                       )}
                     </Fragment>
                   ))}
@@ -132,7 +145,7 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
           </div>
         </div>
 
-        <ShopButton data-statement-link className="mt-10 self-end">
+        <ShopButton data-statement-link className="mt-8 sm:mt-10 self-end">
           {cta}
         </ShopButton>
       </div>
@@ -140,7 +153,7 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
   )
 }
 
-function Slot({ name }: { name: string }) {
+function Slot({ name, src }: { name: string; src: string | null }) {
   const slot = SLOTS[name]
   if (!slot) return null
   return (
@@ -150,7 +163,7 @@ function Slot({ name }: { name: string }) {
       className={`relative inline-block h-[0.84em] align-[-0.1em] overflow-hidden ${slot.shape}`}
       style={{ width: slot.width }}
     >
-      <HomeAsset fill src={`/home/slot-${name}.webp`} color={slot.color} sizes="(max-width: 1024px) 40vw, 360px" />
+      <HomeAsset fill src={src} color={slot.color} sizes="(max-width: 1024px) 40vw, 360px" />
     </span>
   )
 }

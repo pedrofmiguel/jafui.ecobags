@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
+import { statusLabel, STATUS_COLORS, STATUS_ORDER, STATUS_TABS, shippingMethodLabel, paymentExpired } from '@/lib/orders'
 import type { OrderStatus } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 interface OrderRow {
   id: string
@@ -11,7 +12,15 @@ interface OrderRow {
   total: number
   shipping_method: string | null
   created_at: string
+  updated_at: string
   items: Array<{ id: string }>
+}
+
+/** Under the status of an approved order whose 48 hours to pay have passed. */
+function ExpiredTag() {
+  return (
+    <span className="block mt-1 text-[11px] text-amber-700 whitespace-nowrap">Prazo de pagamento expirado</span>
+  )
 }
 
 function formatDate(iso: string) {
@@ -33,7 +42,7 @@ export default async function AdminOrdersPage({
   let query = supabase
     .from('orders')
     .select(
-      'id, status, customer_name, customer_email, total, shipping_method, created_at, items:order_items(id)'
+      'id, status, customer_name, customer_email, total, shipping_method, created_at, updated_at, items:order_items(id)'
     )
     .order('created_at', { ascending: false })
 
@@ -44,39 +53,52 @@ export default async function AdminOrdersPage({
   const { data } = await query
   const orders = (data ?? []) as unknown as OrderRow[]
 
-  const { data: counts } = await supabase.from('orders').select('status')
+  const { data: counts } = await supabase.from('orders').select('status, updated_at')
 
   const statusCounts = (counts ?? []).reduce<Record<string, number>>((acc, o) => {
     acc[o.status] = (acc[o.status] ?? 0) + 1
     return acc
   }, {})
+  // Approved, the 48 hours to pay gone by: waiting on her to cancel them.
+  const expiredCount = (counts ?? []).filter((o) => paymentExpired(o)).length
 
   const tabs = [
     { label: 'Todas', value: 'all', count: counts?.length ?? 0 },
-    { label: 'Pendentes', value: 'pending_approval', count: statusCounts['pending_approval'] ?? 0 },
-    { label: 'Aprovadas', value: 'approved', count: statusCounts['approved'] ?? 0 },
-    { label: 'Pagas', value: 'paid', count: statusCounts['paid'] ?? 0 },
-    { label: 'Enviadas', value: 'sent', count: statusCounts['sent'] ?? 0 },
-    { label: 'Recusadas', value: 'declined', count: statusCounts['declined'] ?? 0 },
+    ...STATUS_ORDER.map((s) => ({ label: STATUS_TABS[s], value: s, count: statusCounts[s] ?? 0 })),
   ]
 
   const activeTab = filterStatus ?? 'all'
 
-  // Orders paid but not yet dispatched are the ones needing action today.
-  const awaitingDispatch = statusCounts['paid'] ?? 0
+  // What is waiting on her: paid orders to start preparing, orders being
+  // prepared to send.
+  const waiting = [
+    { status: 'paid', count: statusCounts['paid'] ?? 0, label: 'por preparar' },
+    { status: 'processing', count: statusCounts['processing'] ?? 0, label: 'por enviar' },
+  ].filter((w) => w.count > 0 && activeTab !== w.status)
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-xl font-semibold text-[#0D0D0D]">Encomendas</h1>
-        {awaitingDispatch > 0 && activeTab !== 'paid' && (
-          <Link
-            href="/admin/orders?status=paid"
-            className="text-[11px] font-semibold tracking-wide uppercase bg-green-50 border border-green-200 text-green-800 px-3 py-1.5 rounded-sm hover:border-green-400 transition-colors"
-          >
-            {awaitingDispatch} por enviar →
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {expiredCount > 0 && (
+            <Link
+              href="/admin/orders?status=approved"
+              className="text-[11px] font-semibold tracking-wide uppercase bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1.5 rounded-sm hover:border-amber-500 transition-colors"
+            >
+              {expiredCount} sem pagamento, por cancelar →
+            </Link>
+          )}
+          {waiting.map((w) => (
+            <Link
+              key={w.status}
+              href={`/admin/orders?status=${w.status}`}
+              className="text-[11px] font-semibold tracking-wide uppercase bg-green-50 border border-green-200 text-green-800 px-3 py-1.5 rounded-sm hover:border-green-400 transition-colors"
+            >
+              {w.count} {w.label} →
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Status tabs */}
@@ -97,7 +119,7 @@ export default async function AdminOrdersPage({
                 className={`ml-1.5 text-[11px] px-1.5 py-0.5 rounded-sm ${
                   tab.value === 'pending_approval'
                     ? 'bg-amber-100 text-amber-700'
-                    : tab.value === 'paid'
+                    : tab.value === 'paid' || tab.value === 'processing'
                     ? 'bg-green-100 text-green-700'
                     : 'bg-gray-100 text-gray-500'
                 }`}
@@ -128,13 +150,16 @@ export default async function AdminOrdersPage({
                     </p>
                     <p className="text-[13px] text-gray-600 mt-0.5">{formatDate(order.created_at)}</p>
                   </div>
-                  <span
-                    className={`text-[11px] font-semibold tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium flex-shrink-0 ${
-                      STATUS_COLORS[order.status]
-                    }`}
-                  >
-                    {statusLabel(order.status, order.shipping_method)}
-                  </span>
+                  <div className="flex-shrink-0 text-right">
+                    <span
+                      className={`text-[11px] font-semibold tracking-wide uppercase px-2 py-0.5 rounded-sm font-medium ${
+                        STATUS_COLORS[order.status]
+                      }`}
+                    >
+                      {statusLabel(order.status, order.shipping_method)}
+                    </span>
+                    {paymentExpired(order) && <ExpiredTag />}
+                  </div>
                 </div>
 
                 <p className="text-sm text-[#0D0D0D] font-medium truncate">{order.customer_name}</p>
@@ -150,7 +175,7 @@ export default async function AdminOrdersPage({
                     </p>
                   </div>
                   <p className="text-base font-bold text-[#0D0D0D] tabular-nums">
-                    €{Number(order.total).toFixed(2)}
+                    {formatPrice(order.total)}
                   </p>
                 </div>
 
@@ -203,7 +228,7 @@ export default async function AdminOrdersPage({
                       {order.items.length}
                     </td>
                     <td className="px-4 py-3.5 text-[#0D0D0D] text-sm font-semibold tabular-nums">
-                      €{Number(order.total).toFixed(2)}
+                      {formatPrice(order.total)}
                     </td>
                     <td className="px-4 py-3.5">
                       <span
@@ -213,6 +238,7 @@ export default async function AdminOrdersPage({
                       >
                         {statusLabel(order.status, order.shipping_method)}
                       </span>
+                      {paymentExpired(order) && <ExpiredTag />}
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <Link

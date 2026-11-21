@@ -1,7 +1,9 @@
+import { cache } from 'react'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
+import { ZoomablePhoto } from '@/components/ui/Lightbox'
 import { ChevronLeft } from 'lucide-react'
 import { ProductCard } from '@/components/products/ProductCard'
 import { getT } from '@/lib/i18n/server'
@@ -11,6 +13,23 @@ export const revalidate = 60
 
 interface PageProps {
   params: Promise<{ slug: string }>
+}
+
+/** The live coleção for a slug, or null. Shared by the metadata and the page within one request. */
+const getCollection = cache(async (slug: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase.from('collections').select('*').eq('slug', slug).eq('is_active', true).maybeSingle()
+  return data as Collection | null
+})
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const [collection, t] = await Promise.all([getCollection(slug), getT()])
+  if (!collection) return {}
+  return {
+    title: `${collection.name} — ${t.meta.brand}`,
+    description: collection.description ? collection.description.slice(0, 160) : undefined,
+  }
 }
 
 /**
@@ -27,15 +46,8 @@ export default async function CollectionPage({ params }: PageProps) {
   const supabase = await createClient()
   const t = await getT()
 
-  const { data: raw } = await supabase
-    .from('collections')
-    .select('*')
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .single()
-
-  if (!raw) notFound()
-  const collection = raw as Collection
+  const collection = await getCollection(slug)
+  if (!collection) notFound()
 
   const { data: rows } = await supabase
     .from('products')
@@ -51,16 +63,20 @@ export default async function CollectionPage({ params }: PageProps) {
     variants: p.product_variants ?? [],
   }))
 
+  // A coleção with nothing left in it is a dead end ("Hera · 0 produtos"),
+  // so it answers like any page that is gone, with the way to the Loja.
+  if (products.length === 0) notFound()
+
   return (
     <>
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_460px] lg:min-h-[44dvh]">
 
         <div className="relative min-h-[30dvh] lg:min-h-0 bg-[#EFEFEF]">
+          {/* Opens large, so the cover can be seen whole and uncropped. */}
           {collection.image && (
-            <Image
+            <ZoomablePhoto
               src={collection.image}
               alt={collection.name}
-              fill
               priority
               sizes="(max-width: 1024px) 100vw, 70vw"
               className="object-cover"
@@ -102,15 +118,11 @@ export default async function CollectionPage({ params }: PageProps) {
       </section>
 
       <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-20 sm:py-24">
-        {products.length === 0 ? (
-          <p className="py-24 text-center text-[13px] text-ink-muted">{t.shop.noResults}</p>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
       </section>
     </>
   )

@@ -9,12 +9,12 @@ function markMissing(img: HTMLImageElement) {
 }
 
 /**
- * An image on the front page that may not exist yet. Files are dropped into
- * public/home/ under the fixed names the plan gives (scrap-rust.webp,
- * slot-sofa.webp and so on), so swapping one changes the site with no code
- * change. Until a file is there, a solid block in its palette colour stands
- * in, never a broken image: the switch is the `.jf-asset[data-missing]` rule
- * in globals.css, set from here when the image fails.
+ * An image on the front page that may not be chosen yet. The photographs
+ * are picked in the backoffice (Textos → Página inicial — fotografias); with
+ * none, `src` is null and a solid block in the place's palette colour stands
+ * in, with no request made for an image that is not there. A photograph
+ * that fails to load falls back to the same block, never a broken image:
+ * the switch is the `.jf-asset[data-missing]` rule in globals.css.
  *
  * A sized image keeps the file's own proportions, `ratio` only shaping the
  * stand-in. A `fill` image covers the box it is placed in, as the
@@ -32,7 +32,8 @@ export function HomeAsset({
   loading,
   className = '',
 }: {
-  src: string
+  /** The photograph, or null for the colour block alone. */
+  src: string | null
   /** The stand-in's colour, a CSS colour or var(). */
   color: string
   /** The stand-in's proportions, as CSS aspect-ratio. Sized images only. */
@@ -55,9 +56,12 @@ export function HomeAsset({
   }, [])
 
   const style = { '--fallback': color, '--fallback-ratio': ratio } as React.CSSProperties
+  const box = `jf-asset ${fill ? 'absolute inset-0' : 'block'} ${className}`
+
+  if (!src) return <span data-missing="" className={box} style={style} />
 
   return (
-    <span className={`jf-asset ${fill ? 'absolute inset-0' : 'block'} ${className}`} style={style}>
+    <span className={box} style={style}>
       {fill ? (
         <Image
           ref={ref}

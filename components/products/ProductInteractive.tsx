@@ -1,15 +1,19 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCartStore } from '@/lib/stores/cart'
+import { useCartStore, pieceKey } from '@/lib/stores/cart'
+import { useCartDrawer } from '@/lib/stores/ui'
 import { useWishlistStore } from '@/lib/stores/wishlist'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Heart, ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Heart, ArrowLeft, Check } from 'lucide-react'
+import { Lightbox } from '@/components/ui/Lightbox'
 import { toast } from 'sonner'
-import { galleryFor } from '@/lib/products'
+import { galleryFor, isSoldOut, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
+import { formatPrice } from '@/lib/format'
 
 interface ProductInteractiveProps {
   product: Product
@@ -29,47 +33,64 @@ interface ProductInteractiveProps {
  * failure of the two.
  */
 export function ProductInteractive({ product }: ProductInteractiveProps) {
-  const { t } = useT()
-  const firstVariant = product.variants?.[0] ?? null
+  const { t, locale } = useT()
+  // Opens on a variant that can still be bought. A sold-out one is never
+  // chosen for her, or it could go in the cart; the first is shown only
+  // when every one is gone, and then nothing can be added.
+  const firstVariant = product.variants?.find(variantAvailable) ?? product.variants?.[0] ?? null
   const fallback = product.images[0] ?? null
+  const soldOut = isSoldOut(product)
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(firstVariant)
   const [activeImage, setActiveImage] = useState<string | null>(
     galleryFor(product, firstVariant)[0] ?? fallback
   )
-  const [lightboxOpen, setLightboxOpen] = useState(false)
+  // Which photograph is open large, or null when none is.
+  const [viewing, setViewing] = useState<number | null>(null)
 
   const { addItem: addToCart } = useCartStore()
+  const openCart = useCartDrawer((s) => s.setOpen)
   const { addItem: addToWish, removeItem: removeWish, hasItem } = useWishlistStore()
   const wished = hasItem(product.id)
+
+  // The piece on screen is the chosen variant, or the product when it has
+  // none. Read only after hydration: the cart lives in localStorage, which
+  // the server cannot see.
+  const mounted = useIsMounted()
+  const piece = pieceKey({ product_id: product.id, variant: selectedVariant ?? undefined })
+  const inCartStored = useCartStore((s) => s.items.some((i) => pieceKey(i) === piece))
+  const inCart = mounted && inCartStored
 
   // The strip is whatever gallery is in play: the chosen variant's own
   // photographs when it has them, the product's otherwise.
   const gallery = galleryFor(product, selectedVariant)
   const activeIndex = Math.max(0, gallery.indexOf(activeImage ?? ''))
+  // What the large view pages through: the gallery, or the one photograph
+  // on show when the gallery is empty.
+  const viewable = gallery.length ? gallery : activeImage ? [activeImage] : []
 
-  // Keyboard navigation and scroll lock for the lightbox.
-  useEffect(() => {
-    if (!lightboxOpen) return
-    document.body.style.overflow = 'hidden'
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setLightboxOpen(false)
-      if (e.key === 'ArrowLeft') setActiveImage(gallery[(activeIndex - 1 + gallery.length) % gallery.length])
-      if (e.key === 'ArrowRight') setActiveImage(gallery[(activeIndex + 1) % gallery.length])
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
-  }, [lightboxOpen, gallery, activeIndex])
+  // Opening a photograph large also makes it the one on the page, so closing
+  // the large view leaves the last photograph looked at in place.
+  function view(i: number) {
+    setViewing(i)
+    if (viewable[i]) setActiveImage(viewable[i])
+  }
 
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
     setActiveImage(galleryFor(product, v)[0] ?? fallback)
   }
 
+  // Adding opens the cart drawer, so the piece is seen going in and the way
+  // to checkout is right there; a corner notice vanished in seconds and
+  // covered the drawer's own button. A piece already in the cart is one of a
+  // kind and cannot go in twice, so the same button just opens the cart.
   function handleAddToCart() {
+    if (inCart) {
+      openCart(true)
+      return
+    }
+    if (soldOut || (selectedVariant && !variantAvailable(selectedVariant))) return
     const price = product.price + (selectedVariant?.price_modifier ?? 0)
     addToCart({
       product_id: product.id,
@@ -90,7 +111,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           }
         : undefined,
     })
-    toast.success(t.product.addedToCart)
+    openCart(true)
   }
 
   function toggleWishlist() {
@@ -146,9 +167,10 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
           <div className="col-span-12 lg:col-span-5 lg:col-start-2">
             <button
               type="button"
-              onClick={() => activeImage && setLightboxOpen(true)}
+              onClick={() => activeImage && view(activeIndex)}
               aria-label={t.product.morePhotos}
-              className="relative block w-full aspect-square overflow-hidden transition-[scale] duration-150 active:scale-[0.995]"
+              // The zoom cursor says the photograph opens larger.
+              className="relative block w-full aspect-square overflow-hidden cursor-zoom-in transition-[scale] duration-150 active:scale-[0.995]"
             >
               {activeImage ? (
                 <Image
@@ -157,23 +179,33 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-contain"
+                  className={`object-contain ${soldOut ? 'grayscale opacity-45' : ''}`}
                 />
               ) : (
                 <span className="absolute inset-0 bg-[#D9D9D9]" />
+              )}
+              {soldOut && (
+                <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="bg-paper px-4 py-2 text-[13px] sm:text-[14px] tracking-[0.14em] uppercase text-ink">
+                    {t.product.soldOut}
+                  </span>
+                </span>
               )}
             </button>
 
             {gallery.length > 1 && (
               <>
-                {/* Rules off the image column only, as in the frame. */}
+                {/* Rules off the image column only, as in the frame. A small
+                    photograph only takes the large place above; it is the
+                    large one that opens over the page, on a second click. */}
                 <div className="border-t border-ink mt-4" />
                 <div className="mt-5 grid grid-cols-5 gap-5">
                   {gallery.map((img, i) => (
                     <button
                       key={img}
+                      type="button"
                       onClick={() => setActiveImage(img)}
-                      aria-label={`${product.name} ${i + 1}`}
+                      aria-label={`${t.product.showPhoto}: ${product.name} ${i + 1}`}
                       aria-pressed={activeImage === img}
                       className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
                         activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-85'
@@ -195,7 +227,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
             <h1 className="text-[20px] sm:text-[22px] tracking-[0.01em] uppercase text-ink">
               {product.name}
             </h1>
-            <p className="mt-1.5 text-[18px] text-ink tabular-nums">€{finalPrice.toFixed(2)}</p>
+            <p className="mt-1.5 text-[18px] text-ink tabular-nums">{formatPrice(finalPrice, locale)}</p>
 
             {product.tags && product.tags.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">
@@ -227,7 +259,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                       <div className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}>
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id
-                          const outOfStock = v.stock === 0
+                          const outOfStock = !variantAvailable(v)
 
                           if (asSwatches) {
                             return (
@@ -281,8 +313,8 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
                       {chosen && chosen.price_modifier !== 0 && (
                         <p className="text-[12px] text-ink-muted mt-2.5 tabular-nums">
-                          {chosen.price_modifier < 0 ? '-' : '+'}€
-                          {Math.abs(chosen.price_modifier).toFixed(2)}
+                          {chosen.price_modifier < 0 ? '-' : '+'}
+                          {formatPrice(Math.abs(chosen.price_modifier), locale)}
                         </p>
                       )}
                     </div>
@@ -304,12 +336,27 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                 may not write. Worth deciding rather than assuming. */}
 
             <div className="mt-9 flex items-stretch gap-3">
-              <button
-                onClick={handleAddToCart}
-                className="flex-1 h-[47px] border border-ink text-ink text-[13px] tracking-[0.08em] uppercase transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]"
-              >
-                {t.product.addToCart}
-              </button>
+              {/* Once the piece is in the cart the button says so, in the
+                  muted ink, and opens the cart instead of adding again. */}
+              {soldOut && !inCart ? (
+                // Nothing left to add: the words stand where the button was.
+                <p className="flex-1 h-[47px] inline-flex items-center justify-center border border-border text-[13px] tracking-[0.08em] uppercase text-ink-muted">
+                  {t.product.soldOut}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`flex-1 h-[47px] inline-flex items-center justify-center gap-2 border text-[13px] tracking-[0.08em] uppercase transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] ${
+                    inCart
+                      ? 'border-border text-ink-muted hover:border-ink hover:text-ink'
+                      : 'border-ink text-ink hover:bg-ink hover:text-paper'
+                  }`}
+                >
+                  {inCart && <Check size={14} strokeWidth={1.75} aria-hidden />}
+                  {inCart ? t.product.inCart : t.product.addToCart}
+                </button>
+              )}
 
               {/* Kept, though the frame has no heart here. Without it the one
                   piece someone is actually looking at is the only piece on the
@@ -328,70 +375,22 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
               </button>
             </div>
 
-            {/* In the ink, and justified so it runs edge to edge under the
-                buttons rather than stopping short of the heart. */}
-            <p className="mt-5 text-[12px] text-ink leading-[1.6] text-justify whitespace-pre-line">
+            {/* Set ragged right: justified at this size and measure it opened
+                uneven gaps between words. */}
+            <p className="mt-5 text-[12px] text-ink leading-[1.6] whitespace-pre-line">
               {t.product.craftNote}
             </p>
           </div>
         </div>
       </div>
 
-      {/* ── Lightbox ── */}
-      {lightboxOpen && activeImage && (
-        <div
-          className="fixed inset-0 z-50 bg-paper flex items-center justify-center rise"
-          onClick={() => setLightboxOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            onClick={() => setLightboxOpen(false)}
-            className="absolute top-6 right-6 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-            aria-label={t.product.close}
-          >
-            <X size={20} strokeWidth={1.5} />
-          </button>
-
-          {gallery.length > 1 && (
-            <span className="absolute top-6 left-1/2 -translate-x-1/2 text-[11px] text-ink-faint tabular-nums">
-              {String(activeIndex + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}
-            </span>
-          )}
-
-          <div
-            className="relative w-full max-w-4xl h-[78vh] mx-6 sm:mx-20"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Image src={activeImage} alt={product.name} fill sizes="100vw" className="object-contain" />
-          </div>
-
-          {gallery.length > 1 && (
-            <>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setActiveImage(gallery[(activeIndex - 1 + gallery.length) % gallery.length])
-                }}
-                className="absolute left-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-                aria-label={t.product.prevImage}
-              >
-                <ChevronLeft size={26} strokeWidth={1.5} />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setActiveImage(gallery[(activeIndex + 1) % gallery.length])
-                }}
-                className="absolute right-4 p-3 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
-                aria-label={t.product.nextImage}
-              >
-                <ChevronRight size={26} strokeWidth={1.5} />
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <Lightbox
+        images={viewable}
+        index={viewing}
+        onIndex={view}
+        onClose={() => setViewing(null)}
+        alt={product.name}
+      />
     </>
   )
 }

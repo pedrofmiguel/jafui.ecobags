@@ -2,9 +2,10 @@
 
 import { useCartStore } from '@/lib/stores/cart'
 import { useT } from '@/components/i18n/I18nProvider'
-import { Minus, Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { formatPrice } from '@/lib/format'
 
 /**
  * The "como funciona" panel that used to sit here is one line and a link now.
@@ -14,8 +15,8 @@ import Link from 'next/link'
  * owns the explanation.
  */
 export default function CartPage() {
-  const { items, removeItem, updateQuantity, totalPrice } = useCartStore()
-  const { t } = useT()
+  const { items, removeItem, totalPrice } = useCartStore()
+  const { t, locale } = useT()
 
   if (items.length === 0) {
     return (
@@ -59,10 +60,6 @@ export default function CartPage() {
                 {item.image && (
                   <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
                 )}
-                <span
-                  aria-hidden
-                  className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-                />
               </Link>
 
               <div className="flex-1 min-w-0 flex flex-col">
@@ -74,7 +71,7 @@ export default function CartPage() {
                     {item.name}
                   </Link>
                   <p className="text-[15px] text-ink tabular-nums flex-shrink-0">
-                    €{(item.price * item.quantity).toFixed(2)}
+                    {formatPrice(item.price * item.quantity, locale)}
                   </p>
                 </div>
 
@@ -84,26 +81,12 @@ export default function CartPage() {
                   </p>
                 )}
 
+                {/* No quantity: every piece is one of a kind. */}
                 <div className="flex items-center gap-3 mt-auto pt-5">
-                  <button
-                    onClick={() => updateQuantity(item.product_id, item.quantity - 1, item.variant?.id)}
-                    aria-label={t.cart.decrease}
-                    className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
-                  >
-                    <Minus size={12} strokeWidth={1.5} />
-                  </button>
-                  <span className="text-[14px] w-6 text-center tabular-nums">{item.quantity}</span>
-                  <button
-                    onClick={() => updateQuantity(item.product_id, item.quantity + 1, item.variant?.id)}
-                    aria-label={t.cart.increase}
-                    className="w-7 h-7 flex items-center justify-center border border-border hover:border-ink text-ink-muted hover:text-ink transition-[border-color,color,scale] duration-150 active:scale-[0.96]"
-                  >
-                    <Plus size={12} strokeWidth={1.5} />
-                  </button>
                   <button
                     onClick={() => removeItem(item.product_id, item.variant?.id)}
                     aria-label={t.cart.remove}
-                    className="ml-auto text-ink-faint hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
+                    className="ml-auto -mr-[15px] -mb-[15px] grid place-items-center size-11 text-ink-muted hover:text-ink transition-[color,scale] duration-150 active:scale-[0.96]"
                   >
                     <Trash2 size={14} strokeWidth={1.5} />
                   </button>
@@ -125,7 +108,7 @@ export default function CartPage() {
         <div className="sm:justify-self-end w-full sm:w-64">
           <div className="flex items-baseline justify-between text-[15px] text-ink">
             <span>{t.cart.total}</span>
-            <span className="tabular-nums">€{totalPrice().toFixed(2)}</span>
+            <span className="tabular-nums">{formatPrice(totalPrice(), locale)}</span>
           </div>
           <Link
             href="/checkout"

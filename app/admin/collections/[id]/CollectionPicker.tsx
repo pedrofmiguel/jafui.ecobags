@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
@@ -128,8 +129,9 @@ export function CollectionPicker({ collectionId, products }: Props) {
             >
               <div className="relative aspect-square bg-gray-100 flex items-center justify-center">
                 {p.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-                  <img src={p.image} alt="" className="w-full h-full object-cover" />
+                  // Resized: this grid shows every product at once, and the
+                  // originals are phone photos of several MB each.
+                  <Image src={p.image} alt="" fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" />
                 ) : (
                   <ImageOff size={22} className="text-gray-400" aria-hidden />
                 )}

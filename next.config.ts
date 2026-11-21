@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
         pathname: "/storage/v1/object/public/**",
       },
     ],
+    // Every resized copy that expires sends the resizer back to Supabase for
+    // the full original, and Supabase bills that download (cached egress).
+    // The default keeps copies 4 hours. A photo never changes at its address
+    // (each upload gets a new path), so a month is safe.
+    minimumCacheTTL: 2678400,
+    // Each width is a separate copy, and a separate download of the
+    // original. The default list also has 750, 1080 and 3840; the nearest
+    // remaining width looks the same, and nothing here needs a 4K photo.
+    deviceSizes: [640, 828, 1200, 1920, 2048],
   },
 };
 

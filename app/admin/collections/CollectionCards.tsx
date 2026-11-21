@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { Plus, ImageOff } from 'lucide-react'
 
 interface CollectionCard {
@@ -27,8 +28,7 @@ export function CollectionCards({ collections }: { collections: CollectionCard[]
         >
           <div className="relative aspect-[4/3] bg-gray-100 flex items-center justify-center">
             {c.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-              <img src={c.cover} alt="" className="w-full h-full object-cover" />
+              <Image src={c.cover} alt="" fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
             ) : (
               <ImageOff size={22} className="text-gray-400" aria-hidden />
             )}
@@ -47,9 +47,8 @@ export function CollectionCards({ collections }: { collections: CollectionCard[]
             {c.thumbs.length > 0 && (
               <div className="flex gap-1 mt-2">
                 {c.thumbs.map((t) => (
-                  <div key={t} className="w-8 h-8 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL */}
-                    <img src={t} alt="" className="w-full h-full object-cover" />
+                  <div key={t} className="relative w-8 h-8 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image src={t} alt="" fill sizes="32px" className="object-cover" />
                   </div>
                 ))}
               </div>

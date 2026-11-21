@@ -25,6 +25,11 @@ interface Settings {
   email_declined_body?: string
   email_sent_subject?: string
   email_sent_body?: string
+  /** Present once migrations/2026-11-19-order-statuses.sql has run. */
+  email_processing_subject?: string
+  email_processing_body?: string
+  email_returned_subject?: string
+  email_returned_body?: string
   hiw_intro?: string
   hiw_step1_title?: string
   hiw_step1_body?: string
@@ -78,6 +83,14 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.')
   const [sentSubject, setSentSubject] = useState(settings?.email_sent_subject ?? 'A tua encomenda seguiu viagem — Jafui Ecobags')
   const [sentBody, setSentBody] = useState(settings?.email_sent_body ?? 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.')
+  const [processingSubject, setProcessingSubject] = useState(settings?.email_processing_subject ?? 'Pagamento recebido — Já Fui Ecobags')
+  const [processingBody, setProcessingBody] = useState(settings?.email_processing_body ?? 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.')
+  const [returnedSubject, setReturnedSubject] = useState(settings?.email_returned_subject ?? 'Recebemos a tua devolução — Já Fui Ecobags')
+  const [returnedBody, setReturnedBody] = useState(settings?.email_returned_body ?? 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.')
+  // The two newer emails have columns only once the order-statuses
+  // migration has run; until then they are left out of the save, so the
+  // rest of the page still saves.
+  const hasNewEmails = !!settings && 'email_processing_subject' in settings
 
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
@@ -103,6 +116,14 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         email_declined_body: declinedBody,
         email_sent_subject: sentSubject,
         email_sent_body: sentBody,
+        ...(hasNewEmails
+          ? {
+              email_processing_subject: processingSubject,
+              email_processing_body: processingBody,
+              email_returned_subject: returnedSubject,
+              email_returned_body: returnedBody,
+            }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1)
@@ -281,15 +302,36 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
             onBody: setDeclinedBody,
           },
           {
-            label: '4 — Encomenda Enviada / Entregue',
+            label: '4 — Pagamento Recebido (em processamento)',
+            subject: processingSubject,
+            onSubject: setProcessingSubject,
+            body: processingBody,
+            onBody: setProcessingBody,
+            isNew: true,
+          },
+          {
+            label: '5 — Encomenda Enviada / Entregue',
             subject: sentSubject,
             onSubject: setSentSubject,
             body: sentBody,
             onBody: setSentBody,
           },
+          {
+            label: '6 — Encomenda Devolvida',
+            subject: returnedSubject,
+            onSubject: setReturnedSubject,
+            body: returnedBody,
+            onBody: setReturnedBody,
+            isNew: true,
+          },
         ].map((t) => (
           <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
             <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">{t.label}</p>
+            {'isNew' in t && !hasNewEmails && (
+              <p className="text-xs text-amber-700">
+                Ainda não se pode guardar: falta correr a migração 2026-11-19-order-statuses.sql. Até lá, o email usa este texto.
+              </p>
+            )}
             <div className="space-y-1.5">
               <Label className={labelClass}>Assunto</Label>
               <Input value={t.subject} onChange={(e) => t.onSubject(e.target.value)} className={`${inputClass} h-9`} />

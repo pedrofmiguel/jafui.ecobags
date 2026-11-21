@@ -47,16 +47,17 @@ export function Footer() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <p className="text-[11px] text-ink-faint tabular-nums">
+        {/* 12px in the muted ink: at 11px in the faint grey it was barely legible. */}
+        <p className="text-[12px] text-ink-muted tabular-nums">
           © {new Date().getFullYear()} {t.footer.rights}
         </p>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 -mr-3">
           <a
             href="https://ferreirah.tech"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-ink-faint hover:text-ink transition-colors duration-150"
+            className="py-3 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
           >
             made by ferreira.
           </a>

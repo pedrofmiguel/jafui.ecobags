@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# originals saved by scripts/recompress-photos.ts before it shrinks them
+/photo-backups/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

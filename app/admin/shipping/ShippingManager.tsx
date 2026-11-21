@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -8,15 +8,40 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
 import { X, Plus } from 'lucide-react'
-import { rateForWeight, formatWeight } from '@/lib/shipping'
+import { rateForWeight, ratesForZone, formatWeight } from '@/lib/shipping'
+import {
+  SHIPPING_ZONES,
+  ZONE_POSTCODES,
+  zoneCountries,
+  zoneFor,
+  zoneName,
+  type ZoneKey,
+} from '@/lib/shipping-zones'
+import { COUNTRY_CODES, countryName, countryOptions, HOME_COUNTRY } from '@/lib/countries'
 import type { ProductCategory, ShippingRate } from '@/types'
 
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
+import { formatPrice } from '@/lib/format'
 
 interface Props {
   initialCategories: ProductCategory[]
   initialRates: ShippingRate[]
   initialPackagingWeight: number
+}
+
+const byWeight = (a: ShippingRate, b: ShippingRate) => a.max_weight_g - b.max_weight_g
+
+/** Countries in no zone: the checkout shows "a orçamentar" for them. */
+const UNZONED = COUNTRY_CODES.filter((c) => zoneFor(c) === null)
+
+/** A zone's destinations, by name, for people. */
+function destinations(zone: ZoneKey): string {
+  const postcodes = ZONE_POSTCODES[zone]
+  if (postcodes) return postcodes
+  return zoneCountries(zone)
+    .map((c) => countryName(c, 'pt'))
+    .sort((a, b) => a.localeCompare(b, 'pt'))
+    .join(', ')
 }
 
 export function ShippingManager({
@@ -38,7 +63,18 @@ export function ShippingManager({
   const [newRateWeight, setNewRateWeight] = useState('')
   const [newRatePrice, setNewRatePrice] = useState('')
 
+  const [zone, setZone] = useState<ZoneKey>('PT_CONT')
+
   const [simWeight, setSimWeight] = useState('')
+  const [simCountry, setSimCountry] = useState<string>(HOME_COUNTRY)
+  const [simPostcode, setSimPostcode] = useState('')
+  const simCountries = useMemo(() => countryOptions('pt'), [])
+
+  // Before migrations/2026-11-21-shipping-zones.sql the rows have no zone
+  // column: they all count as mainland Portugal's, and no other zone can
+  // have brackets yet.
+  const zonesReady = rates.length === 0 || rates.some((r) => r.zone !== undefined)
+  const zoneRates = ratesForZone(rates, zone).sort(byWeight)
 
   function catDraft(c: ProductCategory) {
     return catDrafts[c.id] ?? { name: c.name, weight_g: String(c.weight_g) }
@@ -135,11 +171,7 @@ export function ShippingManager({
 
     if (error) return toast.error(error.message)
 
-    setRates((prev) =>
-      prev
-        .map((x) => (x.id === r.id ? { ...x, max_weight_g: weight, price } : x))
-        .sort((a, b) => a.max_weight_g - b.max_weight_g)
-    )
+    setRates((prev) => prev.map((x) => (x.id === r.id ? { ...x, max_weight_g: weight, price } : x)))
     setRateDrafts((prev) => {
       const next = { ...prev }
       delete next[r.id]
@@ -154,24 +186,28 @@ export function ShippingManager({
     const price = parseFloat(newRatePrice)
     if (!Number.isFinite(weight) || weight <= 0) return toast.error('Indica um peso válido em gramas.')
     if (!Number.isFinite(price) || price < 0) return toast.error('Indica um preço válido.')
+    if (zoneRates.some((r) => r.max_weight_g === weight)) {
+      return toast.error(`${zoneName(zone)} já tem uma tarifa até ${formatWeight(weight)}.`)
+    }
 
     const supabase = createClient()
     const { data, error } = await supabase
       .from('shipping_rates')
-      .insert({ max_weight_g: weight, price, sort_order: weight })
+      // Without the zones migration there is no zone column to write.
+      .insert({ ...(zonesReady ? { zone } : {}), max_weight_g: weight, price, sort_order: weight })
       .select()
       .single()
 
     if (error) return toast.error(error.message)
 
-    setRates((prev) => [...prev, data as ShippingRate].sort((a, b) => a.max_weight_g - b.max_weight_g))
+    setRates((prev) => [...prev, data as ShippingRate])
     setNewRateWeight('')
     setNewRatePrice('')
     toast.success('Tarifa adicionada')
   }
 
   async function deleteRate(r: ShippingRate) {
-    if (!confirm(`Eliminar a tarifa até ${formatWeight(r.max_weight_g)}?`)) return
+    if (!confirm(`Eliminar a tarifa de ${zoneName(r.zone ?? 'PT_CONT')} até ${formatWeight(r.max_weight_g)}?`)) return
 
     const supabase = createClient()
     const { error } = await supabase.from('shipping_rates').delete().eq('id', r.id)
@@ -204,7 +240,13 @@ export function ShippingManager({
   const simGrams = parseInt(simWeight, 10)
   const simValid = Number.isFinite(simGrams) && simGrams > 0
   const simTotal = simValid ? simGrams + (parseInt(packaging, 10) || 0) : 0
-  const simRate = simValid ? rateForWeight(simTotal, rates) : null
+  const simZone = zoneFor(simCountry, simPostcode)
+  const simZoneRates = ratesForZone(rates, simZone)
+  const simRate = simValid ? rateForWeight(simTotal, simZoneRates) : null
+  // Portugal and Spain: the postcode decides between mainland and islands.
+  const simAsksPostcode = simCountry === 'PT' || simCountry === 'ES'
+
+  const zoneInfo = SHIPPING_ZONES.find((z) => z.key === zone)!
 
   return (
     <div className="max-w-3xl space-y-10">
@@ -309,14 +351,92 @@ export function ShippingManager({
 
       <Separator className="bg-gray-100" />
 
-      {/* ── Tarifas de Envio ── */}
+      {/* ── Zonas de Envio ── */}
       <section className="space-y-4">
         <div>
-          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Tarifas de Envio</p>
-          <p className="text-[13px] text-gray-600">
-            Cada tarifa cobre encomendas até esse peso. Usa-se sempre a tarifa mais barata
-            que cobre o peso total.
+          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Zonas de Envio</p>
+          <p className="text-[13px] text-gray-600 leading-relaxed">
+            Cada zona junta os destinos que têm os mesmos preços. O país (e, em Portugal e
+            Espanha, o código postal) decide a zona. Os preços iniciais são os da tabela da
+            BOU express em vigor desde 1/2/2025, com IVA e sem a taxa de combustível.
+            Escolhe uma zona para ver e mudar as tarifas dela.
           </p>
+        </div>
+
+        {!zonesReady && (
+          <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-200 rounded-sm px-4 py-3 leading-relaxed">
+            A base de dados ainda não tem zonas: corre{' '}
+            <code className="font-mono text-[12px]">supabase/migrations/2026-11-21-shipping-zones.sql</code>.
+            Até lá, todas as tarifas contam como de Portugal Continental e os outros destinos
+            aparecem no checkout como &quot;a orçamentar&quot;.
+          </p>
+        )}
+
+        <div className="border border-gray-200 rounded-sm overflow-hidden bg-white">
+          <div className="grid grid-cols-[minmax(0,1fr)_120px] sm:grid-cols-[minmax(0,1fr)_150px_70px] gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+            <span className={labelClass}>Zona</span>
+            <span className={labelClass}>A partir de</span>
+            <span className={`${labelClass} hidden sm:block text-right`}>Tarifas</span>
+          </div>
+          {SHIPPING_ZONES.map((z) => {
+            const zr = ratesForZone(rates, z.key).sort(byWeight)
+            const first = zr[0]
+            const selected = z.key === zone
+            return (
+              <button
+                key={z.key}
+                type="button"
+                onClick={() => setZone(z.key)}
+                aria-pressed={selected}
+                className={`w-full text-left grid grid-cols-[minmax(0,1fr)_120px] sm:grid-cols-[minmax(0,1fr)_150px_70px] gap-3 px-4 py-2.5 border-b border-gray-100 items-baseline transition-colors ${
+                  selected ? 'bg-[#F4F1EC]' : 'hover:bg-gray-50'
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className={`block text-sm ${selected ? 'font-semibold text-[#0D0D0D]' : 'text-[#0D0D0D]'}`}>
+                    {z.name}
+                  </span>
+                  <span className="block text-[12px] text-gray-600 truncate">{destinations(z.key)}</span>
+                </span>
+                <span className="text-[13px] text-[#0D0D0D] tabular-nums">
+                  {first ? (
+                    <>
+                      {formatPrice(first.price)}{' '}
+                      <span className="text-gray-600">até {formatWeight(first.max_weight_g)}</span>
+                    </>
+                  ) : (
+                    <span className="text-amber-700">a orçamentar</span>
+                  )}
+                </span>
+                <span className="hidden sm:block text-[13px] text-gray-600 tabular-nums text-right">{zr.length}</span>
+              </button>
+            )
+          })}
+          <div className="px-4 py-2.5 bg-white">
+            <span className="block text-sm text-[#0D0D0D]">Sem zona ({UNZONED.length} países)</span>
+            <span className="block text-[12px] text-gray-600 leading-relaxed">
+              {UNZONED.map((c) => countryName(c, 'pt')).sort((a, b) => a.localeCompare(b, 'pt')).join(', ')}.
+              A BOU não tem tarifa para eles: o checkout diz que o envio é orçamentado e o valor
+              entra ao aprovar.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Tarifas da zona escolhida ── */}
+      <section className="space-y-4">
+        <div>
+          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Tarifas: {zoneInfo.name}</p>
+          <p className="text-[13px] text-gray-600 leading-relaxed">
+            Serviço BOU: {zoneInfo.service}. Cada tarifa cobre encomendas até esse peso; usa-se
+            sempre a mais barata que cobre o peso total. Sem tarifas, o envio para esta zona é
+            orçamentado à mão.
+          </p>
+          {!ZONE_POSTCODES[zone] && (
+            <p className="text-[12px] text-gray-600 mt-2 leading-relaxed">
+              <span className="text-[#0D0D0D]">Países:</span> {destinations(zone)}.
+            </p>
+          )}
         </div>
 
         <div className="border border-gray-200 rounded-sm overflow-hidden">
@@ -326,13 +446,13 @@ export function ShippingManager({
             <span className="w-[104px]" />
           </div>
 
-          {rates.length === 0 && (
+          {zoneRates.length === 0 && (
             <p className="px-4 py-6 text-sm text-gray-600 text-center">
-              Sem tarifas configuradas — o envio terá de ser calculado manualmente.
+              Sem tarifas: o envio para esta zona terá de ser calculado à mão.
             </p>
           )}
 
-          {rates.map((r) => {
+          {zoneRates.map((r) => {
             const d = rateDraft(r)
             const dirty = rateDirty(r)
             return (
@@ -386,37 +506,43 @@ export function ShippingManager({
           })}
         </div>
 
-        <form onSubmit={addRate} className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1.5 w-36">
-            <Label className={labelClass}>Nova tarifa até (g)</Label>
-            <Input
-              type="number"
-              min="1"
-              value={newRateWeight}
-              onChange={(e) => setNewRateWeight(e.target.value)}
-              placeholder="2000"
-              className={`${inputClass} h-9`}
-            />
-          </div>
-          <div className="space-y-1.5 w-28">
-            <Label className={labelClass}>Preço (€)</Label>
-            <Input
-              type="number"
-              min="0"
-              step="0.01"
-              value={newRatePrice}
-              onChange={(e) => setNewRatePrice(e.target.value)}
-              placeholder="3.90"
-              className={`${inputClass} h-9`}
-            />
-          </div>
-          <button
-            type="submit"
-            className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
-          >
-            <Plus size={12} /> Adicionar
-          </button>
-        </form>
+        {zonesReady || zone === 'PT_CONT' ? (
+          <form onSubmit={addRate} className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5 w-36">
+              <Label className={labelClass}>Nova tarifa até (g)</Label>
+              <Input
+                type="number"
+                min="1"
+                value={newRateWeight}
+                onChange={(e) => setNewRateWeight(e.target.value)}
+                placeholder="2000"
+                className={`${inputClass} h-9`}
+              />
+            </div>
+            <div className="space-y-1.5 w-28">
+              <Label className={labelClass}>Preço (€)</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newRatePrice}
+                onChange={(e) => setNewRatePrice(e.target.value)}
+                placeholder="3.90"
+                className={`${inputClass} h-9`}
+              />
+            </div>
+            <button
+              type="submit"
+              className="flex items-center gap-1.5 h-9 px-4 bg-[#0D0D0D] text-white text-[11px] font-semibold tracking-wide uppercase rounded-sm hover:bg-[#5C4030] transition-colors"
+            >
+              <Plus size={12} /> Adicionar
+            </button>
+          </form>
+        ) : (
+          <p className="text-[13px] text-gray-600">
+            Só depois da migração das zonas se podem pôr tarifas nesta zona.
+          </p>
+        )}
       </section>
 
       <Separator className="bg-gray-100" />
@@ -458,11 +584,44 @@ export function ShippingManager({
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Simulador</p>
           <p className="text-[13px] text-gray-600">
-            Experimenta um peso para ver que tarifa se aplica.
+            Escolhe um destino e um peso para ver que zona e que tarifa se aplicam, como no checkout.
           </p>
         </div>
 
         <div className="p-5 bg-white border border-gray-200 rounded-sm space-y-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5 w-56">
+              <Label htmlFor="sim-country" className={labelClass}>País</Label>
+              <select
+                id="sim-country"
+                value={simCountry}
+                onChange={(e) => {
+                  setSimCountry(e.target.value)
+                  setSimPostcode('')
+                }}
+                className={`${inputClass} h-9 w-full border rounded-sm px-2 bg-white`}
+              >
+                {simCountries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {simAsksPostcode && (
+              <div className="space-y-1.5 w-32">
+                <Label htmlFor="sim-postcode" className={labelClass}>Código postal</Label>
+                <Input
+                  id="sim-postcode"
+                  value={simPostcode}
+                  onChange={(e) => setSimPostcode(e.target.value)}
+                  placeholder={simCountry === 'PT' ? '9000-000' : '07001'}
+                  className={`${inputClass} h-9`}
+                />
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-end gap-2">
             <div className="space-y-1.5 w-36">
               <Label className={labelClass}>Peso dos artigos (g)</Label>
@@ -501,7 +660,11 @@ export function ShippingManager({
           </div>
 
           {simValid && (
-            <div className="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <p className={labelClass}>Zona</p>
+                <p className="text-sm text-[#0D0D0D] mt-1">{simZone ? zoneName(simZone) : 'Sem zona'}</p>
+              </div>
               <div>
                 <p className={labelClass}>Peso total</p>
                 <p className="text-sm text-[#0D0D0D] mt-1 tabular-nums">
@@ -521,11 +684,13 @@ export function ShippingManager({
                 <p className={labelClass}>Custo de envio</p>
                 {simRate ? (
                   <p className="text-lg font-bold text-[#0D0D0D] mt-0.5 tabular-nums">
-                    €{Number(simRate.price).toFixed(2)}
+                    {formatPrice(simRate.price)}
                   </p>
                 ) : (
                   <p className="text-xs text-amber-700 mt-1 leading-snug">
-                    Acima das tarifas — a calcular manualmente.
+                    {simZoneRates.length === 0
+                      ? 'Sem tarifas para este destino — orçamentado à mão.'
+                      : 'Acima das tarifas — a calcular manualmente.'}
                   </p>
                 )}
               </div>

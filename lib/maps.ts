@@ -19,3 +19,8 @@ export function mapsUrl(place: {
   if (!query) return null
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 }
+
+/** True for a Google Maps link in any of its forms (google.com/maps, maps.google.com, goo.gl/maps, maps.app.goo.gl). */
+export function isMapsLink(url: string): boolean {
+  return /^\s*(https?:\/\/)?((www\.)?google\.[a-z.]+\/maps|maps\.google\.|goo\.gl\/maps|maps\.app\.goo\.gl)/i.test(url)
+}

@@ -1,25 +1,46 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
+import { countryOptions, HOME_COUNTRY } from '@/lib/countries'
+import { addressFormat, normalizePostcode, postcodeFits } from '@/lib/address'
+import { crossesCustoms, zoneFor } from '@/lib/shipping-zones'
 import { createClient } from '@/lib/supabase/client'
-import { estimateShipping, toWeighedItems, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import {
+  estimateShipping,
+  ratesForZone,
+  toWeighedItems,
+  formatWeight,
+  DEFAULT_PACKAGING_WEIGHT_G,
+} from '@/lib/shipping'
 import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
 import type { ShippingRate } from '@/types'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { formatPrice } from '@/lib/format'
 
 type ShippingMethod = 'mail' | 'pickup'
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
-  const { t } = useT()
+  const { t, locale } = useT()
   const [submitted, setSubmitted] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
+  // A code ("PT"), not a name: see lib/countries.ts. Portugal to begin with.
+  const [country, setCountry] = useState<string>(HOME_COUNTRY)
+  const countries = useMemo(() => countryOptions(locale), [locale])
+  const isHome = country === HOME_COUNTRY
+  // Which address fields the country has, their names and formats.
+  const addr = useMemo(() => addressFormat(country), [country])
+  // Held here rather than read on submit: the postcode decides the zone in
+  // Portugal (the islands) and Spain, so the price follows it as it is typed.
+  const [postcode, setPostcode] = useState('')
+  const [region, setRegion] = useState('')
+  const postcodeRef = useRef<HTMLInputElement>(null)
 
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null)
@@ -27,6 +48,7 @@ export default function CheckoutPage() {
   const [couponLoading, setCouponLoading] = useState(false)
 
   const [rates, setRates] = useState<ShippingRate[]>([])
+  const [ratesLoaded, setRatesLoaded] = useState(false)
   const [packagingWeight, setPackagingWeight] = useState(DEFAULT_PACKAGING_WEIGHT_G)
   const [dbWeights, setDbWeights] = useState<Record<string, number>>({})
 
@@ -49,6 +71,7 @@ export default function CheckoutPage() {
         : Promise.resolve({ data: [] }),
     ]).then(([ratesRes, settingsRes, productsRes]) => {
       if (ratesRes.data) setRates(ratesRes.data as ShippingRate[])
+      setRatesLoaded(true)
 
       const pkg = settingsRes.data?.shipping_packaging_weight_g
       if (typeof pkg === 'number') setPackagingWeight(pkg)
@@ -75,6 +98,32 @@ export default function CheckoutPage() {
     })
   }, [productIdKey])
 
+  // The postcode's own message when it does not fit the country's format,
+  // shown by the browser on submit like any other field's.
+  useEffect(() => {
+    const input = postcodeRef.current
+    if (!input) return
+    const fits = !postcode.trim() || postcodeFits(country, postcode)
+    const message = isHome
+      ? t.checkout.postalCodeFormat
+      : interpolate(t.checkout.postalCodeExample, { example: addr.postcodeExample ?? '' })
+    input.setCustomValidity(fits ? '' : message)
+  }, [postcode, country, isHome, addr.postcodeExample, t, shippingMethod])
+
+  // A postcode or state from another country never fits the new one, and
+  // hand delivery is only in Portugal.
+  function changeCountry(code: string) {
+    setCountry(code)
+    setPostcode('')
+    setRegion('')
+    if (code !== HOME_COUNTRY && shippingMethod === 'pickup') setShippingMethod('mail')
+  }
+
+  // The destination's price list (lib/shipping-zones.ts): by country, and by
+  // postcode in Portugal and Spain, mainland until one is typed.
+  const zone = zoneFor(country, postcode)
+  const customs = crossesCustoms(country, postcode)
+
   // The database is the source of truth; the cart snapshot is only a fallback
   // for items added before this lookup resolves or if the fetch fails.
   const estimate = estimateShipping(
@@ -85,12 +134,16 @@ export default function CheckoutPage() {
         dbWeights[items[i].product_id] ??
         item.weight_g,
     })),
-    rates,
+    ratesForZone(rates, zone),
     packagingWeight
   )
 
-  // Pickup is always free; mail uses the weight estimate (admin confirms on approval).
-  const shippingFee = shippingMethod === 'pickup' ? 0 : estimate.price
+  // Pickup is always free; mail uses the weight estimate (admin confirms on
+  // approval). With no method chosen yet there is no fee at all: counting
+  // the mail estimate here showed a total with postage in it beside a
+  // shipping line of "–", so pickup looked dearer than it is.
+  const shippingFee =
+    shippingMethod === null ? null : shippingMethod === 'pickup' ? 0 : estimate.price
   const discount = appliedCoupon?.discount ?? 0
   const grandTotal = Math.max(0, totalPrice() - discount) + (shippingFee ?? 0)
 
@@ -163,13 +216,24 @@ export default function CheckoutPage() {
     const userNotes = (data.get('notes') as string) || ''
     const combinedNotes = [shippingNote, userNotes].filter(Boolean).join('\n\n')
 
+    const text = (name: string) => ((data.get(name) as string) || '').trim()
+    const isMail = shippingMethod === 'mail'
+    // The second line (andar, porta) rides on the first: orders keep one
+    // address field.
+    const address = [text('address'), text('address2')].filter(Boolean).join(', ')
+
+    // Fields the country does not have go empty: Singapore has no city, Hong
+    // Kong no postcode. The server checks the address by the same rules.
     const customer = {
-      name: `${data.get('firstName')} ${data.get('lastName')}`.trim(),
-      email: data.get('email') as string,
-      phone: (data.get('phone') as string) || undefined,
-      address: shippingMethod === 'mail' ? (data.get('address') as string) : '-',
-      city: shippingMethod === 'mail' ? (data.get('city') as string) : '-',
-      postal_code: shippingMethod === 'mail' ? (data.get('postal_code') as string) : '-',
+      name: `${text('firstName')} ${text('lastName')}`.trim(),
+      email: text('email'),
+      phone: text('phone'),
+      address: isMail ? address : '-',
+      city: isMail ? (addr.city ? text('city') : '') : '-',
+      // Portugal's typed as 4000000 or 4000-000, stored as 4000-000.
+      postal_code: isMail ? (addr.postcode ? normalizePostcode(country, postcode) : '') : '-',
+      region: isMail && addr.region ? region.trim() : undefined,
+      country: isMail ? country : undefined,
       notes: combinedNotes,
     }
 
@@ -197,7 +261,13 @@ export default function CheckoutPage() {
         // The server's own reasons are technical and in English; the
         // customer gets the dictionary's words.
         console.error('Order failed:', json.error)
-        toast.error(json.code === 'unavailable' ? t.checkout.unavailableError : t.checkout.genericError)
+        toast.error(
+          json.code === 'unavailable'
+            ? t.checkout.unavailableError
+            : json.code === 'address'
+              ? t.checkout.addressError
+              : t.checkout.genericError
+        )
         setLoading(false)
         return
       }
@@ -211,10 +281,40 @@ export default function CheckoutPage() {
     }
   }
 
-  const field =
-    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[14px] text-ink outline-none transition-colors duration-150'
-  const label = 'block text-[11px] text-ink-muted mb-2'
-  const section = 'text-[11px] text-ink-faint mb-6'
+  // 16px text and 44px tall: under 16px, Safari on iPhone zooms the page
+  // in on every field it focuses. The text box keeps its own height.
+  const fieldBase =
+    'w-full bg-transparent border-0 border-b border-border focus:border-ink text-[16px] text-ink outline-none transition-colors duration-150'
+  const field = `${fieldBase} h-11`
+  const label = 'block text-[13px] text-ink mb-1'
+  const section = 'text-[12px] text-ink-muted mb-6'
+
+  // Under the total, here and by the button on phones.
+  const totalNote =
+    shippingMethod === null
+      ? t.checkout.shippingNotChosen
+      : shippingMethod === 'mail'
+        ? estimate.price == null
+          ? t.checkout.shippingPending
+          : t.checkout.shippingEstimated
+        : null
+
+  // What the country calls its postcode and its state or province.
+  const postcodeLabel = {
+    postal: t.checkout.postalCode,
+    zip: t.checkout.zipCode,
+    pin: t.checkout.pinCode,
+    eircode: t.checkout.eircode,
+  }[addr.postcodeKind]
+  const regionFieldLabel = {
+    state: t.checkout.regionState,
+    province: t.checkout.regionProvince,
+    prefecture: t.checkout.regionPrefecture,
+    county: t.checkout.regionCounty,
+    region: t.checkout.region,
+  }[addr.regionKind]
+  const fieldMark = (required: boolean) =>
+    required ? ' *' : <span className="text-ink-muted"> {t.checkout.optional}</span>
 
   if (items.length === 0 && !submitted) {
     return (
@@ -280,8 +380,8 @@ export default function CheckoutPage() {
         {/* ── Form ── */}
         <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-14">
 
-          <section className="border-t border-ink pt-10">
-            <p className={section}>{t.checkout.contactDetails}</p>
+          <section className="border-t border-ink pt-10" aria-labelledby="checkout-contact">
+            <h2 id="checkout-contact" className={section}>{t.checkout.contactDetails}</h2>
             <div className="space-y-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div>
@@ -295,20 +395,54 @@ export default function CheckoutPage() {
               </div>
               <div>
                 <label htmlFor="email" className={label}>{t.checkout.email} *</label>
-                <input id="email" name="email" required type="email" autoComplete="email" className={field} />
+                <input
+                  id="email"
+                  name="email"
+                  required
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className={field}
+                />
               </div>
               <div>
-                <label htmlFor="phone" className={label}>
-                  {t.checkout.phone} <span className="text-ink-faint">{t.checkout.optional}</span>
-                </label>
-                <input id="phone" name="phone" type="tel" autoComplete="tel" className={field} />
+                <label htmlFor="phone" className={label}>{t.checkout.phone} *</label>
+                <input id="phone" name="phone" type="tel" required autoComplete="tel" className={field} />
               </div>
             </div>
           </section>
 
-          <section className="border-t border-border pt-10">
-            <p className={section}>{t.checkout.shippingMethod} *</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Real radio buttons, hidden behind the two cards: required, so the
+              browser itself points at them when none is chosen, and the
+              arrow keys move between them. The submit button used to stay
+              greyed out until a choice was made, with nothing saying why. */}
+          <section className="border-t border-border pt-10" aria-labelledby="checkout-shipping">
+            <h2 id="checkout-shipping" className={section}>{t.checkout.shippingMethod} *</h2>
+
+            {/* The country before the choice: it decides what posting costs
+                and whether hand delivery is possible at all. Below the
+                cards, the price on them changed only after it was chosen. */}
+            <div className="mb-8">
+              <label htmlFor="country" className={label}>{t.checkout.country} *</label>
+              <select
+                id="country"
+                name="country"
+                required
+                autoComplete="country"
+                value={country}
+                onChange={(e) => changeCountry(e.target.value)}
+                className={`${field} cursor-pointer`}
+              >
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div role="radiogroup" aria-labelledby="checkout-shipping" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {([
                 {
                   value: 'mail' as const,
@@ -316,27 +450,39 @@ export default function CheckoutPage() {
                   desc: t.checkout.mailDesc,
                   price:
                     estimate.price != null
-                      ? `€${estimate.price.toFixed(2)}`
+                      ? formatPrice(estimate.price, locale)
                       : t.checkout.toBeCalculated,
                 },
                 {
                   value: 'pickup' as const,
                   label: t.checkout.pickupLabel,
-                  desc: t.checkout.pickupDesc,
+                  desc: isHome ? t.checkout.pickupDesc : t.checkout.pickupPortugalOnly,
                   price: t.checkout.free,
                 },
               ] as const).map(({ value, label: optLabel, desc, price }) => {
                 const active = shippingMethod === value
+                // Hand delivery is at markets around Porto: not for an
+                // address abroad.
+                const unavailable = value === 'pickup' && !isHome
                 return (
-                  <button
-                    type="button"
+                  <label
                     key={value}
-                    onClick={() => setShippingMethod(value)}
-                    aria-pressed={active}
-                    className={`p-5 text-left border transition-[border-color,scale] duration-150 active:scale-[0.99] ${
-                      active ? 'border-ink' : 'border-border hover:border-ink-muted'
+                    className={`relative block p-5 text-left border transition-[border-color,scale] duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+                      unavailable
+                        ? 'cursor-not-allowed opacity-50 border-border'
+                        : `cursor-pointer active:scale-[0.99] ${active ? 'border-ink' : 'border-border hover:border-ink-muted'}`
                     }`}
                   >
+                    <input
+                      type="radio"
+                      name="shippingMethod"
+                      value={value}
+                      required
+                      disabled={unavailable}
+                      checked={active}
+                      onChange={() => setShippingMethod(value)}
+                      className="sr-only"
+                    />
                     <div className="flex items-baseline justify-between gap-3 mb-1.5">
                       <p className={`text-[14px] tracking-[-0.01em] ${active ? 'text-ink' : 'text-ink-muted'}`}>
                         {optLabel}
@@ -346,27 +492,39 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                     <p className="text-[12px] leading-[1.5] text-ink-faint">{desc}</p>
-                  </button>
+                  </label>
                 )
               })}
             </div>
 
             {shippingMethod === 'mail' && (
-              <p className="mt-5 text-[13px] text-ink-muted leading-[1.6]">
-                {estimate.overweight ? (
-                  <>
-                    <span className="text-ink">{t.checkout.overweightTitle}</span>{' '}
-                    {t.checkout.overweightNote}
-                  </>
-                ) : (
-                  <>
-                    <span className="text-ink">{t.checkout.estimateTitle}</span>{' '}
-                    {interpolate(t.checkout.estimateNote, {
-                      weight: formatWeight(estimate.weightG),
-                    })}
-                  </>
+              <div className="mt-5 space-y-3 text-[13px] text-ink-muted leading-[1.6]">
+                <p>
+                  {estimate.unpriced && ratesLoaded ? (
+                    <>
+                      <span className="text-ink">{t.checkout.unpricedTitle}</span>{' '}
+                      {t.checkout.unpricedNote}
+                    </>
+                  ) : estimate.overweight ? (
+                    <>
+                      <span className="text-ink">{t.checkout.overweightTitle}</span>{' '}
+                      {t.checkout.overweightNote}
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-ink">{t.checkout.estimateTitle}</span>{' '}
+                      {interpolate(t.checkout.estimateNote, {
+                        weight: formatWeight(estimate.weightG),
+                      })}
+                    </>
+                  )}
+                </p>
+                {customs && (
+                  <p>
+                    <span className="text-ink">{t.checkout.customsTitle}</span> {t.checkout.customsNote}
+                  </p>
                 )}
-              </p>
+              </div>
             )}
 
             {shippingMethod === 'pickup' && (
@@ -377,38 +535,126 @@ export default function CheckoutPage() {
             )}
           </section>
 
+          {/* Street, andar, then "4000-000 Porto", as a Portuguese address is
+              written. Which of the fields after the street appear, what they
+              are called and which are required follow the country chosen
+              above (lib/address.ts): a state in the US, no postcode in Hong
+              Kong, no city in Singapore. */}
           {shippingMethod === 'mail' && (
-            <section className="border-t border-border pt-10">
-              <p className={section}>{t.checkout.address}</p>
+            <section className="border-t border-border pt-10" aria-labelledby="checkout-address">
+              <h2 id="checkout-address" className={section}>{t.checkout.address}</h2>
               <div className="space-y-8">
                 <div>
                   <label htmlFor="address" className={label}>{t.checkout.addressLine} *</label>
-                  <input id="address" name="address" required autoComplete="street-address" className={field} />
+                  <input id="address" name="address" required autoComplete="address-line1" className={field} />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                  <div>
-                    <label htmlFor="city" className={label}>{t.checkout.city} *</label>
-                    <input id="city" name="city" required autoComplete="address-level2" className={field} />
-                  </div>
-                  <div>
-                    <label htmlFor="postal_code" className={label}>{t.checkout.postalCode} *</label>
-                    <input id="postal_code" name="postal_code" required autoComplete="postal-code" className={field} />
-                  </div>
+                <div>
+                  <label htmlFor="address2" className={label}>
+                    {t.checkout.addressLine2} <span className="text-ink-muted">{t.checkout.optional}</span>
+                  </label>
+                  <input id="address2" name="address2" autoComplete="address-line2" className={field} />
                 </div>
+                {(addr.postcode || addr.city) && (
+                  <div
+                    className={
+                      addr.postcode && addr.city
+                        ? 'grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8'
+                        : undefined
+                    }
+                  >
+                    {addr.postcode && (
+                      <div>
+                        <label htmlFor="postal_code" className={label}>
+                          {postcodeLabel}
+                          {fieldMark(addr.postcodeRequired)}
+                        </label>
+                        {/* The number pad where postcodes are digits, and a
+                            real one as the example. The format is checked on
+                            submit (Portugal's typed with or without the dash). */}
+                        <input
+                          ref={postcodeRef}
+                          id="postal_code"
+                          name="postal_code"
+                          required={addr.postcodeRequired}
+                          autoComplete="postal-code"
+                          value={postcode}
+                          onChange={(e) => setPostcode(e.target.value)}
+                          inputMode={addr.postcodeNumeric ? 'numeric' : undefined}
+                          autoCapitalize={addr.postcodeNumeric ? undefined : 'characters'}
+                          spellCheck={false}
+                          placeholder={addr.postcodeExample}
+                          maxLength={isHome ? 10 : 16}
+                          className={`${field} placeholder:text-ink-faint`}
+                        />
+                      </div>
+                    )}
+                    {addr.city && (
+                      <div>
+                        <label htmlFor="city" className={label}>
+                          {t.checkout.city}
+                          {fieldMark(addr.cityRequired)}
+                        </label>
+                        <input
+                          id="city"
+                          name="city"
+                          required={addr.cityRequired}
+                          autoComplete="address-level2"
+                          className={field}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {addr.region && (
+                  <div>
+                    <label htmlFor="region" className={label}>
+                      {regionFieldLabel}
+                      {fieldMark(addr.regionRequired)}
+                    </label>
+                    {addr.regions ? (
+                      <select
+                        id="region"
+                        name="region"
+                        required={addr.regionRequired}
+                        autoComplete="address-level1"
+                        value={region}
+                        onChange={(e) => setRegion(e.target.value)}
+                        className={`${field} cursor-pointer`}
+                      >
+                        <option value="">—</option>
+                        {addr.regions.map(([value, name]) => (
+                          <option key={value} value={value}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id="region"
+                        name="region"
+                        required={addr.regionRequired}
+                        autoComplete="address-level1"
+                        value={region}
+                        onChange={(e) => setRegion(e.target.value)}
+                        className={field}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           )}
 
           <section className="border-t border-border pt-10">
             <label htmlFor="notes" className={label}>
-              {t.checkout.notes} <span className="text-ink-faint">{t.checkout.optional}</span>
+              {t.checkout.notes} <span className="text-ink-muted">{t.checkout.optional}</span>
             </label>
             <textarea
               id="notes"
               name="notes"
               rows={3}
               placeholder={t.checkout.notesPlaceholder}
-              className={`${field} resize-none placeholder:text-ink-faint`}
+              className={`${fieldBase} py-2 resize-none placeholder:text-ink-muted`}
             />
           </section>
 
@@ -416,13 +662,31 @@ export default function CheckoutPage() {
               not take payment. Given weight by a rule and the ink colour
               rather than by inverting a block out of the page's theme. */}
           <section className="border-l-2 border-ink pl-5">
-            <p className="text-[11px] text-ink-faint mb-2">{t.checkout.paymentTitle}</p>
-            <p className="text-[14px] text-ink leading-[1.6]">{t.checkout.paymentNote}</p>
+            <p className="text-[12px] text-ink-muted mb-2">{t.checkout.paymentTitle}</p>
+            <p className="text-[14px] text-ink leading-[1.6]">
+              {t.checkout.paymentNote}{' '}
+              <Link
+                href="/como-funciona"
+                className="underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
+              >
+                {t.cart.processLink}
+              </Link>
+            </p>
           </section>
+
+          {/* Phones: the summary comes after the form, far below this
+              button, so the total is repeated here, where the order is placed. */}
+          <div className="lg:hidden flex items-baseline justify-between gap-4 border-t border-ink pt-5">
+            <span className="text-[14px] text-ink">{t.checkout.total}</span>
+            <div className="text-right">
+              <span className="text-[20px] text-ink tabular-nums">{formatPrice(grandTotal, locale)}</span>
+              {totalNote && <p className="text-[12px] text-ink-muted mt-1">{totalNote}</p>}
+            </div>
+          </div>
 
           <button
             type="submit"
-            disabled={loading || !shippingMethod}
+            disabled={loading}
             className="w-full bg-ink text-paper text-[13px] py-4 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
           >
             {loading ? t.checkout.submitting : t.checkout.submit}
@@ -443,10 +707,6 @@ export default function CheckoutPage() {
                       {item.image && (
                         <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
                       )}
-                      <span
-                        aria-hidden
-                        className="absolute inset-0 pointer-events-none outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]"
-                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] text-ink truncate">{item.name}</p>
@@ -455,9 +715,8 @@ export default function CheckoutPage() {
                           {item.variant.label}: {item.variant.value}
                         </p>
                       )}
-                      <p className="text-[12px] text-ink-faint mt-0.5 tabular-nums">x{item.quantity}</p>
                       <p className="text-[13px] text-ink mt-1 tabular-nums">
-                        €{(item.price * item.quantity).toFixed(2)}
+                        {formatPrice(item.price * item.quantity, locale)}
                       </p>
                     </div>
                   </div>
@@ -491,7 +750,7 @@ export default function CheckoutPage() {
                     }}
                     placeholder={t.checkout.couponPlaceholder}
                     aria-label={t.checkout.coupon}
-                    className={`${field} uppercase placeholder:text-ink-faint placeholder:normal-case`}
+                    className={`${field} uppercase placeholder:text-ink-muted placeholder:normal-case`}
                   />
                   <button
                     type="button"
@@ -513,12 +772,12 @@ export default function CheckoutPage() {
             <div className="mt-8 pt-6 border-t border-border space-y-2.5">
               <div className="flex justify-between items-baseline">
                 <span className="text-[13px] text-ink-muted">{t.checkout.subtotal}</span>
-                <span className="text-[13px] text-ink tabular-nums">€{totalPrice().toFixed(2)}</span>
+                <span className="text-[13px] text-ink tabular-nums">{formatPrice(totalPrice(), locale)}</span>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-[13px] text-[#1E6B3A]">{t.checkout.discount}</span>
-                  <span className="text-[13px] text-[#1E6B3A] tabular-nums">-€{discount.toFixed(2)}</span>
+                  <span className="text-[13px] text-[#1E6B3A] tabular-nums">-{formatPrice(discount, locale)}</span>
                 </div>
               )}
               <div className="flex justify-between items-baseline">
@@ -530,21 +789,15 @@ export default function CheckoutPage() {
                     ? t.checkout.free
                     : shippingFee == null
                     ? t.checkout.toBeCalculated
-                    : `€${shippingFee.toFixed(2)}`}
+                    : formatPrice(shippingFee, locale)}
                 </span>
               </div>
 
               <div className="flex justify-between items-baseline pt-4 mt-4 border-t border-ink">
                 <span className="text-[13px] text-ink">{t.checkout.total}</span>
                 <div className="text-right">
-                  <span className="text-[20px] text-ink tabular-nums">€{grandTotal.toFixed(2)}</span>
-                  {shippingMethod === 'mail' && (
-                    <p className="text-[11px] text-ink-faint mt-1">
-                      {estimate.overweight
-                        ? t.checkout.shippingPending
-                        : t.checkout.shippingEstimated}
-                    </p>
-                  )}
+                  <span className="text-[20px] text-ink tabular-nums">{formatPrice(grandTotal, locale)}</span>
+                  {totalNote && <p className="text-[12px] text-ink-muted mt-1">{totalNote}</p>}
                 </div>
               </div>
             </div>

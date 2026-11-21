@@ -93,6 +93,13 @@ alter table products
 alter table products
   add column if not exists is_featured boolean not null default false;
 
+-- Folded in from migrations/2026-11-19-stock-sells-out.sql.
+-- Pieces left of a product WITHOUT variants: one, unless the atelier raises
+-- it. An order takes it, and at 0 the shop shows the product as sold out.
+-- A product with variants ignores this; each variant has its own stock.
+alter table products
+  add column if not exists stock int not null default 1;
+
 create index if not exists products_is_featured_idx
   on products(is_featured) where is_featured;
 
@@ -122,18 +129,28 @@ alter table products
 
 create index if not exists products_collection_id_idx on products(collection_id);
 
+-- Folded in from migrations/2026-10-02-variant-colour-and-accents.sql.
+-- The hero band behind a featured coleção, as a hex colour.
+alter table collections
+  add column if not exists accent_color text;
+
 
 
 create table if not exists product_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
-  type text not null default 'color',
+  type text not null default 'co\lor',
   label text,
   value text not null,
-  stock int not null default 0,
+  stock int not null default 1,
   price_modifier numeric(10,2) not null default 0,
   is_active boolean not null default true
 );
+
+-- One of a kind: a new variant holds one piece. An order that takes the
+-- last one switches the variant off (is_active = false), and raising its
+-- stock in the backoffice switches it back on.
+alter table product_variants alter column stock set default 1;
 
 alter table product_variants add column if not exists image text;
 
@@ -154,6 +171,25 @@ update product_variants
    set images = array[image]
  where image is not null and image <> '' and images = '{}';
 
+-- Folded in from migrations/2026-10-02-variant-colour-and-accents.sql.
+-- A colour option's swatch; null for a group of sizes or materials.
+alter table product_variants
+  add column if not exists color text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'product_variants_color_hex') then
+    alter table product_variants
+      add constraint product_variants_color_hex
+      check (color is null or color ~* '^#[0-9a-f]{6}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'collections_accent_hex') then
+    alter table collections
+      add constraint collections_accent_hex
+      check (accent_color is null or accent_color ~* '^#[0-9a-f]{6}$');
+  end if;
+end $$;
+
 create table if not exists product_tags (
   product_id uuid not null references products(id) on delete cascade,
   tag_id uuid not null references tags(id) on delete cascade,
@@ -170,18 +206,40 @@ create table if not exists store_locations (
   created_at timestamptz not null default now()
 );
 
+-- Folded in from migrations/2026-10-03-store-maps-query.sql: a place is
+-- found by what you would type into Google Maps, so coordinates are optional.
+alter table store_locations
+  add column if not exists maps_query text;
+
+update store_locations
+set maps_query = trim(both ' ' from coalesce(name, '') || ', ' || coalesce(address, ''))
+where maps_query is null;
+
+alter table store_locations alter column lat drop not null;
+alter table store_locations alter column lng drop not null;
+
 
 -- ============================================================
 -- Shipping
 -- ============================================================
 
--- Weight brackets. The cheapest bracket covering the order wins.
+-- Weight brackets, per shipping zone. The cheapest bracket of the
+-- destination's zone covering the order wins.
 create table if not exists shipping_rates (
   id uuid primary key default gen_random_uuid(),
-  max_weight_g int not null unique check (max_weight_g > 0),
+  max_weight_g int not null check (max_weight_g > 0),
   price numeric(10,2) not null check (price >= 0),
   sort_order int not null default 0
 );
+
+-- Folded in from migrations/2026-11-21-shipping-zones.sql.
+-- A zone is a group of destinations sharing one price list; which
+-- countries and postcodes are in each is lib/shipping-zones.ts. Brackets
+-- from before zones were mainland Portugal's. A weight is unique within
+-- its zone.
+alter table shipping_rates add column if not exists zone text not null default 'PT_CONT';
+alter table shipping_rates drop constraint if exists shipping_rates_max_weight_g_key;
+create unique index if not exists shipping_rates_zone_weight_key on shipping_rates (zone, max_weight_g);
 
 
 -- ============================================================
@@ -232,6 +290,9 @@ create table if not exists orders (
 
 alter table orders
   add column if not exists shipping_method text not null default 'pickup',
+  add column if not exists country text,
+  -- State, province...: where the country's addresses have one.
+  add column if not exists region text,
   add column if not exists shipping_fee numeric(10,2) not null default 0,
   add column if not exists sent_at timestamptz,
   add column if not exists coupon_code text,
@@ -254,8 +315,18 @@ begin
   if c is not null then execute format('alter table orders drop constraint %I', c); end if;
 end $$;
 
+-- pending_approval → approved | declined; approved → paid (SumUp, or by
+-- hand); paid → processing; processing → sent; sent → returned.
 alter table orders add constraint orders_status_check
-  check (status in ('pending_approval', 'approved', 'declined', 'paid', 'sent'));
+  check (status in ('pending_approval', 'approved', 'declined', 'paid', 'processing', 'sent', 'returned'));
+
+-- Folded in from migrations/2026-11-19-order-statuses.sql: when each step
+-- happened, and whether the payment was marked by hand (MB Way, cash...).
+alter table orders
+  add column if not exists paid_at timestamptz,
+  add column if not exists paid_manually boolean not null default false,
+  add column if not exists processing_at timestamptz,
+  add column if not exists returned_at timestamptz;
 
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
@@ -299,6 +370,10 @@ alter table site_settings
   add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
   add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem — Jafui Ecobags',
   add column if not exists email_sent_body text default 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  add column if not exists email_processing_subject text default 'Pagamento recebido — Já Fui Ecobags',
+  add column if not exists email_processing_body text default 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
+  add column if not exists email_returned_subject text default 'Recebemos a tua devolução — Já Fui Ecobags',
+  add column if not exists email_returned_body text default 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
   -- Superseded by site_settings.copy, still read as a fallback so anything
   -- written before the move to the copy blob is not lost.
   add column if not exists hiw_intro text,
@@ -344,9 +419,16 @@ create policy "Public read tags" on tags for select using (true);
 drop policy if exists "Public read products" on products;
 create policy "Public read products" on products for select using (is_active = true);
 
--- Declining an order deactivates that variant, which removes it from the shop.
+-- The variants for sale and the sold-out ones (stock 0): the shop strikes
+-- those through, and greys out a product with nothing left. A variant
+-- switched off with stock left was taken off prod by the migrate script
+-- and stays hidden, as do the variants of a switched-off product.
 drop policy if exists "Public read variants" on product_variants;
-create policy "Public read variants" on product_variants for select using (is_active = true);
+create policy "Public read variants" on product_variants for select
+  using (
+    (is_active or stock <= 0)
+    and exists (select 1 from products p where p.id = product_id and p.is_active)
+  );
 
 drop policy if exists "Public read product_tags" on product_tags;
 create policy "Public read product_tags" on product_tags for select using (true);
@@ -438,17 +520,122 @@ select * from (values
 ) as v(name, weight_g, sort_order)
 where not exists (select 1 from product_categories);
 
--- CTT "2 dias — entrega ao domicílio" wholesale rates plus 23% IVA.
--- CONFIRM against a real invoice: the CTT fuel surcharge is NOT included.
-insert into shipping_rates (max_weight_g, price, sort_order)
-select * from (values
-  (1000,  3.54, 1),
-  (5000,  3.74, 2),
-  (10000, 4.63, 3),
-  (15000, 5.71, 4),
-  (20000, 6.11, 5)
-) as v(max_weight_g, price, sort_order)
-where not exists (select 1 from shipping_rates);
+-- BOU express (CTT Expresso), table in force from 1 Feb 2025, from Porto to
+-- a home address: BOU's price + 23% IVA. CONFIRM against a real invoice:
+-- the fuel surcharge is NOT included. Only a zone with no brackets yet gets
+-- them, so prices tuned in the backoffice are never overwritten.
+insert into shipping_rates (zone, max_weight_g, price, sort_order)
+select v.zone, v.max_weight_g, v.price, v.sort_order
+from (values
+  -- Portugal Continental: Em 2 Dias, domicílio
+  ('PT_CONT', 1000, 3.54, 1),
+  ('PT_CONT', 5000, 3.74, 2),
+  ('PT_CONT', 10000, 4.63, 3),
+  ('PT_CONT', 15000, 5.71, 4),
+  ('PT_CONT', 20000, 6.11, 5),
+  -- Madeira e Açores: Em 2 Dias, domicílio (by sea)
+  ('PT_ILHAS', 1000, 6.52, 1),
+  ('PT_ILHAS', 5000, 8.07, 2),
+  ('PT_ILHAS', 10000, 10.74, 3),
+  ('PT_ILHAS', 15000, 14.02, 4),
+  ('PT_ILHAS', 20000, 17.30, 5),
+  -- Espanha: Em 2 Dias
+  ('ES', 1000, 5.01, 1),
+  ('ES', 5000, 5.78, 2),
+  ('ES', 10000, 7.44, 3),
+  ('ES', 15000, 11.11, 4),
+  ('ES', 20000, 14.20, 5),
+  -- Ilhas Baleares: 48
+  ('ES_BALEARES', 1000, 13.23, 1),
+  ('ES_BALEARES', 5000, 25.25, 2),
+  ('ES_BALEARES', 10000, 44.03, 3),
+  ('ES_BALEARES', 15000, 58.42, 4),
+  ('ES_BALEARES', 20000, 75.89, 5),
+  -- Canárias, Ceuta, Melilla, Gibraltar: 48 + DUA (25,8489)
+  ('ES_FORA_UE', 1000, 45.02, 1),
+  ('ES_FORA_UE', 5000, 57.04, 2),
+  ('ES_FORA_UE', 10000, 75.82, 3),
+  ('ES_FORA_UE', 15000, 90.21, 4),
+  ('ES_FORA_UE', 20000, 107.69, 5),
+  -- Europa (EMS Economy), zona 2
+  ('EUROPA_Z2', 1000, 13.45, 1),
+  ('EUROPA_Z2', 2000, 14.43, 2),
+  ('EUROPA_Z2', 3000, 16.39, 3),
+  ('EUROPA_Z2', 4000, 18.35, 4),
+  ('EUROPA_Z2', 5000, 20.32, 5),
+  ('EUROPA_Z2', 10000, 26.20, 6),
+  ('EUROPA_Z2', 15000, 36.00, 7),
+  ('EUROPA_Z2', 20000, 45.94, 8),
+  -- Europa, zona 3
+  ('EUROPA_Z3', 1000, 14.33, 1),
+  ('EUROPA_Z3', 2000, 15.84, 2),
+  ('EUROPA_Z3', 3000, 18.85, 3),
+  ('EUROPA_Z3', 4000, 21.88, 4),
+  ('EUROPA_Z3', 5000, 24.89, 5),
+  ('EUROPA_Z3', 10000, 33.94, 6),
+  ('EUROPA_Z3', 15000, 49.03, 7),
+  ('EUROPA_Z3', 20000, 64.11, 8),
+  -- Noruega: Europa zona 3 + Taxa de Alfândega (19,762)
+  ('NORUEGA', 1000, 38.64, 1),
+  ('NORUEGA', 2000, 40.15, 2),
+  ('NORUEGA', 3000, 43.16, 3),
+  ('NORUEGA', 4000, 46.19, 4),
+  ('NORUEGA', 5000, 49.20, 5),
+  ('NORUEGA', 10000, 58.25, 6),
+  ('NORUEGA', 15000, 73.33, 7),
+  ('NORUEGA', 20000, 88.42, 8),
+  -- Internacional Premium, zonas 2 a 4
+  ('PREMIUM_Z2_3_4', 500, 22.13, 1),
+  ('PREMIUM_Z2_3_4', 1000, 22.42, 2),
+  ('PREMIUM_Z2_3_4', 2000, 26.24, 3),
+  ('PREMIUM_Z2_3_4', 3000, 30.90, 4),
+  ('PREMIUM_Z2_3_4', 4000, 34.33, 5),
+  ('PREMIUM_Z2_3_4', 5000, 38.46, 6),
+  ('PREMIUM_Z2_3_4', 10000, 55.81, 7),
+  ('PREMIUM_Z2_3_4', 15000, 76.84, 8),
+  ('PREMIUM_Z2_3_4', 20000, 97.87, 9),
+  -- Internacional Premium, zonas 5 e 6
+  ('PREMIUM_Z5_6', 500, 22.77, 1),
+  ('PREMIUM_Z5_6', 1000, 23.06, 2),
+  ('PREMIUM_Z5_6', 2000, 28.98, 3),
+  ('PREMIUM_Z5_6', 3000, 35.07, 4),
+  ('PREMIUM_Z5_6', 4000, 40.83, 5),
+  ('PREMIUM_Z5_6', 5000, 46.31, 6),
+  ('PREMIUM_Z5_6', 10000, 79.25, 7),
+  ('PREMIUM_Z5_6', 15000, 113.19, 8),
+  ('PREMIUM_Z5_6', 20000, 145.55, 9),
+  -- Internacional Premium, zonas 7, 8, 10 a 12, 14 e 15
+  ('PREMIUM_Z7_15', 500, 35.40, 1),
+  ('PREMIUM_Z7_15', 1000, 35.85, 2),
+  ('PREMIUM_Z7_15', 2000, 44.90, 3),
+  ('PREMIUM_Z7_15', 3000, 55.62, 4),
+  ('PREMIUM_Z7_15', 4000, 66.74, 5),
+  ('PREMIUM_Z7_15', 5000, 77.29, 6),
+  ('PREMIUM_Z7_15', 10000, 135.04, 7),
+  ('PREMIUM_Z7_15', 15000, 186.63, 8),
+  ('PREMIUM_Z7_15', 20000, 235.82, 9),
+  -- Internacional Premium, zona 9 (Estados Unidos, Canadá)
+  ('PREMIUM_Z9', 500, 32.23, 1),
+  ('PREMIUM_Z9', 1000, 32.65, 2),
+  ('PREMIUM_Z9', 2000, 35.92, 3),
+  ('PREMIUM_Z9', 3000, 41.84, 4),
+  ('PREMIUM_Z9', 4000, 47.42, 5),
+  ('PREMIUM_Z9', 5000, 52.73, 6),
+  ('PREMIUM_Z9', 10000, 85.52, 7),
+  ('PREMIUM_Z9', 15000, 119.31, 8),
+  ('PREMIUM_Z9', 20000, 151.53, 9),
+  -- Internacional Premium, zona 13
+  ('PREMIUM_Z13', 500, 51.14, 1),
+  ('PREMIUM_Z13', 1000, 51.79, 2),
+  ('PREMIUM_Z13', 2000, 77.56, 3),
+  ('PREMIUM_Z13', 3000, 96.40, 4),
+  ('PREMIUM_Z13', 4000, 107.52, 5),
+  ('PREMIUM_Z13', 5000, 118.09, 6),
+  ('PREMIUM_Z13', 10000, 198.00, 7),
+  ('PREMIUM_Z13', 15000, 288.81, 8),
+  ('PREMIUM_Z13', 20000, 375.41, 9)
+) as v(zone, max_weight_g, price, sort_order)
+where not exists (select 1 from shipping_rates r where r.zone = v.zone);
 
 insert into tags (name, slug) values
   ('Tote',     'tote'),

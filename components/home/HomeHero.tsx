@@ -3,13 +3,13 @@
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { ArrowDown } from 'lucide-react'
-import { useLenis } from 'lenis/react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
 import { ShopButton } from './ShopButton'
 
 interface Piece {
-  file: string
+  /** Its place in the backoffice's list (lib/home-photos.ts, HERO_PIECES). */
+  id: string
   color: string
   /** The stand-in's proportions until the real cutout is there. */
   ratio: string
@@ -38,13 +38,13 @@ interface Piece {
  * approved hero mockup (design-reference/hero-collage.png) once it exists.
  */
 const PIECES: Piece[] = [
-  { file: 'scrap-rust.webp', color: 'var(--color-jf-rust)', ratio: '4 / 3', width: 800, height: 600, depth: 0.6, rot: -7, x: '46%', y: '14%', w: '15%', mx: '2%', my: '6%', mw: '32%' },
-  { file: 'product-cintura.webp', color: 'var(--color-jf-linen)', ratio: '1 / 1', width: 1000, height: 1000, depth: 1, rot: 4, x: '57%', y: '30%', w: '18%', mx: '30%', my: '26%', mw: '38%', label: true },
-  { file: 'scrap-olive.webp', color: 'var(--color-jf-olive)', ratio: '5 / 4', width: 800, height: 640, depth: 0.4, rot: 9, x: '71%', y: '11%', w: '13%', mx: '68%', my: '4%', mw: '28%' },
-  { file: 'scrap-ochre.webp', color: 'var(--color-jf-ochre)', ratio: '4 / 3', width: 800, height: 600, depth: 0.8, rot: -4, x: '70%', y: '52%', w: '15%', mx: '0%', my: '0%', mw: '0%', wideOnly: true },
+  { id: 'rust', color: 'var(--color-jf-rust)', ratio: '4 / 3', width: 800, height: 600, depth: 0.6, rot: -7, x: '46%', y: '14%', w: '15%', mx: '2%', my: '6%', mw: '32%' },
+  { id: 'cintura', color: 'var(--color-jf-linen)', ratio: '1 / 1', width: 1000, height: 1000, depth: 1, rot: 4, x: '57%', y: '30%', w: '18%', mx: '30%', my: '26%', mw: '38%', label: true },
+  { id: 'olive', color: 'var(--color-jf-olive)', ratio: '5 / 4', width: 800, height: 640, depth: 0.4, rot: 9, x: '71%', y: '11%', w: '13%', mx: '68%', my: '4%', mw: '28%' },
+  { id: 'ochre', color: 'var(--color-jf-ochre)', ratio: '4 / 3', width: 800, height: 600, depth: 0.8, rot: -4, x: '70%', y: '52%', w: '15%', mx: '0%', my: '0%', mw: '0%', wideOnly: true },
   // Its right edge, rotation included, stays inside the page's right margin
   // (the line the header's glyphs end on) rather than running off the window.
-  { file: 'product-tiracolo.webp', color: 'var(--color-jf-linen)', ratio: '3 / 4', width: 750, height: 1000, depth: 0.9, rot: 6, x: '80%', y: '33%', w: '14%', mx: '64%', my: '44%', mw: '30%' },
+  { id: 'tiracolo', color: 'var(--color-jf-linen)', ratio: '3 / 4', width: 750, height: 1000, depth: 0.9, rot: 6, x: '80%', y: '33%', w: '14%', mx: '64%', my: '44%', mw: '30%' },
 ]
 
 /**
@@ -171,6 +171,7 @@ export function HomeHero({
   sub,
   cta,
   scrollLabel,
+  photos = {},
 }: {
   title: string
   /** The lines under the headline, one per entry (Textos: the two "Frase" lines). */
@@ -178,10 +179,11 @@ export function HomeHero({
   cta: string
   /** The scroll arrow's name for screen readers. */
   scrollLabel: string
+  /** The collage's photographs by piece id; a piece without one is its colour block. */
+  photos?: Record<string, string>
 }) {
   const root = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const lenis = useLenis()
 
   // Once the face has loaded, since the corrections are measured from it.
   // The lines are still below their clips then, so they rise already in place.
@@ -195,12 +197,11 @@ export function HomeHero({
     }
   }, [title])
 
-  /** On to the statement, through Lenis so the glide matches the wheel's. */
+  /** On to the statement. */
   function scrollOn() {
     const next = root.current?.nextElementSibling
     if (!(next instanceof HTMLElement)) return
-    if (lenis) lenis.scrollTo(next)
-    else next.scrollIntoView({ behavior: 'smooth' })
+    next.scrollIntoView({ behavior: 'smooth' })
   }
 
   useGSAP(
@@ -332,7 +333,7 @@ export function HomeHero({
       >
         {PIECES.map((p) => (
           <div
-            key={p.file}
+            key={p.id}
             data-piece
             data-depth={p.depth}
             className={`jf-piece ${p.wideOnly ? 'max-lg:hidden' : ''}`}
@@ -350,7 +351,7 @@ export function HomeHero({
           >
             <div className="jf-piece-inner" data-rot={p.rot}>
               <HomeAsset
-                src={`/home/${p.file}`}
+                src={photos[p.id] ?? null}
                 color={p.color}
                 ratio={p.ratio}
                 width={p.width}

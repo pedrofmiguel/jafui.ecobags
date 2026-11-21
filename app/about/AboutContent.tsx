@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { Lightbox } from '@/components/ui/Lightbox'
 import type { AboutSlideCopy } from '@/lib/copy'
 import { slugify } from '@/lib/slug'
 
@@ -232,14 +233,17 @@ export function photoSlots(
 // the frame). Each has a floor, so on a phone the type stays readable.
 // The frame's line height is 0.88 throughout; on smaller screens, where
 // lines are shorter and the type is set smaller, body copy opens up.
-const T70 = 'text-[max(34px,calc(70*var(--s)))] leading-[0.95] lg:leading-[0.88]'
+// The floors are what a phone sees, and they are shared: every section
+// title is 30px there and every paragraph 17px, so the page reads as one
+// text rather than changing size from section to section.
+const T70 = 'text-[max(30px,calc(70*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
 const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
-const B35 = `text-[max(19px,calc(35*var(--s)))] ${BODY_LEADING}`
+const B35 = `text-[max(17px,calc(35*var(--s)))] ${BODY_LEADING}`
 const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
-const B25 = `text-[max(16px,calc(25*var(--s)))] ${BODY_LEADING}`
+const B25 = `text-[max(17px,calc(25*var(--s)))] ${BODY_LEADING}`
 const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
 const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
 const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
@@ -388,24 +392,54 @@ function Counter({
 
 // ─── Photographs ─────────────────────────────────────────────
 
-/** A photograph, or the frame's grey well until there is one. */
+/**
+ * A photograph, or the frame's grey well until there is one. Given `onOpen`,
+ * a photograph is a button that opens it large, with the zoom cursor.
+ */
 function Photo({
   src,
   ratio,
   sizes,
   className = '',
+  onOpen,
+  tabIndex,
 }: {
   src?: string
   ratio: string
   sizes: string
   className?: string
+  onOpen?: (e: React.MouseEvent) => void
+  tabIndex?: number
 }) {
+  const { t } = useT()
+  const box = `relative block w-full overflow-hidden bg-[#D9D9D9] ${ratio}`
+  const image = src && (
+    <Image src={src} alt="" fill sizes={sizes} draggable={false} className={`object-cover ${className}`} />
+  )
+  if (src && onOpen) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        tabIndex={tabIndex}
+        aria-label={t.common.enlargePhoto}
+        className={`${box} cursor-zoom-in`}
+      >
+        {image}
+      </button>
+    )
+  }
+  return <div className={box}>{image}</div>
+}
+
+/** One photograph that opens large: the Filosofia section's. */
+function OpenablePhoto({ src, ratio, sizes }: { src?: string; ratio: string; sizes: string }) {
+  const [viewing, setViewing] = useState<number | null>(null)
   return (
-    <div className={`relative w-full overflow-hidden bg-[#D9D9D9] ${ratio}`}>
-      {src && (
-        <Image src={src} alt="" fill sizes={sizes} draggable={false} className={`object-cover ${className}`} />
-      )}
-    </div>
+    <>
+      <Photo src={src} ratio={ratio} sizes={sizes} onOpen={() => setViewing(0)} />
+      {src && <Lightbox images={[src]} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />}
+    </>
   )
 }
 
@@ -417,6 +451,11 @@ const ARROW =
  * view at a time. It moves by the arrows, by dragging or swiping sideways,
  * by a sideways trackpad swipe, or by the arrow keys once focused; never by
  * itself. Under it, the photograph's own caption and where you are, "02/05".
+ *
+ * Tapping the photograph in view opens it large, and the large view pages
+ * through the others with the slider following; tapping the next one,
+ * peeking in from the edge, brings it into view. A drag only takes over the
+ * pointer once it has moved, so a plain tap still reaches the photograph.
  */
 function Slider({
   images,
@@ -430,9 +469,20 @@ function Slider({
   const [current, setCurrent] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; x: number; dx: number } | null>(null)
+  const drag = useRef<{ id: number; x: number; dx: number; moving: boolean } | null>(null)
+  // When the last drag ended (event time), so the click that can follow it opens nothing.
+  const dragEnded = useRef(-Infinity)
+  const [viewing, setViewing] = useState<number | null>(null)
+  const photos = images.filter((src): src is string => Boolean(src))
 
   const to = (i: number) => setCurrent(Math.min(Math.max(i, 0), n - 1))
+
+  function open(i: number, at: number) {
+    const src = images[i]
+    if (!src || at - dragEnded.current < 300) return
+    if (i !== current) return to(i)
+    setViewing(photos.indexOf(src))
+  }
 
   // A sideways trackpad swipe: one swipe, one photograph. Not passive, so
   // the same swipe does not also send the browser Back.
@@ -459,15 +509,20 @@ function Slider({
   // drag does not re-render the slider on every pointer move.
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (n < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return
-    drag.current = { id: e.pointerId, x: e.clientX, dx: 0 }
-    e.currentTarget.setPointerCapture(e.pointerId)
-    track.current?.style.setProperty('transition', 'none')
+    drag.current = { id: e.pointerId, x: e.clientX, dx: 0, moving: false }
   }
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     let dx = e.clientX - d.x
+    if (!d.moving) {
+      // Still a tap until it has travelled a little.
+      if (Math.abs(dx) < 6) return
+      d.moving = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+      track.current?.style.setProperty('transition', 'none')
+    }
     // Past either end it gives, but grudgingly.
     if ((current === 0 && dx > 0) || (current === n - 1 && dx < 0)) dx /= 3
     d.dx = dx
@@ -478,6 +533,8 @@ function Slider({
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     drag.current = null
+    if (!d.moving) return
+    dragEnded.current = e.timeStamp
     track.current?.style.removeProperty('transition')
     track.current?.style.setProperty('--dx', '0px')
     if (d.dx < -50) to(current + 1)
@@ -514,7 +571,13 @@ function Slider({
         >
           {images.map((src, i) => (
             <div key={i} aria-hidden={i !== current} className="w-[var(--w)] shrink-0">
-              <Photo src={src} ratio="aspect-[676/376]" sizes="(max-width: 768px) 86vw, 47vw" />
+              <Photo
+                src={src}
+                ratio="aspect-[676/376]"
+                sizes="(max-width: 768px) 86vw, 47vw"
+                onOpen={(e) => open(i, e.timeStamp)}
+                tabIndex={i === current ? 0 : -1}
+              />
             </div>
           ))}
         </div>
@@ -578,7 +641,48 @@ function Slider({
           )}
         </div>
       )}
+
+      <Lightbox
+        images={photos}
+        index={viewing}
+        onIndex={(k) => {
+          setViewing(k)
+          const i = images.indexOf(photos[k])
+          if (i >= 0) setCurrent(i)
+        }}
+        onClose={() => setViewing(null)}
+      />
     </div>
+  )
+}
+
+// ─── Back to the top ─────────────────────────────────────────
+
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener('scroll', onChange, { passive: true })
+  window.addEventListener('resize', onChange)
+  return () => {
+    window.removeEventListener('scroll', onChange)
+    window.removeEventListener('resize', onChange)
+  }
+}
+
+/** "Voltar ao topo", at the bottom right once the reader has moved on from the start. */
+function BackToTop({ visible, onClick }: { visible: boolean; onClick: () => void }) {
+  const { t } = useT()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+      className={`fixed z-40 right-[max(16px,env(safe-area-inset-right))] bottom-[calc(16px+env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6 inline-flex items-center gap-2 h-11 px-4 rounded-full border border-black/15 bg-paper/95 text-ink text-[13px] shadow-[0_2px_12px_rgb(0_0_0/0.08)] backdrop-blur-[2px] transition-[opacity,translate,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.96] motion-reduce:transition-none ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+      }`}
+    >
+      <ArrowUp size={14} strokeWidth={1.5} aria-hidden />
+      {t.about.backToTop}
+    </button>
   )
 }
 
@@ -634,8 +738,12 @@ function pick<T extends string | undefined>(override: string | undefined, fallba
  * footer. The section is kept in the address (/about#criamos), so coming
  * Back from the Loja returns to it.
  *
- * On phones each section is a screen of its own the page snaps to, with its
- * own pill, and its content rises as it arrives.
+ * On phones it is not a presentation: the sections run on as one text, each
+ * on its own ground, with no snapping and no full-screen slides, and each
+ * section's content rises as it arrives.
+ *
+ * Once past the first section, a "Voltar ao topo" button takes the reader
+ * back to the start: the first slide in the deck, the top on a phone.
  */
 export function AboutContent({
   copy,
@@ -678,13 +786,14 @@ export function AboutContent({
               : Array.from({ length: s.slots }, (_, i) => s.images?.[i]),
       captions: over?.captions?.length ? over.captions : s.captions,
       // A piece opens the Loja filtered to the types picked for it, all of
-      // them at once; with none picked, to the types its name matches.
+      // them at once; with none picked, to the types its name matches; and
+      // with no match either, the whole Loja, so no card is a dead end.
       hrefs: s.items?.map((item, i) => {
         const picked = [
           ...new Set((over?.shopTypes?.[i] ?? []).map((id) => typeSlugs?.[id]).filter(Boolean)),
         ]
         const slugs = picked.length ? picked : matchingTypes(item, Object.values(typeSlugs ?? {}))
-        return slugs.length ? `/products?tipo=${slugs.join(',')}` : s.hrefs?.[i]
+        return slugs.length ? `/products?tipo=${slugs.join(',')}` : (s.hrefs?.[i] ?? '/products')
       }),
     }
   })
@@ -698,6 +807,10 @@ export function AboutContent({
   // The page has scrolled on past the deck, to the footer.
   const [away, setAway] = useState(false)
   const deckRef = useRef<HTMLDivElement>(null)
+  // The deck's own way to change section, for the back-to-top button.
+  const showRef = useRef<((i: number) => void) | null>(null)
+  // Phones: more than a screen down the page.
+  const far = useSyncExternalStore(subscribeScroll, () => window.scrollY > window.innerHeight, () => false)
 
   // The deck: one gesture, one section.
   useEffect(() => {
@@ -714,6 +827,7 @@ export function AboutContent({
       setIndex(i)
       window.history.replaceState(null, '', i === 0 ? window.location.pathname : `#${ids[i]}`)
     }
+    showRef.current = show
 
     // Arriving on /about#criamos, as Back from the Loja does.
     const start = ids.indexOf(decodeURIComponent(window.location.hash.slice(1)))
@@ -800,6 +914,7 @@ export function AboutContent({
     window.addEventListener('touchend', onTouchEnd, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      showRef.current = null
       cancelAnimationFrame(frame)
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
@@ -844,12 +959,18 @@ export function AboutContent({
             key={s.id}
             s={s}
             index={i}
-            count={count}
             tag={tag}
             active={deck ? i === index : seen.has(i)}
           />
         ))}
       </div>
+      <BackToTop
+        visible={deck ? index > 0 || away : far}
+        onClick={() => {
+          showRef.current?.(0)
+          window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        }}
+      />
     </div>
   )
 }
@@ -857,13 +978,11 @@ export function AboutContent({
 function Slide({
   s,
   index,
-  count,
   tag,
   active,
 }: {
   s: SectionDef
   index: number
-  count: number
   tag?: string
   active: boolean
 }) {
@@ -873,7 +992,7 @@ function Slide({
       id={s.id}
       data-slide={index}
       data-active={active}
-      className={`relative flex flex-col overflow-hidden ${tone.band} pt-24 pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
+      className={`relative flex flex-col overflow-hidden ${tone.band} ${index === 0 ? 'pt-28' : 'pt-14'} pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
     >
       {/* What turns the header white. In the deck only the section on
           screen keeps it (globals.css), since all seven lie behind the
@@ -881,13 +1000,13 @@ function Slide({
       {tone.light && <span aria-hidden data-header="light" className="pointer-events-none absolute inset-0" />}
 
       <div className={`${SHELL} relative flex flex-1 flex-col`}>
-        {/* Phones: the section's own pill; the deck has one that stays. */}
-        <div className="deck:hidden mb-10">
-          <Pill>
-            {pad(index + 1)}/{pad(count)}
-          </Pill>
-          <Tag text={tag} />
-        </div>
+        {/* Phones: the line under the deck's pill, once, at the top of the
+            text; numbered pills on every section read as slides. */}
+        {index === 0 && tag && (
+          <div className="deck:hidden -mt-3 mb-8">
+            <Tag text={tag} />
+          </div>
+        )}
 
         {s.hiddenTitle && <h2 className="sr-only">{s.title}</h2>}
         <div className="flex flex-1 flex-col justify-center">
@@ -1055,7 +1174,7 @@ function Composition({ s }: { s: SectionDef }) {
           </div>
           <Rise d={150} className="mt-10 md:mt-0 md:col-start-8 md:col-span-5">
             <div className="md:w-[min(100%,calc(457*var(--s)))]">
-              <Photo src={images[0]} ratio="aspect-[457/527]" sizes="(max-width: 768px) 100vw, 32vw" />
+              <OpenablePhoto src={images[0]} ratio="aspect-[457/527]" sizes="(max-width: 768px) 100vw, 32vw" />
             </div>
           </Rise>
         </div>

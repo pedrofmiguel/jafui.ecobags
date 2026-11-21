@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { approvedEmail, emailText } from '@/lib/email-templates'
+import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -34,12 +35,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const finalTotal = Math.round((Number(order.total) + shippingFee) * 100) / 100
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  // Where SumUp reports the payment and sends the customer back. Must be the
+  // site's public address. NEXT_PUBLIC_SITE_URL when set; otherwise the
+  // address the order was approved from, which is the live site (it used to
+  // fall back to localhost, where SumUp can reach nothing and the customer
+  // lands on a page that does not exist).
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).replace(/\/$/, '')
+  if (/localhost|127\.0\.0\.1/.test(siteUrl)) {
+    console.warn(`Approving with site address ${siteUrl}: SumUp cannot report this payment back.`)
+  }
   const merchantCode = process.env.SUMUP_MERCHANT_CODE
   if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
 
-  // 5-day payment window — matches what we tell customers in /como-funciona
-  const validUntil = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+  // 48 hours to pay, as the checkout and Como Funciona tell customers: the
+  // link stops working then, so a piece is not held for days. It used to
+  // stay open for 5. The backoffice counts the same hours (paymentDeadline).
+  const validUntil = new Date(Date.now() + PAYMENT_WINDOW_HOURS * 60 * 60 * 1000).toISOString()
 
   try {
     const checkout = await getSumUp().checkouts.create({

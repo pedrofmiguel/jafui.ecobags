@@ -1,4 +1,5 @@
 import type { CartItem, ShippingRate } from '@/types'
+import { HOME_ZONE } from '@/lib/shipping-zones'
 
 /**
  * Used when a product has no category assigned, so checkout maths never
@@ -42,25 +43,39 @@ export function rateForWeight(
   return sorted.find((r) => weightG <= r.max_weight_g) ?? null
 }
 
+/**
+ * One zone's brackets (lib/shipping-zones.ts). No zone, no brackets: the
+ * destination has no automatic price. Rows from before zones existed have
+ * none of their own, and were mainland Portugal's.
+ */
+export function ratesForZone(rates: ShippingRate[], zone: string | null): ShippingRate[] {
+  if (!zone) return []
+  return rates.filter((r) => (r.zone ?? HOME_ZONE) === zone)
+}
+
 export interface ShippingEstimate {
   weightG: number
   price: number | null
   /** True when the weight is above the heaviest configured bracket. */
   overweight: boolean
+  /** True when the destination has no brackets at all: priced by hand. */
+  unpriced: boolean
 }
 
+/** `rates` are the destination zone's: see ratesForZone(). */
 export function estimateShipping(
   items: WeighedItem[],
   rates: ShippingRate[],
   packagingWeightG: number = DEFAULT_PACKAGING_WEIGHT_G
 ): ShippingEstimate {
   const weightG = cartWeightGrams(items, packagingWeightG)
-  if (items.length === 0) return { weightG: 0, price: 0, overweight: false }
+  if (items.length === 0) return { weightG: 0, price: 0, overweight: false, unpriced: false }
+  if (rates.length === 0) return { weightG, price: null, overweight: false, unpriced: true }
 
   const rate = rateForWeight(weightG, rates)
-  if (!rate) return { weightG, price: null, overweight: true }
+  if (!rate) return { weightG, price: null, overweight: true, unpriced: false }
 
-  return { weightG, price: Number(rate.price), overweight: false }
+  return { weightG, price: Number(rate.price), overweight: false, unpriced: false }
 }
 
 /** "1,25 kg" / "840 g" — for display next to the estimate. */

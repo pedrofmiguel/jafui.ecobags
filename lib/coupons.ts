@@ -1,4 +1,6 @@
 import type { Coupon } from '@/types'
+import type { Locale } from '@/lib/i18n/dictionaries'
+import { formatPrice } from '@/lib/format'
 
 /**
  * Which answer it is. The checkout words it from the dictionary (checkout.
@@ -33,7 +35,8 @@ export function normalizeCode(code: string): string {
 export function checkCoupon(
   coupon: Coupon | null,
   subtotal: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale: Locale = 'pt'
 ): CouponCheck {
   if (!coupon) {
     return { valid: false, discount: 0, code: 'invalid', message: 'Cupão inválido.' }
@@ -52,7 +55,7 @@ export function checkCoupon(
   }
 
   if (subtotal < Number(coupon.min_order_total)) {
-    const min = `€${Number(coupon.min_order_total).toFixed(2)}`
+    const min = formatPrice(coupon.min_order_total, locale)
     return {
       valid: false,
       discount: 0,
@@ -67,10 +70,10 @@ export function checkCoupon(
       ? (subtotal * Number(coupon.discount_value)) / 100
       : Number(coupon.discount_value)
 
-  // Never discount below zero — a €20 fixed coupon on a €15 cart gives €15 off.
+  // Never discount below zero — a 20 € fixed coupon on a 15 € cart gives 15 € off.
   const discount = Math.min(Math.round(raw * 100) / 100, subtotal)
 
-  const amount = formatDiscount(coupon)
+  const amount = formatDiscount(coupon, locale)
   return {
     valid: true,
     discount,
@@ -80,9 +83,12 @@ export function checkCoupon(
   }
 }
 
-/** "20%" / "€5,00" — for admin listings. */
-export function formatDiscount(coupon: Pick<Coupon, 'discount_type' | 'discount_value'>): string {
+/** "20%" / "5,00 €" — for admin listings and the checkout's coupon answer. */
+export function formatDiscount(
+  coupon: Pick<Coupon, 'discount_type' | 'discount_value'>,
+  locale: Locale = 'pt'
+): string {
   return coupon.discount_type === 'percent'
     ? `${Number(coupon.discount_value)}%`
-    : `€${Number(coupon.discount_value).toFixed(2)}`
+    : formatPrice(coupon.discount_value, locale)
 }

@@ -3,9 +3,12 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { OrderActions } from './OrderActions'
-import { estimateShipping, formatWeight, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
-import { statusLabel, STATUS_COLORS, shippingMethodLabel } from '@/lib/orders'
+import { estimateShipping, formatWeight, ratesForZone, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
+import { zoneFor, zoneName } from '@/lib/shipping-zones'
+import { statusLabel, STATUS_COLORS, shippingMethodLabel, paymentDeadline, paymentExpired } from '@/lib/orders'
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
+import { formatPrice } from '@/lib/format'
+import { addressLine } from '@/lib/address'
 
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +25,32 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
   const status = order.status as OrderStatus
   const items = (order.items ?? []) as OrderItem[]
+  const isPaid = status === 'paid' || status === 'processing' || status === 'sent' || status === 'returned'
+
+  // When each step happened. The later dates only exist once the
+  // order-statuses migration has run, and only for steps taken since.
+  const when = (iso: string) =>
+    new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const history = [
+    { label: 'Pedido feito', at: order.created_at as string | null },
+    { label: order.paid_manually ? 'Paga (à mão)' : 'Paga', at: order.paid_at as string | null },
+    { label: 'Em processamento', at: order.processing_at as string | null },
+    { label: order.shipping_method === 'mail' ? 'Enviada' : 'Entregue', at: order.sent_at as string | null },
+    { label: 'Devolvida', at: order.returned_at as string | null },
+  ].filter((s): s is { label: string; at: string } => !!s.at)
+
+  // Approved: when the 48 hours to pay end. In Lisbon time: the server's
+  // clock is UTC.
+  const deadline = paymentDeadline(order)
+  const deadlineLabel = deadline
+    ? deadline.toLocaleString('pt-PT', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Lisbon',
+      })
+    : null
 
   // Suggest a shipping fee from the ordered products' category weights.
   const productIds = items.map((i) => i.product_id).filter((id): id is string => !!id)
@@ -57,6 +86,10 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
     }
   }
 
+  // The same zone the checkout priced it by: country, and postcode in
+  // Portugal and Spain. Orders from before the country was asked are
+  // mainland Portugal's.
+  const zone = zoneFor(order.country, order.postal_code ?? '')
   const suggested = estimateShipping(
     items.map((i) => ({
       quantity: i.quantity,
@@ -65,7 +98,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         (i.variant_id ? weightById.get(i.variant_id) : undefined) ??
         (i.product_id ? weightById.get(i.product_id) : undefined),
     })),
-    (rates ?? []) as ShippingRate[],
+    ratesForZone((rates ?? []) as ShippingRate[], zone),
     settings?.shipping_packaging_weight_g ?? DEFAULT_PACKAGING_WEIGHT_G
   )
 
@@ -100,27 +133,44 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {/* Actions */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
         <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-4">Ações</p>
+        {/* Keyed on the status: each step starts with its own defaults. */}
         <OrderActions
+          key={status}
           orderId={order.id}
           status={status}
           shippingMethod={order.shipping_method}
           suggestedFee={suggested.price}
           weightLabel={formatWeight(suggested.weightG)}
+          zoneLabel={zone ? zoneName(zone) : null}
+          unpriced={suggested.unpriced}
+          paymentDueLabel={deadlineLabel}
+          paymentExpired={paymentExpired(order)}
+          paidManually={!!order.paid_manually}
+          wasPaid={!!(order.paid_at || order.sumup_transaction_id || order.paid_manually)}
         />
+        {history.length > 1 && (
+          <ol className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap gap-x-5 gap-y-1.5">
+            {history.map((step) => (
+              <li key={step.label} className="text-[13px] text-gray-600">
+                <span className="text-[#0D0D0D]">{step.label}</span> · {when(step.at)}
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
-      {/* Payment details (if approved or paid) */}
-      {(status === 'approved' || status === 'paid') && order.sumup_checkout_url && (
+      {/* Payment details: the link while it is awaited, how it was paid after. */}
+      {(status === 'approved' || isPaid) && (order.sumup_checkout_url || order.paid_manually) && (
         <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-3">
           <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
-            {status === 'paid' ? 'Pagamento Concluído' : 'Link de Pagamento Enviado'}
+            {isPaid ? 'Pagamento Concluído' : 'Link de Pagamento Enviado'}
           </p>
-          {status === 'paid' ? (
+          {isPaid ? (
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded-sm">
-                Pago via SumUp
+                {order.paid_manually ? 'Marcada como paga à mão (fora do SumUp)' : 'Pago via SumUp'}
               </span>
-              {order.sumup_transaction_id && (
+              {!order.paid_manually && order.sumup_transaction_id && (
                 <span className="text-[13px] text-gray-600 font-mono">{order.sumup_transaction_id}</span>
               )}
             </div>
@@ -157,14 +207,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <span className="text-[#0D0D0D]">
             {shippingMethodLabel(order.shipping_method)}
             {Number(order.shipping_fee) > 0 && (
-              <span className="text-gray-600"> — €{Number(order.shipping_fee).toFixed(2)}</span>
+              <span className="text-gray-600"> — {formatPrice(order.shipping_fee)}</span>
             )}
           </span>
           <span className="text-gray-600">Morada</span>
           <span className="text-[#0D0D0D]">
-            {order.address !== '-'
-              ? `${order.address}, ${order.city} ${order.postal_code}`
-              : 'Entrega em mãos (Porto)'}
+            {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}
           </span>
           {order.notes && (
             <>
@@ -193,7 +241,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 )}
                 <p className="text-[13px] text-gray-600 mt-0.5">×{item.quantity}</p>
               </div>
-              <p className="text-sm text-[#0D0D0D] font-semibold">€{(Number(item.price) * item.quantity).toFixed(2)}</p>
+              <p className="text-sm text-[#0D0D0D] font-semibold">{formatPrice(Number(item.price) * item.quantity)}</p>
             </div>
           ))}
         </div>
@@ -207,13 +255,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 )}
               </span>
               <span className="text-sm text-green-700">
-                −€{Number(order.discount_amount).toFixed(2)}
+                −{formatPrice(order.discount_amount)}
               </span>
             </div>
           )}
           <div className="flex justify-between items-baseline">
             <span className="text-sm text-gray-600 tracking-wide">Total</span>
-            <span className="text-xl font-bold text-[#0D0D0D]">€{Number(order.total).toFixed(2)}</span>
+            <span className="text-xl font-bold text-[#0D0D0D]">{formatPrice(order.total)}</span>
           </div>
         </div>
       </div>

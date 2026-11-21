@@ -1,7 +1,12 @@
+import { cache } from 'react'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { createServiceClient } from '@/lib/supabase/service'
 import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { ProductCard } from '@/components/products/ProductCard'
+import { UnavailablePiece } from '@/components/products/UnavailablePiece'
+import { getT } from '@/lib/i18n/server'
+import { isSoldOut, withVariants } from '@/lib/products'
 import type { Collection, Product, Tag } from '@/types'
 
 export const revalidate = 60
@@ -10,21 +15,75 @@ interface PageProps {
   params: Promise<{ slug: string }>
 }
 
-export default async function ProductPage({ params }: PageProps) {
-  const { slug } = await params
-  const supabase = await createClient()
+/** How many related pieces sit under a product. */
+const RELATED = 5
 
-  const { data: raw } = await supabase
+/** The live product for a slug, or null. Shared by the metadata and the page within one request. */
+const getProduct = cache(async (slug: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
     .from('products')
     .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*, category:product_categories(*)), category:product_categories(*)')
     .eq('slug', slug)
     .eq('is_active', true)
-    .single()
+    .maybeSingle()
+  return data
+})
 
-  // redirect rather than notFound: this streams, and a notFound here would
-  // return a 404 status and only bounce home from the client. A deleted or
-  // deactivated product should be a real server redirect.
-  if (!raw) redirect('/')
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const [raw, t] = await Promise.all([getProduct(slug), getT()])
+  // A sold piece's page stays out of search results.
+  if (!raw) return { title: `${t.unavailable.title} — ${t.meta.brand}`, robots: { index: false } }
+  return {
+    title: `${raw.name} — ${t.meta.brand}`,
+    description: raw.description ? String(raw.description).slice(0, 160) : undefined,
+  }
+}
+
+/**
+ * Pieces like one that is no longer for sale: its own type first, then its
+ * coleção, then simply the newest pieces. Visitors cannot read a sold or
+ * withdrawn product, so its type and coleção are read with the service key,
+ * here on the server, and nothing else about it leaves this function.
+ */
+async function piecesLikeGone(slug: string): Promise<Product[]> {
+  const supabase = await createClient()
+  const live = () => supabase.from('products').select('*, product_variants(*)').eq('is_active', true)
+
+  let gone: { id: string; category_id: string | null; collection_id: string | null } | null = null
+  try {
+    const { data } = await createServiceClient()
+      .from('products')
+      .select('id, category_id, collection_id')
+      .eq('slug', slug)
+      .maybeSingle()
+    gone = data
+  } catch {
+    // No service key in this environment: the newest pieces will do.
+  }
+
+  if (gone?.category_id) {
+    const { data } = await live().eq('category_id', gone.category_id).limit(RELATED)
+    if (data?.length) return data as Product[]
+  }
+  if (gone?.collection_id) {
+    const { data } = await live().eq('collection_id', gone.collection_id).limit(RELATED)
+    if (data?.length) return data as Product[]
+  }
+  const { data } = await live().order('created_at', { ascending: false }).limit(RELATED)
+  return (data ?? []) as Product[]
+}
+
+export default async function ProductPage({ params }: PageProps) {
+  const { slug } = await params
+  const raw = await getProduct(slug)
+
+  // Sold, withdrawn or never there: say so, rather than sending the visitor
+  // home with no word of why.
+  if (!raw) return <UnavailablePiece pieces={await piecesLikeGone(slug)} />
+
+  const supabase = await createClient()
 
   // Only for the link back up. Kept separate so a missing coleção can never
   // take the product page down with it.
@@ -45,45 +104,9 @@ export default async function ProductPage({ params }: PageProps) {
     collection: (collection as Collection) ?? null,
   }
 
-  // Related pieces. Her coleccao is the strongest signal she gives us, so it
-  // leads; tags are the fallback for a loose product that belongs to none.
-  // Both exclude this product, and the row is simply omitted when neither
-  // turns anything up rather than padded with unrelated stock.
-  const tagIds = (product.tags ?? []).map((t) => t.id)
-
-  const { data: byCollection } = product.collection_id
-    ? await supabase
-        .from('products')
-        .select('*, product_variants(*)')
-        .eq('collection_id', product.collection_id)
-        .eq('is_active', true)
-        .neq('id', product.id)
-        .limit(5)
-    : { data: null }
-
-  let related = (byCollection ?? []) as Product[]
-
-  if (related.length === 0 && tagIds.length > 0) {
-    // Two steps rather than an embedded filter: a PostgREST embed needs a
-    // hint that fails silently if the constraint is ever renamed.
-    const { data: tagged } = await supabase
-      .from('product_tags')
-      .select('product_id')
-      .in('tag_id', tagIds)
-      .neq('product_id', product.id)
-      .limit(24)
-
-    const ids = [...new Set((tagged ?? []).map((r) => r.product_id as string))].slice(0, 5)
-    if (ids.length > 0) {
-      const { data: rows } = await supabase
-        .from('products')
-        .select('*, product_variants(*)')
-        .in('id', ids)
-        .eq('is_active', true)
-        .limit(5)
-      related = (rows ?? []) as Product[]
-    }
-  }
+  // Related pieces: her coleção mixed with others from across the Loja.
+  // Every product gets a row, loose ones included.
+  const related = await relatedTo(product)
 
   // No container on the split: it runs edge to edge, so the component owns
   // its own width and the page is only a data shell.
@@ -98,11 +121,62 @@ export default async function ProductPage({ params }: PageProps) {
         <section className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24 sm:pb-32">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {related.map((p) => (
-              <ProductCard key={p.id} product={{ ...p, variants: p.variants ?? [] }} />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </section>
       )}
     </>
   )
+}
+
+/** A fresh order every call (Fisher–Yates). */
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/**
+ * The pieces under a product: some from her coleção, the rest picked at
+ * random from the rest of the Loja, alternated so the row reads as both.
+ * Up to half the row comes from the coleção; whichever side runs short is
+ * topped up from the other. Pieces still for sale come first on each side,
+ * so a sold-out one only shows when there is nothing else to fill the row.
+ *
+ * The pick changes whenever the page is rebuilt, at most once a minute
+ * (see `revalidate`), so returning visitors see other pieces.
+ */
+async function relatedTo(product: Product): Promise<Product[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('products')
+    .select('*, product_variants(*)')
+    .eq('is_active', true)
+    .neq('id', product.id)
+    .order('created_at', { ascending: false })
+    .limit(200)
+
+  const pool = shuffled(((data ?? []) as Product[]).map(withVariants))
+  const forSaleFirst = (list: Product[]) => [
+    ...list.filter((p) => !isSoldOut(p)),
+    ...list.filter((p) => isSoldOut(p)),
+  ]
+  const inCollection = (p: Product) => !!product.collection_id && p.collection_id === product.collection_id
+  const sameCollection = forSaleFirst(pool.filter(inCollection))
+  const elsewhere = forSaleFirst(pool.filter((p) => !inCollection(p)))
+
+  let fromCollection = Math.min(Math.ceil(RELATED / 2), sameCollection.length)
+  const fromElsewhere = Math.min(RELATED - fromCollection, elsewhere.length)
+  fromCollection = Math.min(RELATED - fromElsewhere, sameCollection.length)
+
+  const row: Product[] = []
+  for (let i = 0; i < Math.max(fromCollection, fromElsewhere); i++) {
+    if (i < fromCollection) row.push(sameCollection[i])
+    if (i < fromElsewhere) row.push(elsewhere[i])
+  }
+  return row
 }

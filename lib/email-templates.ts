@@ -1,4 +1,5 @@
 import { normaliseCopy } from '@/lib/copy'
+import { formatPrice } from '@/lib/format'
 
 interface OrderItem {
   product_name: string
@@ -32,11 +33,23 @@ export const EMAIL_TEXT_DEFAULTS = {
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
+  processingTitle: 'Pagamento Recebido',
+  processingClosing: 'Avisamos-te assim que a encomenda seguir.',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
   declinedTitle: 'Atualização do Pedido',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
+  // A pedido cancelled because the 48 hours to pay ran out: this replaces
+  // the declined email's title and message (Definições), which talk of stock.
+  expiredTitle: 'Pedido Cancelado',
+  expiredMessage:
+    'O prazo de 48 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
+  // Added to the declined email when the order had been paid.
+  refundedSumUp: 'O valor que pagaste foi reembolsado por inteiro. Pode demorar alguns dias úteis a aparecer na tua conta.',
+  refundedManual: 'Vamos devolver-te o valor que pagaste pelo mesmo meio que usaste para pagar.',
+  returnedTitle: 'Devolução Recebida',
+  returnedClosing: 'Se tiveres alguma dúvida, responde a este email.',
 }
 
 export type EmailText = typeof EMAIL_TEXT_DEFAULTS
@@ -126,7 +139,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
     return `<tr>
       <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${item.product_name}${variant}</td>
       <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.muted};text-align:center;">${item.quantity}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">€${(item.price * item.quantity).toFixed(2)}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${formatPrice(item.price * item.quantity)}</td>
     </tr>`
   }).join('')
 
@@ -144,9 +157,9 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
   const summaryRows =
     hasDiscount || hasShipping
       ? [
-          line(text.subtotal, `€${subtotal.toFixed(2)}`),
-          hasDiscount ? line(text.discount, `−€${discount!.toFixed(2)}`, '#2D6A2D') : '',
-          hasShipping ? line(text.shipping, `€${shippingFee!.toFixed(2)}`) : '',
+          line(text.subtotal, formatPrice(subtotal)),
+          hasDiscount ? line(text.discount, `−${formatPrice(discount!)}`, '#2D6A2D') : '',
+          hasShipping ? line(text.shipping, formatPrice(shippingFee!)) : '',
         ].join('')
       : ''
 
@@ -163,7 +176,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
     ${summaryRows}
     <tr>
       <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${fill(text.total)}</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">€${total.toFixed(2)}</td>
+      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${formatPrice(total)}</td>
     </tr>
   </table>`
 }
@@ -211,13 +224,46 @@ export function sentEmail({
   return base(`${heading} — ${text.brand}`, body, text)
 }
 
-export function declinedEmail({
-  customerName, orderId, items, total, bodyText, text = EMAIL_TEXT_DEFAULTS,
-}: BaseEmailProps) {
+/** Her payment is in and the order is being prepared. */
+export function processingEmail({
+  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number }) {
   const body = `
-    ${opening(text.declinedTitle, orderId, customerName, bodyText, text)}
+    ${opening(text.processingTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
+    ${closing(text.processingClosing)}
+  `
+  return base(`${text.processingTitle} — ${text.brand}`, body, text)
+}
+
+/** The order came back to the atelier. */
+export function returnedEmail({
+  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number }) {
+  const body = `
+    ${opening(text.returnedTitle, orderId, customerName, bodyText, text)}
+    ${itemsTable(items, total, text, shippingFee)}
+    ${closing(text.returnedClosing)}
+  `
+  return base(`${text.returnedTitle} — ${text.brand}`, body, text)
+}
+
+/**
+ * The order was refused or cancelled. `expired`: nobody paid within the 48
+ * hours, said instead of the usual message. `refund`: it had been paid, and
+ * the money went back through SumUp or goes back the way it came.
+ */
+export function declinedEmail({
+  customerName, orderId, items, total, bodyText, expired, refund, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
+  const heading = expired ? text.expiredTitle : text.declinedTitle
+  const message = expired ? fill(text.expiredMessage) : bodyText
+  const refundLine = refund === 'sumup' ? text.refundedSumUp : refund === 'manual' ? text.refundedManual : null
+  const body = `
+    ${opening(heading, orderId, customerName, message, text)}
+    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${fill(refundLine)}</p>` : ''}
     ${itemsTable(items, total, text)}
     ${closing(text.declinedClosing)}
   `
-  return base(`${text.declinedTitle} — ${text.brand}`, body, text)
+  return base(`${heading} — ${text.brand}`, body, text)
 }
