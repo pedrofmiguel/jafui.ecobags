@@ -33,7 +33,7 @@ export function variantAvailable(v: Pick<ProductVariant, 'stock' | 'is_active'>)
 /**
  * Nothing of this product is left to buy: every variant sold out, or, for
  * a product without variants, its own stock at 0. The shop shows it greyed
- * out with "Já fui, ups!".
+ * out with "Já fui!".
  *
  * A product without variants on a database that has no products.stock yet
  * stays for sale, as it always did.

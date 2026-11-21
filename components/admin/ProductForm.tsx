@@ -501,7 +501,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           />
           {stock <= 0 ? (
             <p className="text-[13px] text-red-600">
-              Esgotado: a loja mostra-o a cinzento com &ldquo;Já fui, ups!&rdquo; e já não se pode
+              Esgotado: a loja mostra-o a cinzento com &ldquo;Já fui!&rdquo; e já não se pode
               comprar. Aumenta o stock para o voltar a pôr à venda.
             </p>
           ) : (
@@ -518,8 +518,8 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
         <Label className={labelClass}>Variantes</Label>
         <p className="text-[13px] text-gray-600">
           Cada variante tem o seu stock, normalmente 1. A 0 fica esgotada e não se pode comprar;
-          quando estão todas esgotadas, a loja mostra o produto a cinzento com &ldquo;Já fui,
-          ups!&rdquo;.
+          quando estão todas esgotadas, a loja mostra o produto a cinzento com &ldquo;Já
+          fui!&rdquo;.
         </p>
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">

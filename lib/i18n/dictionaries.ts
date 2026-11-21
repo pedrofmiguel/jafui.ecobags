@@ -54,7 +54,7 @@ const pt = {
     inCart: 'No cesto',
     outOfStock: 'Esgotado',
     /* Over a piece with nothing left, greyed out in the shop and on its page. */
-    soldOut: 'Já fui, ups!',
+    soldOut: 'Já fui!',
     backToShop: 'Voltar à loja',
     noImage: 'Sem imagem',
     morePhotos: 'Mais fotos do produto',
@@ -380,7 +380,7 @@ const en: Dictionary = {
     addToCart: 'Add to Basket',
     inCart: 'In your basket',
     outOfStock: 'Sold out',
-    soldOut: 'Gone, oops!',
+    soldOut: 'Gone!',
     backToShop: 'Back to shop',
     noImage: 'No image',
     morePhotos: 'More product photos',
