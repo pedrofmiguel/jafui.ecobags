@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { approvedEmail, emailText } from '@/lib/email-templates'
+import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -46,8 +47,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const merchantCode = process.env.SUMUP_MERCHANT_CODE
   if (!merchantCode) return NextResponse.json({ error: 'SUMUP_MERCHANT_CODE is not configured' }, { status: 500 })
 
-  // 5-day payment window — matches what we tell customers in /como-funciona
-  const validUntil = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+  // 48 hours to pay, as the checkout and Como Funciona tell customers: the
+  // link stops working then, so a piece is not held for days. It used to
+  // stay open for 5. The backoffice counts the same hours (paymentDeadline).
+  const validUntil = new Date(Date.now() + PAYMENT_WINDOW_HOURS * 60 * 60 * 1000).toISOString()
 
   try {
     const checkout = await getSumUp().checkouts.create({

@@ -61,6 +61,28 @@ export const STATUS_DOTS: Record<OrderStatus, string> = {
   returned: 'bg-gray-500',
 }
 
+/**
+ * Hours a customer has to pay once the order is approved, as the checkout
+ * and Como Funciona tell them. The SumUp payment link expires then too.
+ */
+export const PAYMENT_WINDOW_HOURS = 48
+
+/**
+ * When an approved order's time to pay runs out; null for any other status.
+ * Approving is the last change an order awaiting payment gets (paying or
+ * cancelling it moves it on), so its updated_at is when it was approved.
+ */
+export function paymentDeadline(order: { status: string; updated_at?: string | null }): Date | null {
+  if (order.status !== 'approved' || !order.updated_at) return null
+  return new Date(new Date(order.updated_at).getTime() + PAYMENT_WINDOW_HOURS * 60 * 60 * 1000)
+}
+
+/** True when an approved order's time to pay has run out without payment. */
+export function paymentExpired(order: { status: string; updated_at?: string | null }, now = Date.now()): boolean {
+  const deadline = paymentDeadline(order)
+  return deadline !== null && deadline.getTime() < now
+}
+
 export function shippingMethodLabel(method?: string | null): string {
   return method === 'mail' ? 'Envio por Correio' : 'Entrega em Mãos'
 }

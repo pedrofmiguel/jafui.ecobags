@@ -40,6 +40,14 @@ export const EMAIL_TEXT_DEFAULTS = {
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
   declinedTitle: 'Atualização do Pedido',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
+  // A pedido cancelled because the 48 hours to pay ran out: this replaces
+  // the declined email's title and message (Definições), which talk of stock.
+  expiredTitle: 'Pedido Cancelado',
+  expiredMessage:
+    'O prazo de 48 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
+  // Added to the declined email when the order had been paid.
+  refundedSumUp: 'O valor que pagaste foi reembolsado por inteiro. Pode demorar alguns dias úteis a aparecer na tua conta.',
+  refundedManual: 'Vamos devolver-te o valor que pagaste pelo mesmo meio que usaste para pagar.',
   returnedTitle: 'Devolução Recebida',
   returnedClosing: 'Se tiveres alguma dúvida, responde a este email.',
 }
@@ -240,13 +248,22 @@ export function returnedEmail({
   return base(`${text.returnedTitle} — ${text.brand}`, body, text)
 }
 
+/**
+ * The order was refused or cancelled. `expired`: nobody paid within the 48
+ * hours, said instead of the usual message. `refund`: it had been paid, and
+ * the money went back through SumUp or goes back the way it came.
+ */
 export function declinedEmail({
-  customerName, orderId, items, total, bodyText, text = EMAIL_TEXT_DEFAULTS,
-}: BaseEmailProps) {
+  customerName, orderId, items, total, bodyText, expired, refund, text = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
+  const heading = expired ? text.expiredTitle : text.declinedTitle
+  const message = expired ? fill(text.expiredMessage) : bodyText
+  const refundLine = refund === 'sumup' ? text.refundedSumUp : refund === 'manual' ? text.refundedManual : null
   const body = `
-    ${opening(text.declinedTitle, orderId, customerName, bodyText, text)}
+    ${opening(heading, orderId, customerName, message, text)}
+    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${fill(refundLine)}</p>` : ''}
     ${itemsTable(items, total, text)}
     ${closing(text.declinedClosing)}
   `
-  return base(`${text.declinedTitle} — ${text.brand}`, body, text)
+  return base(`${heading} — ${text.brand}`, body, text)
 }

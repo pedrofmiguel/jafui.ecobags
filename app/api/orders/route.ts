@@ -6,7 +6,8 @@ import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
-import { countryName, isCountryCode } from '@/lib/countries'
+import { isCountryCode } from '@/lib/countries'
+import { addressLine, checkAddress, regionLabel } from '@/lib/address'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -101,6 +102,8 @@ interface CustomerInfo {
   postal_code: string
   /** Asked for mail delivery only. */
   country?: string
+  /** State, province...: only where the country's addresses have one. */
+  region?: string
   notes?: string
 }
 
@@ -122,13 +125,16 @@ export async function POST(req: NextRequest) {
     if (!customer?.email || !customer?.name || !customer?.phone?.trim() || !items?.length) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
-    // A parcel needs somewhere to go, and a country from the list: a code
-    // ("PT"), which is what shipping prices by zone will key on.
-    if (
-      shippingMethod === 'mail' &&
-      (!customer.address?.trim() || !customer.city?.trim() || !customer.postal_code?.trim() || !isCountryCode(customer.country))
-    ) {
-      return NextResponse.json({ error: 'Missing or invalid delivery address' }, { status: 400 })
+    // A parcel needs somewhere to go: a country from the list (a code, "PT",
+    // which shipping zones key on) and an address that has what that
+    // country's addresses need, checked by the same rules as the checkout
+    // (lib/address.ts). It comes back as it is stored.
+    if (shippingMethod === 'mail') {
+      const checked = isCountryCode(customer.country) ? checkAddress(customer.country, customer) : null
+      if (!checked) {
+        return NextResponse.json({ error: 'Missing or invalid delivery address', code: 'address' }, { status: 400 })
+      }
+      Object.assign(customer, checked)
     }
 
     // Guard against absurd payloads
@@ -276,8 +282,7 @@ export async function POST(req: NextRequest) {
 
     // Create order
     const country = shippingMethod === 'mail' && isCountryCode(customer.country) ? customer.country : null
-    // For people: the admin email and, before the migration, the address.
-    const countryLabel = country ? countryName(country, 'pt') : null
+    const region = country && customer.region ? customer.region : null
     const row = {
       customer_name: customer.name,
       customer_email: customer.email,
@@ -292,22 +297,29 @@ export async function POST(req: NextRequest) {
       discount_amount: discount,
       total,
     }
-    let { data: order, error: orderError } = await supabase
-      .from('orders')
-      .insert({ ...row, country })
-      .select('id')
-      .single()
-
-    // Until supabase/migrations/2026-11-18-order-country.sql has run there is
-    // no country column. Keep taking orders meanwhile: the country goes on
-    // the end of the address instead.
-    if (orderError && /country/i.test(orderError.message ?? '')) {
-      console.warn('orders.country is missing: run supabase/migrations/2026-11-18-order-country.sql')
-      ;({ data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({ ...row, address: countryLabel ? `${row.address}, ${countryLabel}` : row.address })
-        .select('id')
-        .single())
+    // Columns a database may not have yet, each with the migration that adds
+    // it. Until it has run, orders keep coming in: the value is written onto
+    // the city (the state) or the address (the country) instead.
+    const migrations = {
+      country: 'supabase/migrations/2026-11-18-order-country.sql',
+      region: 'supabase/migrations/2026-11-21-shipping-zones.sql',
+    } as const
+    const optional: Partial<Record<keyof typeof migrations, string | null>> = { country, region }
+    const insert = () => supabase.from('orders').insert({ ...row, ...optional }).select('id').single()
+    let { data: order, error: orderError } = await insert()
+    // The error names one missing column at a time.
+    for (let tries = 0; orderError && tries < 2; tries++) {
+      const message = orderError.message ?? ''
+      const column = (Object.keys(optional) as Array<keyof typeof migrations>).find((c) =>
+        new RegExp(`\\b${c}\\b`, 'i').test(message)
+      )
+      if (!column) break
+      console.warn(`orders.${column} is missing: run ${migrations[column]}`)
+      const value = optional[column]
+      delete optional[column]
+      if (value && column === 'region') row.city = [row.city, regionLabel(country, value)].filter(Boolean).join(', ')
+      if (value && column === 'country') row.address = addressLine({ address: row.address, country: value })
+      ;({ data: order, error: orderError } = await insert())
     }
 
     if (orderError || !order) {
@@ -387,7 +399,7 @@ export async function POST(req: NextRequest) {
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>
               ${customer.phone ? `<tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Telefone</td><td style="font-size:14px;color:#2C2416;">${esc(customer.phone)}</td></tr>` : ''}
-              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${esc(customer.address)}, ${esc(customer.city)} ${esc(customer.postal_code)}${countryLabel ? `, ${esc(countryLabel)}` : ''}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${shippingMethod === 'mail' ? esc(addressLine({ ...customer, country, region })) : 'Entrega em mãos (Porto)'}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">${formatPrice(orderTotal)}</td></tr>
             </table>
             <div style="padding:20px;background:#EDE5D8;border:1px solid #D5C5B0;margin-bottom:24px;">

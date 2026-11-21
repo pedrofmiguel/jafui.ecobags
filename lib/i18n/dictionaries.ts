@@ -158,7 +158,27 @@ const pt = {
     postalCode: 'Código Postal',
     /* Shown by the browser when a Portuguese postal code is not 0000-000. */
     postalCodeFormat: 'Formato 0000-000',
+    /* The same, abroad: {example} is a real postcode of that country. */
+    postalCodeExample: 'Por exemplo: {example}',
+    /* The postcode field, in the countries that call it something else. */
+    zipCode: 'Código ZIP',
+    pinCode: 'Código PIN',
+    eircode: 'Eircode',
+    /* The state or province field, by what the country calls it. */
+    regionState: 'Estado',
+    regionProvince: 'Província',
+    regionPrefecture: 'Prefeitura',
+    regionCounty: 'Condado',
+    region: 'Região',
     country: 'País',
+    /* On the hand delivery card when the country is not Portugal. */
+    pickupPortugalOnly: 'Só em Portugal',
+    unpricedTitle: 'Envio a orçamentar:',
+    unpricedNote:
+      'Ainda não temos uma tarifa automática para este destino. Calculamos o custo e enviamos-te por email antes do pagamento.',
+    customsTitle: 'Alfândega:',
+    customsNote:
+      'Este envio passa uma fronteira aduaneira. No destino podem ser cobrados impostos ou taxas de importação, pagos por ti.',
     notes: 'Notas',
     notesPlaceholder: 'Alguma indicação especial sobre a encomenda?',
     paymentTitle: 'Sobre o pagamento',
@@ -191,6 +211,7 @@ const pt = {
     selectShipping: 'Seleciona um método de envio.',
     genericError: 'Algo correu mal. Tenta novamente.',
     unavailableError: 'Uma das peças do teu cesto já não está disponível. Remove-a e tenta novamente.',
+    addressError: 'A morada está incompleta. Confirma o código postal e os campos obrigatórios.',
     connectionError: 'Erro de ligação. Tenta novamente.',
     thanks: 'Obrigado',
     received: 'Pedido Recebido',
@@ -453,7 +474,23 @@ const en: Dictionary = {
     city: 'City',
     postalCode: 'Postcode',
     postalCodeFormat: 'Format 0000-000',
+    postalCodeExample: 'For example: {example}',
+    zipCode: 'ZIP code',
+    pinCode: 'PIN code',
+    eircode: 'Eircode',
+    regionState: 'State',
+    regionProvince: 'Province',
+    regionPrefecture: 'Prefecture',
+    regionCounty: 'County',
+    region: 'Region',
     country: 'Country',
+    pickupPortugalOnly: 'Portugal only',
+    unpricedTitle: 'Shipping to be quoted:',
+    unpricedNote:
+      "We don't have an automatic rate for this destination yet. We will work out the cost and email it to you before payment.",
+    customsTitle: 'Customs:',
+    customsNote:
+      'This parcel crosses a customs border. Import taxes or fees may be charged on arrival, paid by you.',
     notes: 'Notes',
     notesPlaceholder: 'Anything we should know about your order?',
     paymentTitle: 'About payment',
@@ -484,6 +521,7 @@ const en: Dictionary = {
     selectShipping: 'Please choose a delivery method.',
     genericError: 'Something went wrong. Please try again.',
     unavailableError: 'One of the pieces in your basket is no longer available. Remove it and try again.',
+    addressError: 'The address is incomplete. Check the postcode and the required fields.',
     connectionError: 'Connection error. Please try again.',
     thanks: 'Thank you',
     received: 'Order Received',

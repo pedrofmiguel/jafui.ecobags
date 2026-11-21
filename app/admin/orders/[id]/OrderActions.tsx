@@ -44,23 +44,71 @@ function Step({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
+/** Whether a cancelled or returned order's pieces go back on sale. */
+function RestockToggle({
+  checked,
+  onChange,
+  hint,
+}: {
+  checked: boolean
+  onChange: (value: boolean) => void
+  hint: string
+}) {
+  return (
+    <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="accent-[#0D0D0D] mt-0.5"
+      />
+      <span>
+        Voltar a pôr as peças à venda
+        <span className="block text-xs text-gray-500">{hint}</span>
+      </span>
+    </label>
+  )
+}
+
 export function OrderActions({
   orderId,
   status,
   shippingMethod,
   suggestedFee,
   weightLabel,
+  zoneLabel,
+  unpriced,
+  paymentDueLabel,
+  paymentExpired,
+  paidManually,
+  wasPaid,
 }: {
   orderId: string
   status: OrderStatus
   shippingMethod?: string | null
   suggestedFee?: number | null
   weightLabel?: string
+  /** The shipping zone the address is in; null when it is in none. */
+  zoneLabel?: string | null
+  /** True when that zone (or no zone) has no prices set. */
+  unpriced?: boolean
+  /** Approved orders: when the 48 hours to pay end, in Lisbon time. */
+  paymentDueLabel?: string | null
+  /** Approved orders: those 48 hours have passed. */
+  paymentExpired?: boolean
+  /** Paid by hand (MB Way, cash...), so a refund is hers to make. */
+  paidManually?: boolean
+  /** Declined orders: it had been paid before it was cancelled. */
+  wasPaid?: boolean
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState<Action | null>(null)
   const [shippingFee, setShippingFee] = useState(suggestedFee != null ? suggestedFee.toFixed(2) : '')
-  const [restock, setRestock] = useState(false)
+  // An approved order that nobody paid for still has its pieces in good
+  // shape, so they go back on sale unless she says otherwise. Refused,
+  // refunded or returned orders may be about a damaged piece: her call.
+  // The page remounts this on every status change (key), so it starts over.
+  const [restock, setRestock] = useState(status === 'approved')
 
   const isMail = shippingMethod === 'mail'
   const busy = loading !== null
@@ -100,18 +148,58 @@ export function OrderActions({
     }
   }
 
+  const paid = status === 'paid' || status === 'processing'
+
   async function handleDecline() {
-    if (
-      !confirm(
-        'Recusar esta encomenda? O cliente será notificado.\n\nAs peças continuam esgotadas na loja. Para voltar a pôr uma à venda, aumenta o stock dela em Produtos.'
-      )
-    )
-      return
-    if (await call('decline', 'decline')) {
-      toast.success('Encomenda recusada — cliente notificado')
-      router.refresh()
-    }
+    const what =
+      status === 'pending_approval'
+        ? 'Recusar esta encomenda? O cliente recebe um email.'
+        : paid
+          ? `Cancelar esta encomenda paga? ${
+              paidManually
+                ? 'Foi paga à mão: o dinheiro devolves tu, pelo mesmo meio (MB Way, transferência...).'
+                : 'O pagamento é reembolsado por inteiro no SumUp.'
+            } O cliente recebe um email.`
+          : `Cancelar esta encomenda? O link de pagamento deixa de funcionar e o cliente recebe um email${
+              paymentExpired ? ' a dizer que o prazo para pagar acabou' : ''
+            }.`
+    const pieces = restock ? 'As peças voltam a estar à venda na loja.' : 'As peças continuam esgotadas na loja.'
+    if (!confirm(`${what}\n\n${pieces}`)) return
+
+    const json = await call('decline', 'decline', { restock })
+    if (!json) return
+    const notes = [
+      json.refund === 'sumup'
+        ? 'Pagamento reembolsado no SumUp.'
+        : json.refund === 'manual'
+          ? 'Não houve reembolso pelo SumUp: falta devolveres o dinheiro ao cliente.'
+          : null,
+      restock ? `${json.restocked ?? 0} peça(s) de volta à venda.` : null,
+    ].filter(Boolean)
+    toast.success(`${status === 'pending_approval' ? 'Encomenda recusada' : 'Encomenda cancelada'} — cliente notificado`, {
+      description: notes.length ? notes.join(' ') : undefined,
+    })
+    router.refresh()
   }
+
+  /** Cancelling a paid order: the refund and what happens to the pieces. */
+  const refundStep = (
+    <Step title="Cancelar e reembolsar">
+      <p className="text-xs text-gray-500 leading-relaxed">
+        {paidManually
+          ? 'Foi paga à mão: ao cancelar, o dinheiro devolves tu, pelo mesmo meio. O cliente recebe um email a dizer que o valor lhe vai ser devolvido.'
+          : 'O pagamento é reembolsado por inteiro no SumUp e o cliente recebe um email a dizer que foi reembolsado.'}
+      </p>
+      <RestockToggle
+        checked={restock}
+        onChange={setRestock}
+        hint="Deixa por marcar se cancelas por a peça estar estragada."
+      />
+      <button onClick={handleDecline} disabled={busy} className={danger}>
+        {loading === 'decline' ? 'A cancelar...' : 'Cancelar e reembolsar'}
+      </button>
+    </Step>
+  )
 
   async function handleCheck() {
     const json = await call('check', 'check-payment')
@@ -189,18 +277,7 @@ export function OrderActions({
           {isMail ? 'Encomenda enviada ao cliente' : 'Encomenda entregue ao cliente'}
         </Badge>
         <Step title="Se a encomenda for devolvida">
-          <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={restock}
-              onChange={(e) => setRestock(e.target.checked)}
-              className="accent-[#0D0D0D] mt-0.5"
-            />
-            <span>
-              Voltar a pôr as peças à venda
-              <span className="block text-xs text-gray-500">Deixa por marcar se a peça voltou estragada.</span>
-            </span>
-          </label>
+          <RestockToggle checked={restock} onChange={setRestock} hint="Deixa por marcar se a peça voltou estragada." />
           <button onClick={handleReturn} disabled={busy} className={secondary}>
             {loading === 'return' ? 'A marcar...' : 'Marcar como devolvida'}
           </button>
@@ -223,6 +300,7 @@ export function OrderActions({
             {loading === 'ship' ? 'A marcar...' : isMail ? 'Marcar como Enviada' : 'Marcar como Entregue'}
           </button>
         </Step>
+        {refundStep}
       </div>
     )
   }
@@ -240,23 +318,39 @@ export function OrderActions({
             {loading === 'process' ? 'A atualizar...' : 'Passar a Em processamento'}
           </button>
         </Step>
+        {refundStep}
       </div>
     )
   }
 
   if (status === 'declined') {
     return (
-      <Badge dot="bg-red-400" tone="bg-red-50 border-red-200 text-red-700">Esta encomenda foi recusada.</Badge>
+      <div className="space-y-3">
+        <Badge dot="bg-red-400" tone="bg-red-50 border-red-200 text-red-700">Esta encomenda foi recusada.</Badge>
+        {wasPaid && (
+          <p className="text-xs text-gray-500 leading-relaxed">
+            Tinha sido paga antes de ser cancelada. Confirma no SumUp que o reembolso aparece ou, se foi paga
+            à mão, que já devolveste o dinheiro ao cliente.
+          </p>
+        )}
+      </div>
     )
   }
 
   if (status === 'approved') {
     return (
       <div className="space-y-4">
-        <Badge dot="bg-blue-400" tone="bg-blue-50 border-blue-200 text-blue-700">A aguardar pagamento do cliente</Badge>
+        {paymentExpired ? (
+          <Badge dot="bg-amber-500" tone="bg-amber-50 border-amber-300 text-amber-800">
+            Prazo para pagar terminou sem pagamento
+          </Badge>
+        ) : (
+          <Badge dot="bg-blue-400" tone="bg-blue-50 border-blue-200 text-blue-700">A aguardar pagamento do cliente</Badge>
+        )}
         <p className="text-xs text-gray-500 leading-relaxed">
-          Quando o cliente paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e
-          aqui ainda não aparece, carrega em «Verificar pagamento».
+          {paymentExpired
+            ? `As 48 horas para pagar acabaram${paymentDueLabel ? ` a ${paymentDueLabel}` : ''} e o link de pagamento já não funciona. Carrega em «Verificar pagamento» para confirmar; se não houver pagamento, cancela a encomenda em baixo. O cliente recebe um email a dizer que o prazo para pagar acabou.`
+            : `O cliente tem${paymentDueLabel ? ` até ${paymentDueLabel}` : ' 48 horas'} para pagar; depois o link deixa de funcionar. Quando paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e aqui ainda não aparece, carrega em «Verificar pagamento».`}
         </p>
         <div className="flex flex-wrap gap-3">
           <button onClick={handleCheck} disabled={busy} className={primary}>
@@ -265,11 +359,18 @@ export function OrderActions({
           <button onClick={handleMarkPaid} disabled={busy} className={secondary}>
             {loading === 'markPaid' ? 'A marcar...' : 'Marcar como paga'}
           </button>
+        </div>
+        <p className="text-xs text-gray-500">«Marcar como paga» é só para pagamentos fora do SumUp (MB Way, dinheiro).</p>
+        <Step title="Cancelar a encomenda">
+          <RestockToggle
+            checked={restock}
+            onChange={setRestock}
+            hint="As peças ficaram reservadas para este pedido. Deixa marcado para as voltar a vender."
+          />
           <button onClick={handleDecline} disabled={busy} className={danger}>
             {loading === 'decline' ? 'A cancelar...' : 'Cancelar Encomenda'}
           </button>
-        </div>
-        <p className="text-xs text-gray-500">«Marcar como paga» é só para pagamentos fora do SumUp (MB Way, dinheiro).</p>
+        </Step>
       </div>
     )
   }
@@ -284,8 +385,12 @@ export function OrderActions({
           </p>
           <p className="text-xs text-amber-600">
             {suggestedFee != null
-              ? `Sugestão calculada pelo peso da encomenda${weightLabel ? ` (${weightLabel})` : ''}. Ajusta se necessário.`
-              : 'Peso acima das tarifas configuradas — introduz o valor manualmente.'}
+              ? `Sugestão para ${zoneLabel ?? 'esta morada'}, pelo peso da encomenda${weightLabel ? ` (${weightLabel})` : ''}. Ajusta se necessário.`
+              : unpriced
+                ? zoneLabel
+                  ? `A zona ${zoneLabel} ainda não tem tarifas (Envios) — introduz o valor manualmente.`
+                  : 'Este país não está em nenhuma zona de envio — introduz o valor manualmente.'
+                : `Peso acima das tarifas de ${zoneLabel ?? 'esta zona'} — introduz o valor manualmente.`}
           </p>
           <div className="flex items-center gap-2 mt-2">
             <span className="text-sm text-[#0D0D0D] font-medium">€</span>
@@ -326,6 +431,11 @@ export function OrderActions({
           {loading === 'decline' ? 'A recusar...' : 'Recusar Encomenda'}
         </button>
       </div>
+      <RestockToggle
+        checked={restock}
+        onChange={setRestock}
+        hint="Ao recusar. Deixa por marcar se recusas por a peça já não estar disponível ou em condições."
+      />
     </div>
   )
 }

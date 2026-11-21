@@ -87,7 +87,7 @@ export async function confirmSumUpPayment(
 }
 
 /**
- * Puts a returned order's pieces back on sale: one more of each variant (or
+ * Puts a returned or cancelled order's pieces back on sale: one more of each variant (or
  * of the product, when it has none), the variant switched back on. Returns
  * how many pieces went back.
  */

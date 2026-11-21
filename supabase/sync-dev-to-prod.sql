@@ -94,11 +94,11 @@ select format(
 from product_categories order by sort_order;
 
 select format(
-  'insert into shipping_rates (max_weight_g, price, sort_order) values (%s, %s, %s) '
-  'on conflict (max_weight_g) do update set price = excluded.price, sort_order = excluded.sort_order;',
-  max_weight_g, price, sort_order
+  'insert into shipping_rates (zone, max_weight_g, price, sort_order) values (%L, %s, %s, %s) '
+  'on conflict (zone, max_weight_g) do update set price = excluded.price, sort_order = excluded.sort_order;',
+  zone, max_weight_g, price, sort_order
 ) as run_this_on_prod
-from shipping_rates order by max_weight_g;
+from shipping_rates order by zone, max_weight_g;
 
 
 -- ============================================================

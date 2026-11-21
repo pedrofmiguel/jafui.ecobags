@@ -33,7 +33,7 @@
  *  - Stock never goes up on prod, a product's or a variant's: it keeps the
  *    lower of the two, so a piece sold on prod stays sold.
  *  - A variant prod has but dev no longer does is switched off.
- *  - A shipping bracket is matched by its weight, a store by its name. A
+ *  - A shipping bracket is matched by its zone and weight, a store by its name. A
  *    store whose name says "teste" is left out. Brackets and stores that
  *    only prod has are listed and left alone.
  *  - Orders, customers, coupons, admin logins and the site mode (live,
@@ -106,7 +106,7 @@ const COLUMNS = {
   collections: ['name', 'slug', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'accent_color'],
   products: ['name', 'slug', 'description', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
   product_variants: ['product_id', 'type', 'label', 'value', 'stock', 'price_modifier', 'image', 'images', 'color', 'category_id', 'is_active'],
-  shipping_rates: ['max_weight_g', 'price', 'sort_order'],
+  shipping_rates: ['zone', 'max_weight_g', 'price', 'sort_order'],
   store_locations: ['name', 'address', 'maps_query', 'lat', 'lng', 'website'],
 } as const
 
@@ -210,7 +210,7 @@ async function main() {
       products: 'id, ' + COLUMNS.products.join(', '),
       product_variants: 'id, ' + COLUMNS.product_variants.join(', '),
       product_tags: 'product_id, tag_id',
-      orders: 'id, country',
+      orders: 'id, country, region',
       shipping_rates: 'id, ' + COLUMNS.shipping_rates.join(', '),
       store_locations: 'id, ' + COLUMNS.store_locations.join(', '),
       site_settings: ['id', ...SETTINGS_SHIPPING, ...SETTINGS_TEXT].join(', '),
@@ -327,10 +327,12 @@ async function main() {
     variantsOff += leftover.filter((t) => t.is_active !== false).length
   }
 
-  // Shipping: brackets by weight, and the packaging weight added to every parcel.
-  const pRateByWeight = byKey(pRates, 'max_weight_g')
-  const rates = tally(dRates, (r) => pRateByWeight.get(r.max_weight_g), COLUMNS.shipping_rates, (r) => r)
-  const prodOnlyRates = pRates.filter((p) => !dRates.some((d) => d.max_weight_g === p.max_weight_g))
+  // Shipping: brackets by zone and weight, and the packaging weight added
+  // to every parcel. A bracket from before zones is mainland Portugal's.
+  const rateKey = (r: Row) => `${r.zone ?? 'PT_CONT'}|${r.max_weight_g}`
+  const pRateByKey = new Map(pRates.map((r) => [rateKey(r), r]))
+  const rates = tally(dRates, (r) => pRateByKey.get(rateKey(r)), COLUMNS.shipping_rates, (r) => r)
+  const prodOnlyRates = pRates.filter((p) => !dRates.some((d) => rateKey(d) === rateKey(p)))
   const packaging = {
     dev: dSettings.shipping_packaging_weight_g ?? null,
     prod: pSettings.shipping_packaging_weight_g ?? null,
@@ -412,7 +414,7 @@ Texts           ${WITH_TEXTS ? (textChanges.length ? `${textChanges.length} of $
     const limit = bucket?.file_size_limit
     console.log(`  Prod's product-images bucket: ${limit ? `files up to ${(Number(limit) / 1024 / 1024).toFixed(0)} MB` : 'no size limit of its own (the project-wide limit applies)'}.`)
   }
-  if (prodOnlyRates.length) console.log(`\n! Shipping brackets only prod has, left as they are (check them in Admin → Envios): ${prodOnlyRates.map((r) => `up to ${r.max_weight_g} g`).join(', ')}`)
+  if (prodOnlyRates.length) console.log(`\n! Shipping brackets only prod has, left as they are (check them in Admin → Envios): ${prodOnlyRates.map((r) => `${r.zone ?? 'PT_CONT'} up to ${r.max_weight_g} g`).join(', ')}`)
   if (prodOnlyStores.length) console.log(`\n! Stores only prod has, left as they are (check them in Admin → Lojas): ${prodOnlyStores.map((r) => r.name).join(', ')}`)
   if (keptOff.length) console.log(`\n! Off on prod, live on dev — kept off (switch on in Admin if they are really for sale):\n  ${keptOff.join(', ')}`)
   if (stockKept.length) console.log(`\n! Prod has less stock than dev — prod's lower stock is kept:\n  ${stockKept.join('\n  ')}`)
@@ -557,7 +559,7 @@ Texts           ${WITH_TEXTS ? (textChanges.length ? `${textChanges.length} of $
   }
 
   console.log('Shipping…')
-  if (dRates.length) must(await db.from('shipping_rates').upsert(dRates.map((r) => pick(r, COLUMNS.shipping_rates)), { onConflict: 'max_weight_g' }), 'shipping brackets')
+  if (dRates.length) must(await db.from('shipping_rates').upsert(dRates.map((r) => pick(r, COLUMNS.shipping_rates)), { onConflict: 'zone,max_weight_g' }), 'shipping brackets')
 
   console.log('Stores…')
   for (const r of dStores) {

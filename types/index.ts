@@ -64,6 +64,8 @@ export interface ProductCategory {
 
 export interface ShippingRate {
   id: string
+  /** lib/shipping-zones.ts. Absent before migrations/2026-11-21-shipping-zones.sql: mainland Portugal. */
+  zone?: string
   max_weight_g: number
   price: number
   sort_order: number
@@ -216,6 +218,8 @@ export interface Order {
   postal_code: string
   /** Asked at checkout for mail delivery; null on pickup and on older orders. */
   country?: string | null
+  /** State, province, county...: asked where the country's addresses have one. */
+  region?: string | null
   notes: string | null
   total: number
   shipping_method: ShippingMethod | null
