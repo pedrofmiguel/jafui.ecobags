@@ -1,6 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { statusLabel, STATUS_COLORS, STATUS_ORDER, STATUS_TABS, shippingMethodLabel, paymentExpired } from '@/lib/orders'
+import {
+  statusLabel,
+  STATUS_COLORS,
+  STATUS_ORDER,
+  STATUS_TABS,
+  shippingMethodLabel,
+  paymentExpired,
+  orderSearchFilter,
+} from '@/lib/orders'
+import { OrderSearch } from './OrderSearch'
 import type { OrderStatus } from '@/types'
 import { formatPrice } from '@/lib/format'
 
@@ -34,9 +43,11 @@ function formatDate(iso: string) {
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>
+  searchParams: Promise<{ status?: string; q?: string }>
 }) {
-  const { status: filterStatus } = await searchParams
+  const { status: filterStatus, q: rawQuery } = await searchParams
+  const q = (rawQuery ?? '').trim()
+  const search = orderSearchFilter(q)
   const supabase = await createClient()
 
   let query = supabase
@@ -49,25 +60,40 @@ export default async function AdminOrdersPage({
   if (filterStatus && filterStatus !== 'all') {
     query = query.eq('status', filterStatus)
   }
+  if (search) query = query.or(search)
 
   const { data } = await query
   const orders = (data ?? []) as unknown as OrderRow[]
 
+  // Every order: what is waiting on her does not depend on a search.
   const { data: counts } = await supabase.from('orders').select('status, updated_at')
+  // The tabs count what the search finds in each status.
+  const { data: found } = search ? await supabase.from('orders').select('status').or(search) : { data: counts }
 
-  const statusCounts = (counts ?? []).reduce<Record<string, number>>((acc, o) => {
-    acc[o.status] = (acc[o.status] ?? 0) + 1
-    return acc
-  }, {})
+  const tally = (rows: Array<{ status: string }> | null) =>
+    (rows ?? []).reduce<Record<string, number>>((acc, o) => {
+      acc[o.status] = (acc[o.status] ?? 0) + 1
+      return acc
+    }, {})
+  const statusCounts = tally(counts)
+  const foundCounts = tally(found)
   // Approved, the 48 hours to pay gone by: waiting on her to cancel them.
   const expiredCount = (counts ?? []).filter((o) => paymentExpired(o)).length
 
   const tabs = [
-    { label: 'Todas', value: 'all', count: counts?.length ?? 0 },
-    ...STATUS_ORDER.map((s) => ({ label: STATUS_TABS[s], value: s, count: statusCounts[s] ?? 0 })),
+    { label: 'Todas', value: 'all', count: found?.length ?? 0 },
+    ...STATUS_ORDER.map((s) => ({ label: STATUS_TABS[s], value: s, count: foundCounts[s] ?? 0 })),
   ]
 
   const activeTab = filterStatus ?? 'all'
+
+  // A tab keeps the search; clearing the search keeps the tab.
+  const href = (status: string, withSearch = true) => {
+    const params = new URLSearchParams()
+    if (status !== 'all') params.set('status', status)
+    if (withSearch && q) params.set('q', q)
+    return params.size ? `/admin/orders?${params}` : '/admin/orders'
+  }
 
   // What is waiting on her: paid orders to start preparing, orders being
   // prepared to send.
@@ -101,12 +127,14 @@ export default async function AdminOrdersPage({
         </div>
       </div>
 
+      <OrderSearch query={q} status={activeTab} />
+
       {/* Status tabs */}
       <div className="flex gap-0 mb-6 border-b border-gray-200 overflow-x-auto">
         {tabs.map((tab) => (
           <Link
             key={tab.value}
-            href={tab.value === 'all' ? '/admin/orders' : `/admin/orders?status=${tab.value}`}
+            href={href(tab.value)}
             className={`px-4 py-2.5 text-xs tracking-widest uppercase transition-colors border-b-2 -mb-px whitespace-nowrap ${
               activeTab === tab.value
                 ? 'border-[#0D0D0D] text-[#0D0D0D] font-medium'
@@ -131,8 +159,30 @@ export default async function AdminOrdersPage({
         ))}
       </div>
 
+      {q && orders.length > 0 && (
+        <p className="text-[13px] text-gray-600 mb-3">
+          {orders.length} {orders.length === 1 ? 'encomenda encontrada' : 'encomendas encontradas'} para «{q}»
+        </p>
+      )}
+
       {orders.length === 0 ? (
-        <p className="text-sm text-gray-600 py-8">Nenhuma encomenda encontrada.</p>
+        q ? (
+          <p className="text-sm text-gray-600 py-8">
+            Nenhuma encomenda encontrada para «{q}»
+            {activeTab !== 'all' ? ' neste separador' : ''}.{' '}
+            {activeTab !== 'all' && (found?.length ?? 0) > 0 ? (
+              <Link href={href('all')} className="underline underline-offset-4 hover:text-[#0D0D0D]">
+                Procurar em todas
+              </Link>
+            ) : (
+              <Link href={href(activeTab, false)} className="underline underline-offset-4 hover:text-[#0D0D0D]">
+                Limpar pesquisa
+              </Link>
+            )}
+          </p>
+        ) : (
+          <p className="text-sm text-gray-600 py-8">Nenhuma encomenda encontrada.</p>
+        )
       ) : (
         <>
           {/* ── Mobile: cards ── */}
