@@ -83,6 +83,35 @@ export function paymentExpired(order: { status: string; updated_at?: string | nu
   return deadline !== null && deadline.getTime() < now
 }
 
+/**
+ * The filter for the backoffice's order search, as a PostgREST "or": the
+ * order number as shown everywhere (#A1B2C3D4, the start of its id; with or
+ * without the #), or part of the customer's name, email or phone. Null when
+ * there is nothing to search for.
+ */
+export function orderSearchFilter(raw: string): string | null {
+  const q = raw.trim().replace(/^#/, '')
+  if (!q) return null
+  const clauses: string[] = []
+
+  // Quotes, commas and brackets would break the filter; * and % are wildcards.
+  const text = q.replace(/[,()"\\*%]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (text) {
+    for (const column of ['customer_name', 'customer_email', 'customer_phone']) {
+      clauses.push(`${column}.ilike."*${text}*"`)
+    }
+  }
+
+  // A number is the start of the id: every id from …000 to …fff after it.
+  const hex = q.toLowerCase().replace(/-/g, '')
+  if (/^[0-9a-f]{1,32}$/.test(hex)) {
+    const uuid = (s: string) => `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`
+    clauses.push(`and(id.gte.${uuid(hex.padEnd(32, '0'))},id.lte.${uuid(hex.padEnd(32, 'f'))})`)
+  }
+
+  return clauses.length ? clauses.join(',') : null
+}
+
 export function shippingMethodLabel(method?: string | null): string {
   return method === 'mail' ? 'Envio por Correio' : 'Entrega em Mãos'
 }
