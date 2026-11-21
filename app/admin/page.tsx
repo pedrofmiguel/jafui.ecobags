@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import { AutoRefresh } from './AutoRefresh'
 
 export default async function AdminDashboard() {
   const supabase = await createClient()
@@ -30,6 +31,7 @@ export default async function AdminDashboard() {
 
   return (
     <div>
+      <AutoRefresh />
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">Painel</h1>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">

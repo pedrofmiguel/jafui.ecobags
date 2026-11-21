@@ -10,6 +10,7 @@ import {
   orderSearchFilter,
 } from '@/lib/orders'
 import { OrderSearch } from './OrderSearch'
+import { AutoRefresh } from '../AutoRefresh'
 import type { OrderStatus } from '@/types'
 import { formatPrice } from '@/lib/format'
 
@@ -104,6 +105,7 @@ export default async function AdminOrdersPage({
 
   return (
     <div>
+      <AutoRefresh />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-xl font-semibold text-[#0D0D0D]">Encomendas</h1>
         <div className="flex flex-wrap gap-2">
