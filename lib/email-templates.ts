@@ -49,6 +49,8 @@ export const EMAIL_TEXT_DEFAULTS = {
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
   sentMessage: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  // Only when she typed the tracking number as she marked it sent.
+  sentTracking: 'Número de seguimento: {seguimento}',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
   declinedSubject: 'Atualização sobre o teu pedido — Jafui Ecobags',
   declinedTitle: 'Atualização do Pedido',
@@ -137,16 +139,19 @@ export function heldEmailColumns(settings: SettingsRow | null | undefined): stri
   return Object.keys(LEGACY_EMAIL_COLUMNS).filter((column) => settings?.[column] != null)
 }
 
-/** A text with {nome} and {numero} filled in for one order. Still plain text. */
-function personalise(template: string, orderId: string, customerName: string): string {
-  const vars: Record<string, string> = { nome: customerName, numero: orderId.slice(0, 8).toUpperCase() }
+/**
+ * A text with {nome} and {numero} filled in for one order, and any `extra`
+ * an email has of its own ({seguimento}). Still plain text.
+ */
+function personalise(template: string, orderId: string, customerName: string, extra: Record<string, string> = {}): string {
+  const vars: Record<string, string> = { nome: customerName, numero: orderId.slice(0, 8).toUpperCase(), ...extra }
   return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match)
 }
 
 /** Every text of an email, personalised for one order (personalise). */
-function forOrder(text: EmailText, orderId: string, customerName: string): EmailText {
+function forOrder(text: EmailText, orderId: string, customerName: string, extra?: Record<string, string>): EmailText {
   const out = { ...text }
-  for (const key of Object.keys(out) as (keyof EmailText)[]) out[key] = personalise(out[key], orderId, customerName)
+  for (const key of Object.keys(out) as (keyof EmailText)[]) out[key] = personalise(out[key], orderId, customerName, extra)
   return out
 }
 
@@ -301,13 +306,15 @@ export function approvedEmail({
   return base(`${text.approvedTitle} — ${text.brand}`, body, text)
 }
 
+/** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, shippingFee, isMail, text: saved = EMAIL_TEXT_DEFAULTS,
-}: BaseEmailProps & { shippingFee?: number; isMail?: boolean }) {
-  const text = forOrder(saved, orderId, customerName)
+  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, text: saved = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
+  const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
   const body = `
     ${opening(heading, text.sentMessage, text)}
+    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.sentTracking)}</p>` : ''}
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.sentClosing)}
   `

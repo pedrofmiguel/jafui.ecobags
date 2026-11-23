@@ -4,8 +4,14 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { sentEmail, emailText, emailSubject } from '@/lib/email-templates'
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * Paga / Em processamento → Enviada (or Entregue, in hand). A posted order may
+ * come with its `trackingNumber`: kept on the order and put in the email.
+ */
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const { trackingNumber } = (await req.json().catch(() => ({}))) as { trackingNumber?: unknown }
+  const tracking = typeof trackingNumber === 'string' ? trackingNumber.trim().slice(0, 80) : ''
 
   const authClient = await createClient()
   const { data: { user } } = await authClient.auth.getUser()
@@ -36,6 +42,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       status: 'sent',
       sent_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Only when there is one, so marking as sent still works before the
+      // order-tracking migration has run.
+      ...(tracking ? { tracking_number: tracking } : {}),
     })
     .eq('id', id)
     .in('status', ['paid', 'processing'])
@@ -43,7 +52,15 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   if (updateError) {
     console.error('Ship update failed:', updateError)
-    return NextResponse.json({ error: 'Não foi possível atualizar a encomenda.' }, { status: 500 })
+    const missing = /tracking_number/.test(updateError.message)
+    return NextResponse.json(
+      {
+        error: missing
+          ? 'Falta correr a migração supabase/migrations/2026-11-24-order-tracking.sql na base de dados. Até lá, marca como enviada sem o número de seguimento.'
+          : 'Não foi possível atualizar a encomenda.',
+      },
+      { status: 500 }
+    )
   }
   if (!updated || updated.length === 0) {
     return NextResponse.json({ error: 'A encomenda já não estava pendente de envio.' }, { status: 409 })
@@ -67,6 +84,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
         text,
         isMail,
+        trackingNumber: tracking || null,
       })
     )
   } catch (emailErr) {

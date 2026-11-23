@@ -328,6 +328,10 @@ alter table orders
   add column if not exists processing_at timestamptz,
   add column if not exists returned_at timestamptz;
 
+-- Folded in from migrations/2026-11-24-order-tracking.sql: the tracking
+-- number she types when she marks a posted order as sent.
+alter table orders add column if not exists tracking_number text;
+
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,

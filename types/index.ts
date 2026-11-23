@@ -231,6 +231,8 @@ export interface Order {
   paid_manually?: boolean
   processing_at?: string | null
   returned_at?: string | null
+  /** Posted orders: typed when marked as sent. Missing before the 2026-11-24 order-tracking migration. */
+  tracking_number?: string | null
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null

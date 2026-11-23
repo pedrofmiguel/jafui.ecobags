@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -222,19 +223,18 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         <p className="text-sm font-semibold text-[#0D0D0D]">Emails e textos das páginas</p>
         <p className="text-[13px] text-gray-600 leading-relaxed">
           Todos os textos dos emails que os clientes recebem (o assunto, o título, a mensagem e
-          as outras linhas de cada um) estão em{' '}
-          <a href="/admin/content#emails" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
-            Textos → Emails
-          </a>
+          as outras frases de cada um) estão em{' '}
+          <Link href="/admin/content/emails" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
+            Textos → Emails aos clientes
+          </Link>
           .
         </p>
         <p className="text-[13px] text-gray-600 leading-relaxed">
-          Os textos da página &ldquo;Como Funciona&rdquo;, da página inicial, do
-          &ldquo;Sobre&rdquo; e do rodapé estão na secção{' '}
-          <a href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
+          Os textos de todas as páginas do site, uma a uma, estão em{' '}
+          <Link href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
             Textos
-          </a>{' '}
-          no menu lateral.
+          </Link>
+          , no menu lateral.
         </p>
       </div>
 

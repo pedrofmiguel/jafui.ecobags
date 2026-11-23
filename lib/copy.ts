@@ -1,4 +1,4 @@
-import type { Dictionary, Locale } from '@/lib/i18n/dictionaries'
+import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 
 /** One card inside a Sobre slide. Matched by position; icon stays in code. */
 export interface AboutCardCopy {
@@ -219,6 +219,45 @@ export function foldLegacyText(copy: LocalisedCopy): LocalisedCopy {
     next[locale] = { ...(rest as SiteCopy), text }
   }
   return next
+}
+
+/** What one Textos subpage edits, and so all it may write back. */
+export interface CopyOwnership {
+  /** Interface texts, by key. A shared one (isSharedText) lives on the Portuguese slice only. */
+  text: string[]
+  /** Sobre's sections. */
+  about?: boolean
+  /** Como Funciona. */
+  howItWorks?: boolean
+  /** The front page's photographs (Portuguese slice only). */
+  home?: boolean
+}
+
+/**
+ * What one Textos subpage saves: the latest saved copy with only that
+ * subpage's part replaced by its edits. Whatever another subpage saved
+ * meanwhile, in another tab, is kept. A text left blank is removed, which
+ * brings its original back.
+ */
+export function mergeOwnedCopy(base: LocalisedCopy, edited: LocalisedCopy, owned: CopyOwnership): LocalisedCopy {
+  const out: LocalisedCopy = { ...base }
+  for (const locale of LOCALES) {
+    const from = edited[locale] ?? {}
+    const slice: SiteCopy = { ...base[locale] }
+    const text = { ...slice.text }
+    for (const key of owned.text) {
+      if (isSharedText(key) && locale !== 'pt') continue
+      const value = from.text?.[key]
+      if (typeof value === 'string' && value.trim()) text[key] = value
+      else delete text[key]
+    }
+    slice.text = text
+    if (owned.about) slice.about = from.about
+    if (owned.howItWorks) slice.howItWorks = from.howItWorks
+    if (owned.home && locale === 'pt') slice.home = from.home
+    out[locale] = slice
+  }
+  return out
 }
 
 export const HOW_IT_WORKS_DEFAULTS = {

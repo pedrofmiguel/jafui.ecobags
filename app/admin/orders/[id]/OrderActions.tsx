@@ -110,6 +110,8 @@ export function OrderActions({
   // refunded or returned orders may be about a damaged piece: her call.
   // The page remounts this on every status change (key), so it starts over.
   const [restock, setRestock] = useState(status === 'approved')
+  // Posted orders: typed as she marks it sent, and put in the customer's email.
+  const [tracking, setTracking] = useState('')
 
   const isMail = shippingMethod === 'mail'
   const busy = loading !== null
@@ -236,10 +238,16 @@ export function OrderActions({
 
   async function handleShip() {
     const what = isMail ? 'enviada' : 'entregue'
-    if (!confirm(`Marcar esta encomenda como ${what}? O cliente receberá um email de confirmação.`)) return
-    if (await call('ship', 'ship')) {
+    const number = isMail ? tracking.trim() : ''
+    const trackingNote = !isMail
+      ? ''
+      : number
+        ? `\n\nO número de seguimento ${number} vai no email.`
+        : '\n\nSem número de seguimento: o email vai sem ele.'
+    if (!confirm(`Marcar esta encomenda como ${what}? O cliente receberá um email de confirmação.${trackingNote}`)) return
+    if (await call('ship', 'ship', number ? { trackingNumber: number } : undefined)) {
       toast.success(isMail ? 'Encomenda marcada como enviada' : 'Encomenda marcada como entregue', {
-        description: 'O cliente foi notificado por email.',
+        description: number ? 'O cliente foi notificado por email, com o número de seguimento.' : 'O cliente foi notificado por email.',
       })
       router.refresh()
     }
@@ -297,6 +305,26 @@ export function OrderActions({
               ? 'Marca-a como enviada quando a encomenda seguir para os correios. O cliente recebe um email a confirmar.'
               : 'Depois de entregares a encomenda em mãos, marca-a como entregue. O cliente recebe um email a confirmar.'}
           </p>
+          {isMail && (
+            <label className="block space-y-1.5">
+              <span className="block text-[13px] font-medium text-[#0D0D0D]">
+                Número de seguimento <span className="font-normal text-gray-500">(opcional)</span>
+              </span>
+              <input
+                type="text"
+                value={tracking}
+                onChange={(e) => setTracking(e.target.value)}
+                placeholder="Por exemplo: RR123456789PT"
+                maxLength={80}
+                autoComplete="off"
+                spellCheck={false}
+                className="w-full max-w-xs border border-gray-300 bg-white rounded-sm px-3 py-2 text-sm text-[#0D0D0D] font-mono focus:outline-none focus:border-[#0D0D0D]"
+              />
+              <span className="block text-xs text-gray-500">
+                Vai no email ao cliente e fica guardado na encomenda. A frase do email muda-se em Textos → Emails aos clientes.
+              </span>
+            </label>
+          )}
           <button onClick={handleShip} disabled={busy} className={primary}>
             {loading === 'ship' ? 'A marcar...' : isMail ? 'Marcar como Enviada' : 'Marcar como Entregue'}
           </button>
@@ -313,7 +341,7 @@ export function OrderActions({
         <Step title="Começar a preparar">
           <p className="text-xs text-gray-500 leading-relaxed">
             Passa a encomenda a «Em processamento». O cliente recebe um email a dizer que o pagamento foi
-            recebido e que a encomenda está a ser preparada (o texto muda-se em Textos → Emails).
+            recebido e que a encomenda está a ser preparada (o texto muda-se em Textos → Emails aos clientes).
           </p>
           <button onClick={handleProcess} disabled={busy} className={primary}>
             {loading === 'process' ? 'A atualizar...' : 'Passar a Em processamento'}

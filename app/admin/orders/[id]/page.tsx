@@ -210,6 +210,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <span className="text-gray-600"> — {formatPrice(order.shipping_fee)}</span>
             )}
           </span>
+          {order.tracking_number && (
+            <>
+              <span className="text-gray-600">Seguimento</span>
+              <span className="text-[#0D0D0D] font-mono break-all">{order.tracking_number}</span>
+            </>
+          )}
           <span className="text-gray-600">Morada</span>
           <span className="text-[#0D0D0D]">
             {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}

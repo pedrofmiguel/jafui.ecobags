@@ -3,6 +3,13 @@
  * appears, in her words. Keys are places in the dictionary (lib/i18n/
  * dictionaries.ts), except the emails' ("email.<key>", EMAIL_TEXT_DEFAULTS).
  *
+ * Labels say what a text is and where it shows, in words she would use
+ * herself: "Por cima da caixa do nome", not "Campo: nome". Long groups are
+ * split into boxes (inPart) named after what she sees on the page.
+ *
+ * Textos is one subpage per page of the site (TEXT_PAGES); each group
+ * belongs to exactly one of them.
+ *
  * Deliberately left out: texts only screen readers hear (the header's
  * "Abrir menu", the photo viewer's arrows, ...), dictionary entries nothing
  * on the site reads any more, and the Sobre and Como Funciona pages, which
@@ -12,7 +19,7 @@
 
 import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 
-/** A box of texts inside a group that belong together: one email, in Emails. */
+/** A box of texts inside a group that belong together: one email, one part of a form. */
 export interface TextPart {
   title: string
   hint?: string
@@ -40,8 +47,8 @@ export interface TextGroup {
   where: string
   /**
    * 'shared': the same in both languages, kept on the Portuguese side
-   * (lib/copy.ts, isSharedText). 'email': the emails' fixed lines, which go
-   * out in Portuguese only.
+   * (lib/copy.ts, isSharedText). 'email': the emails' texts, which go out
+   * in Portuguese only.
    */
   scope?: 'shared' | 'email'
   fields: TextField[]
@@ -56,7 +63,14 @@ export const PLACEHOLDERS: Record<string, string> = {
   nome: 'o nome do cliente',
   numero: 'o número do pedido',
   example: 'um código postal verdadeiro desse país',
+  seguimento: 'o número de seguimento que escreves ao marcar a encomenda como enviada',
 }
+
+/** The labels every email box shares. */
+const EMAIL_SUBJECT = 'Assunto (o que o cliente vê na caixa de entrada)'
+const EMAIL_TITLE = 'Título (em letras grandes, no topo do email)'
+const EMAIL_MESSAGE = 'Mensagem (logo a seguir ao «Olá …»)'
+const EMAIL_CLOSING = 'Última frase (no fim, por baixo da lista das peças)'
 
 export const TEXT_GROUPS: TextGroup[] = [
   {
@@ -64,195 +78,265 @@ export const TEXT_GROUPS: TextGroup[] = [
     title: 'Menu',
     where: 'Os nomes das páginas no menu que abre no canto do topo (☰).',
     fields: [
-      { key: 'nav.shop', label: 'Loja' },
-      { key: 'nav.about', label: 'Sobre nós' },
-      { key: 'nav.howItWorks', label: 'Como Funciona' },
-      { key: 'nav.whereToFind', label: 'Onde Estamos' },
-      { key: 'nav.contact', label: 'Contactos' },
+      { key: 'nav.shop', label: 'Link para a Loja' },
+      { key: 'nav.about', label: 'Link para Sobre nós' },
+      { key: 'nav.howItWorks', label: 'Link para Como Funciona' },
+      { key: 'nav.whereToFind', label: 'Link para Onde Estamos' },
+      { key: 'nav.contact', label: 'Link para Contactos' },
     ],
   },
   {
+    id: 'rodape',
+    title: 'Rodapé',
+    where: 'O fundo de todas as páginas.',
+    fields: [{ key: 'footer.rights', label: 'Frase a seguir a «© 2026»' }],
+  },
+  {
     id: 'inicial',
-    title: 'Página Inicial',
-    where: 'A entrada do site: o título grande, as linhas por baixo dele, o botão e a frase da segunda parte.',
+    title: 'Textos',
+    where: 'O título grande, as frases por baixo dele, o botão e a frase grande mais abaixo.',
     fields: [
       { key: 'home.hero.title', label: 'Título grande', help: 'Cada linha aqui é uma linha do título.' },
-      { key: 'home.tagline', label: 'Por baixo do título — 1.ª linha' },
-      { key: 'home.taglineSecond', label: 'Por baixo do título — 2.ª linha' },
-      { key: 'home.hero.cta', label: 'Botão (leva à Loja)' },
+      { key: 'home.tagline', label: 'Frase por baixo do título — 1.ª linha' },
+      { key: 'home.taglineSecond', label: 'Frase por baixo do título — 2.ª linha' },
+      { key: 'home.hero.cta', label: 'Botão que leva à Loja' },
       {
         key: 'home.statement',
-        label: 'Frase da segunda parte ("Já fui cortina…")',
+        label: 'Frase grande mais abaixo («Já fui cortina…»)',
         help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são as três fotografias pequenas no meio do texto: mantém-nas e põe-nas onde as queres. O que puseres entre {chavetas} aparece num tom mais claro.',
       },
-      { key: 'shop.allProducts', label: 'Botão por baixo das coleções' },
+      { key: 'shop.allProducts', label: 'Botão por baixo das coleções, que leva à Loja' },
     ],
   },
   {
     id: 'loja',
     title: 'Loja',
-    where: 'A página da Loja: o filtro por tipo, as coleções e as peças.',
+    where: 'A página da Loja: a pesquisa, o filtro por tipo, as coleções e as peças.',
     fields: [
-      { key: 'shop.search', label: 'Pesquisa — texto dentro do campo' },
-      { key: 'shop.productTypes', label: 'Nome do filtro' },
-      { key: 'shop.all', label: 'Filtro: mostrar tudo' },
-      { key: 'shop.clearFilters', label: 'Limpar o filtro' },
-      { key: 'shop.seeCollection', label: 'Link para a coleção inteira' },
+      { key: 'shop.search', label: 'Exemplo escrito dentro da caixa de pesquisa' },
+      { key: 'shop.productTypes', label: 'Nome do filtro por tipo de peça' },
+      { key: 'shop.all', label: 'Opção do filtro que mostra todas as peças' },
+      { key: 'shop.clearFilters', label: 'Botão para tirar o filtro' },
+      { key: 'shop.seeCollection', label: 'Link para ver a coleção inteira' },
       { key: 'shop.looseTitle', label: 'Título das peças que não estão em nenhuma coleção' },
-      { key: 'shop.oneProduct', label: 'Contagem de peças — uma ("1 produto")' },
-      { key: 'shop.manyProducts', label: 'Contagem de peças — várias ("3 produtos")' },
-      { key: 'shop.noResults', label: 'Quando não há peças para mostrar' },
-      { key: 'product.noImage', label: 'Quando uma peça ainda não tem fotografia' },
+      { key: 'shop.oneProduct', label: 'Número de peças, quando é só uma («1 produto»)' },
+      { key: 'shop.manyProducts', label: 'Número de peças, quando são várias («3 produtos»)' },
+      { key: 'shop.noResults', label: 'Quando não há nenhuma peça para mostrar' },
+      { key: 'product.noImage', label: 'No lugar da fotografia, quando a peça ainda não tem nenhuma' },
     ],
   },
   {
     id: 'produto',
-    title: 'Página de Produto',
+    title: 'Página de uma peça',
     where: 'A página de cada peça. O nome, o preço e a descrição de cada uma mudam-se em Produtos.',
     fields: [
-      { key: 'product.backToShop', label: 'Link de voltar à loja' },
-      { key: 'product.addToCart', label: 'Botão de adicionar ao cesto' },
+      { key: 'product.backToShop', label: 'Link para voltar à Loja' },
+      { key: 'product.addToCart', label: 'Botão de pôr no cesto' },
       { key: 'product.inCart', label: 'O mesmo botão, quando a peça já está no cesto' },
       {
         key: 'product.soldOut',
         label: 'Peça esgotada',
-        help: 'Aparece sobre a fotografia, a cinzento, quando já não há stock da peça (na Loja e na página dela), e no lugar do botão de adicionar ao cesto.',
+        help: 'Aparece sobre a fotografia, a cinzento, quando já não há stock da peça (na Loja e na página dela), e no lugar do botão do cesto.',
       },
-      { key: 'product.craftNote', label: 'Nota por baixo do botão' },
-      { key: 'product.savedToWishlist', label: 'Aviso ao guardar nos favoritos' },
-      { key: 'product.removedFromWishlist', label: 'Aviso ao tirar dos favoritos' },
+      { key: 'product.craftNote', label: 'Nota por baixo do botão do cesto' },
+      { key: 'product.savedToWishlist', label: 'Mensagem quando o cliente carrega no coração' },
+      { key: 'product.removedFromWishlist', label: 'Mensagem quando o cliente tira o coração' },
+    ],
+  },
+  {
+    id: 'vendida',
+    title: 'Peça já vendida',
+    where: 'O que aparece a quem abre o link de uma peça que já foi vendida ou retirada da loja.',
+    fields: [
+      { key: 'unavailable.eyebrow', label: 'Linha pequena por cima do título' },
+      { key: 'unavailable.title', label: 'Título' },
+      { key: 'unavailable.body', label: 'Texto' },
+      { key: 'unavailable.shop', label: 'Botão para a Loja' },
+      { key: 'unavailable.similar', label: 'Título das peças parecidas, mais abaixo' },
+    ],
+  },
+  {
+    id: 'nao-existe',
+    title: 'Página que não existe',
+    where: 'O que aparece a quem abre um endereço que não existe no site (por exemplo, um link mal escrito).',
+    fields: [
+      { key: 'notFound.eyebrow', label: 'Linha pequena por cima do título' },
+      { key: 'notFound.title', label: 'Título' },
+      { key: 'notFound.body', label: 'Texto' },
+      { key: 'notFound.shop', label: 'Botão para a Loja' },
+      { key: 'notFound.home', label: 'Link para a página inicial' },
     ],
   },
   {
     id: 'favoritos',
     title: 'Favoritos',
-    where: 'A página das peças guardadas com o coração.',
+    where: 'A página das peças que o cliente guardou com o coração.',
     fields: [
       { key: 'wishlist.savedLabel', label: 'Linha pequena por cima do título' },
       { key: 'wishlist.title', label: 'Título' },
       { key: 'wishlist.empty', label: 'Quando ainda não há nada guardado' },
-      { key: 'wishlist.explore', label: 'Botão para a Loja (quando não há nada guardado)' },
-      { key: 'wishlist.addToCart', label: 'Botão de passar para o cesto' },
-      { key: 'wishlist.movedToCart', label: 'Aviso depois de passar para o cesto' },
+      { key: 'wishlist.explore', label: 'Botão para a Loja, quando não há nada guardado' },
+      { key: 'wishlist.addToCart', label: 'Botão para passar a peça para o cesto' },
+      { key: 'wishlist.movedToCart', label: 'Mensagem depois de passar uma peça para o cesto' },
     ],
   },
   {
     id: 'cesto',
     title: 'Cesto',
-    where: 'O cesto que abre de lado (e a página /cart, para quem lá chegar por um link antigo).',
+    where: 'O cesto que abre de lado quando o cliente carrega no saco, no topo.',
     fields: [
       { key: 'cart.title', label: 'Título' },
-      { key: 'cart.emptyLabel', label: 'Linha pequena quando está vazio' },
-      { key: 'cart.emptyLong', label: 'Texto quando está vazio' },
-      { key: 'cart.summary', label: 'Título do resumo (página do cesto)' },
+      { key: 'cart.emptyLabel', label: 'Cesto vazio — linha pequena' },
+      { key: 'cart.emptyLong', label: 'Cesto vazio — texto' },
+      { key: 'cart.summary', label: 'Título do resumo (na página do cesto, para quem lá chega por um link antigo)' },
       { key: 'cart.total', label: 'Total' },
-      { key: 'cart.processNote', label: 'Nota sobre o pagamento (por cima do botão de finalizar)' },
-      { key: 'cart.processLink', label: 'Link para Como Funciona' },
+      { key: 'cart.processNote', label: 'Nota sobre o pagamento, por cima do botão de finalizar' },
+      { key: 'cart.processLink', label: 'Link para Como Funciona, a seguir à nota' },
       { key: 'cart.checkout', label: 'Botão de finalizar a compra' },
       { key: 'cart.continueShopping', label: 'Botão de continuar a comprar' },
     ],
   },
   {
     id: 'checkout',
-    title: 'Checkout — formulário',
-    where: 'A página onde o cliente põe os dados e faz o pedido.',
+    title: 'O formulário',
+    where: 'A página onde o cliente escreve os dados e faz o pedido.',
     fields: [
-      { key: 'checkout.eyebrow', label: 'Linha pequena por cima do título' },
-      { key: 'checkout.title', label: 'Título' },
-      { key: 'checkout.subtitle', label: 'Texto por baixo do título' },
-      { key: 'checkout.emptyTitle', label: 'Com o cesto vazio — título' },
-      { key: 'checkout.emptyBody', label: 'Com o cesto vazio — texto' },
-      { key: 'checkout.shopNow', label: 'Com o cesto vazio — botão' },
-      { key: 'checkout.contactDetails', label: 'Título: dados de contacto' },
-      { key: 'checkout.firstName', label: 'Campo: nome' },
-      { key: 'checkout.lastName', label: 'Campo: apelido' },
-      { key: 'checkout.email', label: 'Campo: email' },
-      { key: 'checkout.phone', label: 'Campo: telefone' },
-      { key: 'checkout.optional', label: 'Ao lado de um campo opcional (notas)' },
-      { key: 'checkout.shippingMethod', label: 'Título: método de envio' },
-      { key: 'checkout.mailLabel', label: 'Envio por correio — nome' },
-      { key: 'checkout.mailDesc', label: 'Envio por correio — descrição' },
-      { key: 'checkout.pickupLabel', label: 'Entrega em mãos — nome' },
-      { key: 'checkout.pickupDesc', label: 'Entrega em mãos — descrição' },
-      { key: 'checkout.free', label: 'Preço de um envio grátis' },
-      { key: 'checkout.toBeCalculated', label: 'Preço de um envio ainda por calcular' },
-      { key: 'checkout.pickupPortugalOnly', label: 'Entrega em mãos — com outro país escolhido' },
-      { key: 'checkout.pickupNoteTitle', label: 'Entrega em mãos — título da nota' },
-      { key: 'checkout.pickupNote', label: 'Entrega em mãos — nota' },
-      { key: 'checkout.estimateTitle', label: 'Envio estimado — título da nota' },
-      { key: 'checkout.estimateNote', label: 'Envio estimado — nota' },
-      { key: 'checkout.overweightTitle', label: 'Envio por calcular — título da nota' },
-      { key: 'checkout.overweightNote', label: 'Envio por calcular — nota' },
-      { key: 'checkout.unpricedTitle', label: 'Destino sem tarifa automática — título da nota' },
-      { key: 'checkout.unpricedNote', label: 'Destino sem tarifa automática — nota' },
-      { key: 'checkout.customsTitle', label: 'Alfândega — título da nota' },
-      { key: 'checkout.customsNote', label: 'Alfândega — nota', help: 'Aparece nos envios para fora da União Europeia e para as Canárias, Ceuta e Melilla.' },
-      { key: 'checkout.address', label: 'Título: morada de entrega' },
-      { key: 'checkout.country', label: 'Campo: país', help: 'Os nomes dos países na lista aparecem sozinhos na língua do site.' },
-      { key: 'checkout.addressLine', label: 'Campo: morada' },
-      { key: 'checkout.addressLine2', label: 'Campo: andar e porta (opcional)' },
-      { key: 'checkout.postalCode', label: 'Campo: código postal' },
-      { key: 'checkout.postalCodeFormat', label: 'Aviso quando um código postal português não está no formato 0000-000' },
-      { key: 'checkout.postalCodeExample', label: 'Aviso quando um código postal estrangeiro não está no formato do país' },
-      { key: 'checkout.zipCode', label: 'Campo: código postal nos Estados Unidos (ZIP)' },
-      { key: 'checkout.pinCode', label: 'Campo: código postal na Índia (PIN)' },
-      { key: 'checkout.eircode', label: 'Campo: código postal na Irlanda (Eircode)' },
-      { key: 'checkout.regionState', label: 'Campo: estado (Estados Unidos, Brasil, Austrália...)' },
-      { key: 'checkout.regionProvince', label: 'Campo: província (Canadá, Itália, China...)' },
-      { key: 'checkout.regionPrefecture', label: 'Campo: prefeitura (Japão)' },
-      { key: 'checkout.regionCounty', label: 'Campo: condado (Irlanda)' },
-      { key: 'checkout.region', label: 'Campo: região (os outros países que a pedem)' },
-      { key: 'checkout.city', label: 'Campo: cidade' },
-      { key: 'checkout.notes', label: 'Campo: notas' },
-      { key: 'checkout.notesPlaceholder', label: 'Exemplo dentro do campo de notas' },
-      { key: 'checkout.paymentTitle', label: 'Pagamento — título da nota' },
-      { key: 'checkout.paymentNote', label: 'Pagamento — nota' },
-      { key: 'checkout.submit', label: 'Botão de fazer o pedido' },
-      { key: 'checkout.submitting', label: 'O mesmo botão, enquanto envia' },
+      ...inPart({ title: 'Topo da página' }, [
+        { key: 'checkout.eyebrow', label: 'Linha pequena por cima do título' },
+        { key: 'checkout.title', label: 'Título' },
+        { key: 'checkout.subtitle', label: 'Frase por baixo do título' },
+      ]),
+      ...inPart({ title: 'Com o cesto vazio', hint: 'O que aparece a quem abre esta página sem nada no cesto.' }, [
+        { key: 'checkout.emptyTitle', label: 'Título' },
+        { key: 'checkout.emptyBody', label: 'Texto' },
+        { key: 'checkout.shopNow', label: 'Botão para a Loja' },
+      ]),
+      ...inPart(
+        { title: 'Dados do cliente', hint: 'O título desta parte e o nome escrito por cima de cada caixa onde o cliente escreve.' },
+        [
+          { key: 'checkout.contactDetails', label: 'Título desta parte' },
+          { key: 'checkout.firstName', label: 'Por cima da caixa do nome' },
+          { key: 'checkout.lastName', label: 'Por cima da caixa do apelido' },
+          { key: 'checkout.email', label: 'Por cima da caixa do email' },
+          { key: 'checkout.phone', label: 'Por cima da caixa do telefone' },
+          { key: 'checkout.notes', label: 'Por cima da caixa das notas' },
+          { key: 'checkout.notesPlaceholder', label: 'Exemplo escrito dentro da caixa das notas' },
+          { key: 'checkout.optional', label: 'Ao lado do nome de uma caixa que não é obrigatória' },
+        ]
+      ),
+      ...inPart({ title: 'Escolha do envio', hint: 'As duas opções de envio e o preço que aparece em cada uma.' }, [
+        { key: 'checkout.shippingMethod', label: 'Título desta parte' },
+        { key: 'checkout.mailLabel', label: 'Envio por correio — nome da opção' },
+        { key: 'checkout.mailDesc', label: 'Envio por correio — descrição' },
+        { key: 'checkout.pickupLabel', label: 'Entrega em mãos — nome da opção' },
+        { key: 'checkout.pickupDesc', label: 'Entrega em mãos — descrição' },
+        { key: 'checkout.pickupPortugalOnly', label: 'Entrega em mãos — quando o país escolhido não é Portugal' },
+        { key: 'checkout.free', label: 'Preço, quando o envio é grátis' },
+        { key: 'checkout.toBeCalculated', label: 'Preço, quando ainda não se sabe' },
+      ]),
+      ...inPart(
+        { title: 'Notas sobre o envio', hint: 'As notas que aparecem por baixo das opções de envio, conforme o caso. Cada uma tem um título e um texto.' },
+        [
+          { key: 'checkout.pickupNoteTitle', label: 'Entrega em mãos — título' },
+          { key: 'checkout.pickupNote', label: 'Entrega em mãos — texto' },
+          { key: 'checkout.estimateTitle', label: 'Preço do envio estimado — título' },
+          { key: 'checkout.estimateNote', label: 'Preço do envio estimado — texto' },
+          { key: 'checkout.overweightTitle', label: 'Encomenda pesada demais para o preço automático — título' },
+          { key: 'checkout.overweightNote', label: 'Encomenda pesada demais para o preço automático — texto' },
+          { key: 'checkout.unpricedTitle', label: 'País sem preço automático — título' },
+          { key: 'checkout.unpricedNote', label: 'País sem preço automático — texto' },
+          { key: 'checkout.customsTitle', label: 'Alfândega — título' },
+          {
+            key: 'checkout.customsNote',
+            label: 'Alfândega — texto',
+            help: 'Aparece nos envios para fora da União Europeia e para as Canárias, Ceuta e Melilla.',
+          },
+        ]
+      ),
+      ...inPart({ title: 'Morada', hint: 'O título desta parte e o nome escrito por cima de cada caixa da morada.' }, [
+        { key: 'checkout.address', label: 'Título desta parte' },
+        { key: 'checkout.country', label: 'Por cima da escolha do país', help: 'Os nomes dos países na lista aparecem sozinhos na língua do site.' },
+        { key: 'checkout.addressLine', label: 'Por cima da caixa da morada' },
+        { key: 'checkout.addressLine2', label: 'Por cima da caixa do andar e porta' },
+        { key: 'checkout.postalCode', label: 'Por cima da caixa do código postal' },
+        { key: 'checkout.city', label: 'Por cima da caixa da cidade' },
+        { key: 'checkout.postalCodeFormat', label: 'Aviso quando um código postal português está mal escrito (não é 0000-000)' },
+        { key: 'checkout.postalCodeExample', label: 'Aviso quando um código postal de outro país está mal escrito' },
+      ]),
+      ...inPart(
+        {
+          title: 'Morada noutros países',
+          hint: 'Alguns países chamam outra coisa ao código postal, ou pedem o estado ou a província. Estes nomes só aparecem quando o cliente escolhe um desses países.',
+        },
+        [
+          { key: 'checkout.zipCode', label: 'Código postal nos Estados Unidos' },
+          { key: 'checkout.pinCode', label: 'Código postal na Índia' },
+          { key: 'checkout.eircode', label: 'Código postal na Irlanda' },
+          { key: 'checkout.regionState', label: 'Estado (Estados Unidos, Brasil, Austrália...)' },
+          { key: 'checkout.regionProvince', label: 'Província (Canadá, Itália, China...)' },
+          { key: 'checkout.regionPrefecture', label: 'Prefeitura (Japão)' },
+          { key: 'checkout.regionCounty', label: 'Condado (Irlanda)' },
+          { key: 'checkout.region', label: 'Região (os outros países que a pedem)' },
+        ]
+      ),
+      ...inPart({ title: 'Fim do formulário' }, [
+        { key: 'checkout.paymentTitle', label: 'Nota sobre o pagamento — título' },
+        { key: 'checkout.paymentNote', label: 'Nota sobre o pagamento — texto' },
+        { key: 'checkout.submit', label: 'Botão de fazer o pedido' },
+        { key: 'checkout.submitting', label: 'O mesmo botão, enquanto o pedido é enviado' },
+      ]),
     ],
   },
   {
     id: 'pedido',
-    title: 'Checkout — resumo, cupões e confirmação',
-    where: 'O resumo ao lado do formulário, as respostas ao cupão, os avisos de erro e o ecrã de pedido recebido.',
+    title: 'Resumo, cupão e pedido recebido',
+    where: 'O resumo ao lado do formulário, o cupão de desconto, os avisos de erro e o ecrã de pedido recebido.',
     fields: [
-      { key: 'checkout.orderSummary', label: 'Título do resumo' },
-      { key: 'checkout.subtotal', label: 'Subtotal' },
-      { key: 'checkout.shipping', label: 'Envio' },
-      { key: 'checkout.shippingEstimated', label: 'Ao lado de um envio estimado' },
-      { key: 'checkout.shippingNotChosen', label: 'Por baixo do total, antes de escolher o envio' },
-      { key: 'checkout.shippingPending', label: 'Quando o envio ainda está por calcular' },
-      { key: 'checkout.discount', label: 'Desconto' },
-      { key: 'checkout.total', label: 'Total' },
-      { key: 'checkout.coupon', label: 'Cupão — título' },
-      { key: 'checkout.couponPlaceholder', label: 'Cupão — exemplo dentro do campo' },
-      { key: 'checkout.couponApply', label: 'Cupão — botão de aplicar' },
-      { key: 'checkout.couponRemove', label: 'Cupão — botão de remover' },
-      { key: 'checkout.couponApplied', label: 'Cupão aceite' },
-      { key: 'checkout.couponInvalid', label: 'Cupão que não existe' },
-      { key: 'checkout.couponInactive', label: 'Cupão desativado' },
-      { key: 'checkout.couponExpired', label: 'Cupão fora de prazo' },
-      { key: 'checkout.couponUsedUp', label: 'Cupão que já chegou ao limite de usos' },
-      { key: 'checkout.couponMinimum', label: 'Cupão com um mínimo por atingir' },
-      { key: 'checkout.couponEmpty', label: 'Cupão — nada escrito' },
-      { key: 'checkout.couponError', label: 'Cupão — não foi possível verificar' },
-      { key: 'checkout.selectShipping', label: 'Aviso: falta escolher o envio' },
-      { key: 'checkout.unavailableError', label: 'Aviso: uma peça já não está disponível' },
-      { key: 'checkout.addressError', label: 'Aviso: a morada não está completa' },
-      { key: 'checkout.genericError', label: 'Aviso: erro inesperado' },
-      { key: 'checkout.connectionError', label: 'Aviso: sem ligação à internet' },
-      { key: 'checkout.thanks', label: 'Pedido recebido — linha pequena' },
-      { key: 'checkout.received', label: 'Pedido recebido — título' },
-      { key: 'checkout.reference', label: 'Pedido recebido — antes do número do pedido' },
-      { key: 'checkout.receivedBody', label: 'Pedido recebido — texto' },
-      { key: 'checkout.receivedBodySecond', label: 'Pedido recebido — segundo texto' },
-      { key: 'checkout.keepShopping', label: 'Pedido recebido — botão' },
+      ...inPart({ title: 'Resumo ao lado do formulário' }, [
+        { key: 'checkout.orderSummary', label: 'Título do resumo' },
+        { key: 'checkout.subtotal', label: 'Subtotal' },
+        { key: 'checkout.shipping', label: 'Envio' },
+        { key: 'checkout.shippingEstimated', label: 'Ao lado do preço do envio, quando é uma estimativa' },
+        { key: 'checkout.shippingNotChosen', label: 'Por baixo do total, antes de o cliente escolher o envio' },
+        { key: 'checkout.shippingPending', label: 'Por baixo do total, quando o envio ainda está por calcular' },
+        { key: 'checkout.discount', label: 'Desconto' },
+        { key: 'checkout.total', label: 'Total' },
+      ]),
+      ...inPart({ title: 'Cupão de desconto', hint: 'A caixa do cupão e as respostas que o cliente vê depois de carregar em aplicar.' }, [
+        { key: 'checkout.coupon', label: 'Título' },
+        { key: 'checkout.couponPlaceholder', label: 'Exemplo escrito dentro da caixa' },
+        { key: 'checkout.couponApply', label: 'Botão de aplicar' },
+        { key: 'checkout.couponRemove', label: 'Botão de tirar o cupão' },
+        { key: 'checkout.couponApplied', label: 'Resposta: o cupão foi aceite' },
+        { key: 'checkout.couponInvalid', label: 'Resposta: o cupão não existe' },
+        { key: 'checkout.couponInactive', label: 'Resposta: o cupão foi desligado' },
+        { key: 'checkout.couponExpired', label: 'Resposta: o cupão já passou de prazo' },
+        { key: 'checkout.couponUsedUp', label: 'Resposta: o cupão já foi usado o número máximo de vezes' },
+        { key: 'checkout.couponMinimum', label: 'Resposta: a encomenda não chega ao valor mínimo do cupão' },
+        { key: 'checkout.couponEmpty', label: 'Resposta: carregou em aplicar sem escrever nada' },
+        { key: 'checkout.couponError', label: 'Resposta: não foi possível verificar o cupão' },
+      ]),
+      ...inPart({ title: 'Avisos de erro', hint: 'O que aparece quando o pedido não pode seguir.' }, [
+        { key: 'checkout.selectShipping', label: 'Falta escolher o envio' },
+        { key: 'checkout.unavailableError', label: 'Uma das peças já não está disponível' },
+        { key: 'checkout.addressError', label: 'A morada não está completa' },
+        { key: 'checkout.genericError', label: 'Erro inesperado' },
+        { key: 'checkout.connectionError', label: 'Sem ligação à internet' },
+      ]),
+      ...inPart({ title: 'Pedido recebido', hint: 'O ecrã que aparece logo depois de o cliente fazer o pedido.' }, [
+        { key: 'checkout.thanks', label: 'Linha pequena por cima do título' },
+        { key: 'checkout.received', label: 'Título' },
+        { key: 'checkout.reference', label: 'Antes do número do pedido' },
+        { key: 'checkout.receivedBody', label: 'Primeiro texto' },
+        { key: 'checkout.receivedBodySecond', label: 'Segundo texto' },
+        { key: 'checkout.keepShopping', label: 'Botão para continuar a comprar' },
+      ]),
     ],
   },
   {
     id: 'pagamento',
     title: 'Pagamento confirmado',
-    where: 'A página que o cliente vê depois de pagar.',
+    where: 'A página que o cliente vê depois de pagar pelo link do email.',
     fields: [
       { key: 'orderConfirmed.eyebrow', label: 'Linha pequena por cima do título' },
       { key: 'orderConfirmed.title', label: 'Título' },
@@ -265,218 +349,388 @@ export const TEXT_GROUPS: TextGroup[] = [
     title: 'Contactos',
     where: 'A página de contacto: o formulário, o que aparece depois de enviar e os avisos de erro.',
     fields: [
-      { key: 'contact.eyebrow', label: 'Linha pequena por cima do título' },
-      { key: 'contact.title', label: 'Título' },
-      { key: 'contact.name', label: 'Campo: nome' },
-      { key: 'contact.email', label: 'Campo: email' },
-      { key: 'contact.message', label: 'Campo: mensagem' },
-      { key: 'contact.send', label: 'Botão de enviar' },
-      { key: 'contact.sending', label: 'O mesmo botão, enquanto envia' },
-      { key: 'contact.findUs', label: 'Título da coluna ao lado' },
-      { key: 'contact.replyTime', label: 'Tempo de resposta' },
-      { key: 'contact.sentToast', label: 'Aviso de mensagem enviada' },
-      { key: 'contact.sentEyebrow', label: 'Depois de enviar — linha pequena' },
-      { key: 'contact.sentTitle', label: 'Depois de enviar — título' },
-      { key: 'contact.sentBody', label: 'Depois de enviar — texto' },
-      { key: 'contact.sendAnother', label: 'Depois de enviar — botão' },
-      { key: 'contact.errorRequired', label: 'Erro: faltam campos' },
-      { key: 'contact.errorEmail', label: 'Erro: email inválido' },
-      { key: 'contact.errorTooFast', label: 'Erro: enviado depressa demais' },
-      { key: 'contact.errorTooMany', label: 'Erro: demasiadas tentativas' },
-      { key: 'contact.errorRejected', label: 'Erro: não foi possível validar' },
-      { key: 'contact.sendError', label: 'Erro: não foi possível enviar' },
+      ...inPart({ title: 'O formulário' }, [
+        { key: 'contact.eyebrow', label: 'Linha pequena por cima do título' },
+        { key: 'contact.title', label: 'Título' },
+        { key: 'contact.name', label: 'Por cima da caixa do nome' },
+        { key: 'contact.email', label: 'Por cima da caixa do email' },
+        { key: 'contact.message', label: 'Por cima da caixa da mensagem' },
+        { key: 'contact.send', label: 'Botão de enviar' },
+        { key: 'contact.sending', label: 'O mesmo botão, enquanto envia' },
+      ]),
+      ...inPart({ title: 'Ao lado do formulário' }, [
+        { key: 'contact.findUs', label: 'Título' },
+        { key: 'contact.replyTime', label: 'Quanto tempo demoram a responder' },
+      ]),
+      ...inPart({ title: 'Depois de enviar' }, [
+        { key: 'contact.sentToast', label: 'Mensagem rápida no canto do ecrã' },
+        { key: 'contact.sentEyebrow', label: 'Linha pequena por cima do título' },
+        { key: 'contact.sentTitle', label: 'Título' },
+        { key: 'contact.sentBody', label: 'Texto' },
+        { key: 'contact.sendAnother', label: 'Botão para enviar outra mensagem' },
+      ]),
+      ...inPart({ title: 'Avisos de erro', hint: 'O que aparece quando a mensagem não pode ser enviada.' }, [
+        { key: 'contact.errorRequired', label: 'Faltam caixas por preencher' },
+        { key: 'contact.errorEmail', label: 'O email está mal escrito' },
+        { key: 'contact.errorTooFast', label: 'Enviou depressa demais (proteção contra spam)' },
+        { key: 'contact.errorTooMany', label: 'Tentou enviar vezes demais seguidas' },
+        { key: 'contact.errorRejected', label: 'A proteção contra spam não deixou passar' },
+        { key: 'contact.sendError', label: 'Não foi possível enviar' },
+      ]),
     ],
   },
   {
     id: 'onde-estamos',
     title: 'Onde Estamos',
-    where: 'A página dos mercados e lojas. Os locais em si mudam-se em Lojas.',
+    where: 'A página dos mercados e lojas. Os locais em si mudam-se em Localizações.',
     fields: [
       { key: 'whereToFind.eyebrow', label: 'Linha pequena por cima do título' },
       { key: 'whereToFind.title', label: 'Título' },
       { key: 'whereToFind.empty', label: 'Quando ainda não há locais' },
-      { key: 'whereToFind.viewMap', label: 'Link para o mapa de cada local' },
-      { key: 'whereToFind.shopNote', label: 'Texto por cima do link para a Loja' },
+      { key: 'whereToFind.viewMap', label: 'Link para o mapa, em cada local' },
+      { key: 'whereToFind.shopNote', label: 'Frase por cima do botão para a Loja' },
       { key: 'whereToFind.shopLink', label: 'Botão para a Loja' },
     ],
   },
   {
     id: 'redes',
-    title: 'Redes e contacto',
+    title: 'Redes sociais e email',
     where: 'O Instagram, o Facebook e o email, no rodapé, em Contactos e no ecrã Em Breve.',
     scope: 'shared',
     fields: [
-      { key: 'social.instagramLabel', label: 'Instagram — nome' },
-      { key: 'social.instagramHandle', label: 'Instagram — conta (aparece em Contactos)' },
-      { key: 'social.instagramUrl', label: 'Instagram — link' },
-      { key: 'social.facebookLabel', label: 'Facebook — nome' },
-      { key: 'social.facebookHandle', label: 'Facebook — página (aparece em Contactos)' },
-      { key: 'social.facebookUrl', label: 'Facebook — link' },
-      { key: 'social.emailLabel', label: 'Email — nome' },
-      { key: 'social.email', label: 'Email — endereço' },
-    ],
-  },
-  {
-    id: 'indisponivel',
-    title: 'Peça vendida e página que não existe',
-    where: 'O que aparece a quem abre o link de uma peça que já foi vendida ou retirada, ou um endereço que não existe.',
-    fields: [
-      { key: 'unavailable.eyebrow', label: 'Peça vendida — linha pequena por cima do título' },
-      { key: 'unavailable.title', label: 'Peça vendida — título' },
-      { key: 'unavailable.body', label: 'Peça vendida — texto' },
-      { key: 'unavailable.shop', label: 'Peça vendida — botão para a Loja' },
-      { key: 'unavailable.similar', label: 'Peça vendida — título das peças semelhantes' },
-      { key: 'notFound.eyebrow', label: 'Página que não existe — linha pequena por cima do título' },
-      { key: 'notFound.title', label: 'Página que não existe — título' },
-      { key: 'notFound.body', label: 'Página que não existe — texto' },
-      { key: 'notFound.shop', label: 'Página que não existe — botão para a Loja' },
-      { key: 'notFound.home', label: 'Página que não existe — link para a página inicial' },
+      ...inPart({ title: 'Instagram' }, [
+        { key: 'social.instagramLabel', label: 'Nome que aparece' },
+        { key: 'social.instagramHandle', label: 'Nome da conta (aparece em Contactos)' },
+        { key: 'social.instagramUrl', label: 'Endereço da página (o link)' },
+      ]),
+      ...inPart({ title: 'Facebook' }, [
+        { key: 'social.facebookLabel', label: 'Nome que aparece' },
+        { key: 'social.facebookHandle', label: 'Nome da página (aparece em Contactos)' },
+        { key: 'social.facebookUrl', label: 'Endereço da página (o link)' },
+      ]),
+      ...inPart({ title: 'Email' }, [
+        { key: 'social.emailLabel', label: 'Nome que aparece' },
+        { key: 'social.email', label: 'Endereço de email' },
+      ]),
     ],
   },
   {
     id: 'sobre-botoes',
-    title: 'Sobre — botão',
-    where: 'O botão que aparece na página Sobre depois da primeira parte. Os textos da página mudam-se em Sobre.',
+    title: 'Botão',
+    where: 'O botão que aparece no canto, depois da primeira secção.',
     fields: [{ key: 'about.backToTop', label: 'Botão de voltar ao topo' }],
-  },
-  {
-    id: 'rodape',
-    title: 'Rodapé',
-    where: 'No fundo de todas as páginas.',
-    fields: [{ key: 'footer.rights', label: 'Depois de "© 2026"' }],
   },
   {
     id: 'em-breve',
     title: 'Em Breve e pausa',
     where:
-      'Os ecrãs que aparecem quando pões o site em modo "Em breve" ou em pausa, nas Definições. O título e a mensagem da pausa estão nas Definições.',
+      'Os ecrãs que aparecem quando pões o site em «Em breve» ou em pausa, nas Definições. O título e a mensagem da pausa mudam-se nas Definições.',
     fields: [
-      { key: 'comingSoon.title', label: 'Em Breve — título' },
-      { key: 'comingSoon.body', label: 'Em Breve — 1.ª linha' },
-      { key: 'comingSoon.bodySecond', label: 'Em Breve — 2.ª linha' },
-      { key: 'paused.eyebrow', label: 'Pausa — linha pequena por cima do título' },
+      ...inPart({ title: 'Ecrã «Em breve»' }, [
+        { key: 'comingSoon.title', label: 'Título' },
+        { key: 'comingSoon.body', label: 'Primeira frase' },
+        { key: 'comingSoon.bodySecond', label: 'Segunda frase' },
+      ]),
+      ...inPart({ title: 'Ecrã de pausa' }, [{ key: 'paused.eyebrow', label: 'Linha pequena por cima do título' }]),
     ],
   },
   {
     id: 'cookies',
     title: 'Aviso de cookies',
-    where: 'O aviso que aparece em baixo na primeira visita.',
+    where: 'O aviso que aparece em baixo na primeira visita ao site.',
     fields: [
-      { key: 'cookies.text', label: 'Texto' },
+      { key: 'cookies.text', label: 'Texto do aviso' },
       { key: 'cookies.accept', label: 'Botão de aceitar' },
       { key: 'cookies.decline', label: 'Botão de recusar' },
     ],
   },
   {
     id: 'pesquisa',
-    title: 'Pesquisa e separadores',
+    title: 'Google e separadores',
     where:
-      'O título que aparece no separador do browser e a descrição que o Google mostra nos resultados. As páginas sem título próprio usam o do site.',
+      'O título que aparece no separador do browser e a descrição que o Google mostra nos resultados de pesquisa. As páginas sem título próprio usam o do site.',
     fields: [
-      { key: 'meta.siteTitle', label: 'Site — título (página inicial e páginas sem título próprio)' },
-      { key: 'meta.brand', label: 'Nome da marca no fim do título de cada peça e coleção' },
-      { key: 'meta.siteDescription', label: 'Site — descrição' },
-      { key: 'meta.shopTitle', label: 'Loja — título' },
-      { key: 'meta.shopDescription', label: 'Loja — descrição' },
-      { key: 'meta.aboutTitle', label: 'Sobre — título' },
-      { key: 'meta.aboutDescription', label: 'Sobre — descrição' },
-      { key: 'meta.howItWorksTitle', label: 'Como Funciona — título' },
-      { key: 'meta.howItWorksDescription', label: 'Como Funciona — descrição' },
-      { key: 'meta.whereToFindTitle', label: 'Onde Estamos — título' },
-      { key: 'meta.whereToFindDescription', label: 'Onde Estamos — descrição' },
-      { key: 'meta.contactTitle', label: 'Contactos — título' },
-      { key: 'meta.contactDescription', label: 'Contactos — descrição' },
-      { key: 'meta.cartTitle', label: 'Cesto — título' },
-      { key: 'meta.checkoutTitle', label: 'Checkout — título' },
-      { key: 'meta.wishlistTitle', label: 'Favoritos — título' },
-      { key: 'meta.orderConfirmedTitle', label: 'Pagamento confirmado — título' },
-      { key: 'meta.comingSoonTitle', label: 'Em Breve — título' },
+      ...inPart({ title: 'O site em geral' }, [
+        { key: 'meta.siteTitle', label: 'Título (página inicial e páginas sem título próprio)' },
+        { key: 'meta.siteDescription', label: 'Descrição no Google' },
+        { key: 'meta.brand', label: 'Nome da marca no fim do título de cada peça e coleção («Necessaire — Já Fui Ecobags»)' },
+      ]),
+      ...inPart({ title: 'Loja' }, [
+        { key: 'meta.shopTitle', label: 'Título' },
+        { key: 'meta.shopDescription', label: 'Descrição no Google' },
+      ]),
+      ...inPart({ title: 'Sobre nós' }, [
+        { key: 'meta.aboutTitle', label: 'Título' },
+        { key: 'meta.aboutDescription', label: 'Descrição no Google' },
+      ]),
+      ...inPart({ title: 'Como Funciona' }, [
+        { key: 'meta.howItWorksTitle', label: 'Título' },
+        { key: 'meta.howItWorksDescription', label: 'Descrição no Google' },
+      ]),
+      ...inPart({ title: 'Onde Estamos' }, [
+        { key: 'meta.whereToFindTitle', label: 'Título' },
+        { key: 'meta.whereToFindDescription', label: 'Descrição no Google' },
+      ]),
+      ...inPart({ title: 'Contactos' }, [
+        { key: 'meta.contactTitle', label: 'Título' },
+        { key: 'meta.contactDescription', label: 'Descrição no Google' },
+      ]),
+      ...inPart({ title: 'Outras páginas' }, [
+        { key: 'meta.cartTitle', label: 'Cesto — título' },
+        { key: 'meta.checkoutTitle', label: 'Checkout — título' },
+        { key: 'meta.wishlistTitle', label: 'Favoritos — título' },
+        { key: 'meta.orderConfirmedTitle', label: 'Pagamento confirmado — título' },
+        { key: 'meta.comingSoonTitle', label: 'Em Breve — título' },
+      ]),
     ],
   },
   {
     id: 'emails',
-    title: 'Emails',
+    title: 'Emails aos clientes',
     where:
-      'Todos os textos dos emails que os clientes recebem, um email por caixa: o assunto, o título, a mensagem e as outras linhas. A primeira caixa tem o que aparece em todos.',
+      'Todos os textos dos emails que os clientes recebem, um email por caixa. As duas primeiras caixas têm o que aparece em todos eles.',
     scope: 'email',
     fields: [
-      ...inPart({ title: 'Em todos os emails', hint: 'O topo, a saudação, a tabela das peças e o rodapé.' }, [
-        { key: 'email.brand', label: 'Nome no topo' },
-        { key: 'email.orderNumber', label: 'Número do pedido' },
-        { key: 'email.greeting', label: 'Saudação' },
-        { key: 'email.item', label: 'Tabela — coluna da peça' },
-        { key: 'email.quantity', label: 'Tabela — coluna da quantidade' },
-        { key: 'email.price', label: 'Tabela — coluna do preço' },
-        { key: 'email.subtotal', label: 'Tabela — subtotal' },
-        { key: 'email.discount', label: 'Tabela — desconto' },
-        { key: 'email.shipping', label: 'Tabela — envio' },
-        { key: 'email.total', label: 'Tabela — total' },
-        { key: 'email.footer', label: 'Rodapé' },
+      ...inPart({ title: 'Em todos os emails — topo e fundo' }, [
+        { key: 'email.brand', label: 'Nome da marca, na faixa escura do topo' },
+        { key: 'email.orderNumber', label: 'Número do pedido, por baixo do título' },
+        { key: 'email.greeting', label: 'Cumprimento ao cliente («Olá …»)' },
+        { key: 'email.footer', label: 'Frase no fundo do email' },
       ]),
+      ...inPart(
+        {
+          title: 'Em todos os emails — lista das peças',
+          hint: 'A meio de cada email vai a lista das peças da encomenda, com o preço de cada uma e o total. Estes são os nomes por cima das colunas e das linhas de baixo.',
+        },
+        [
+          { key: 'email.item', label: 'Por cima da coluna com o nome da peça' },
+          { key: 'email.quantity', label: 'Por cima da coluna da quantidade' },
+          { key: 'email.price', label: 'Por cima da coluna do preço' },
+          { key: 'email.subtotal', label: 'Linha do subtotal' },
+          { key: 'email.discount', label: 'Linha do desconto' },
+          { key: 'email.shipping', label: 'Linha do envio' },
+          { key: 'email.total', label: 'Linha do total' },
+        ]
+      ),
       ...inPart({ title: '1 — Pedido recebido', hint: 'Sai quando o cliente faz o pedido.' }, [
-        { key: 'email.pendingSubject', label: 'Assunto' },
-        { key: 'email.pendingTitle', label: 'Título' },
-        { key: 'email.pendingMessage', label: 'Mensagem (a seguir à saudação)' },
-        { key: 'email.pendingClosing', label: 'Última linha' },
+        { key: 'email.pendingSubject', label: EMAIL_SUBJECT },
+        { key: 'email.pendingTitle', label: EMAIL_TITLE },
+        { key: 'email.pendingMessage', label: EMAIL_MESSAGE },
+        { key: 'email.pendingClosing', label: EMAIL_CLOSING },
       ]),
       ...inPart({ title: '2 — Pedido aprovado', hint: 'Sai quando aprovas o pedido. Leva o botão e o link para pagar.' }, [
-        { key: 'email.approvedSubject', label: 'Assunto' },
-        { key: 'email.approvedTitle', label: 'Título' },
-        { key: 'email.approvedMessage', label: 'Mensagem (a seguir à saudação)' },
+        { key: 'email.approvedSubject', label: EMAIL_SUBJECT },
+        { key: 'email.approvedTitle', label: EMAIL_TITLE },
+        { key: 'email.approvedMessage', label: EMAIL_MESSAGE },
         { key: 'email.approvedButton', label: 'Botão de pagar' },
-        { key: 'email.approvedMethods', label: 'Formas de pagamento (por baixo do botão)' },
-        { key: 'email.approvedFallback', label: 'Antes do link de pagamento (para quando o botão não funciona)' },
+        { key: 'email.approvedMethods', label: 'Frase por baixo do botão (as formas de pagamento)' },
+        { key: 'email.approvedFallback', label: 'Frase antes do link de pagamento (para quando o botão não funciona)' },
       ]),
       ...inPart(
         {
           title: '3 — Pedido recusado ou cancelado',
-          hint: 'Sai quando recusas um pedido ou cancelas uma encomenda. Se já estava paga, leva também uma das linhas do reembolso.',
+          hint: 'Sai quando recusas um pedido ou cancelas uma encomenda. Se já estava paga, leva também uma das duas frases do reembolso.',
         },
         [
-          { key: 'email.declinedSubject', label: 'Assunto' },
-          { key: 'email.declinedTitle', label: 'Título' },
-          { key: 'email.declinedMessage', label: 'Mensagem (a seguir à saudação)' },
-          { key: 'email.refundedSumUp', label: 'Linha do reembolso, quando foi pago pelo SumUp' },
-          { key: 'email.refundedManual', label: 'Linha da devolução do dinheiro, quando foi pago à mão (MB Way, dinheiro...)' },
-          { key: 'email.declinedClosing', label: 'Última linha' },
+          { key: 'email.declinedSubject', label: EMAIL_SUBJECT },
+          { key: 'email.declinedTitle', label: EMAIL_TITLE },
+          { key: 'email.declinedMessage', label: EMAIL_MESSAGE },
+          { key: 'email.refundedSumUp', label: 'Frase do reembolso, quando o cliente pagou pelo link (SumUp)' },
+          { key: 'email.refundedManual', label: 'Frase da devolução do dinheiro, quando pagou de outra forma (MB Way, dinheiro...)' },
+          { key: 'email.declinedClosing', label: EMAIL_CLOSING },
         ]
       ),
       ...inPart(
         {
           title: '4 — Pedido cancelado por falta de pagamento',
-          hint: `Sai em vez do email 3 quando cancelas uma encomenda cujas ${PAYMENT_WINDOW_HOURS} horas para pagar já passaram. A última linha é a do email 3.`,
+          hint: `Sai em vez do email 3 quando cancelas uma encomenda cujas ${PAYMENT_WINDOW_HOURS} horas para pagar já passaram. A última frase é a do email 3.`,
         },
         [
-          { key: 'email.expiredSubject', label: 'Assunto' },
-          { key: 'email.expiredTitle', label: 'Título' },
-          { key: 'email.expiredMessage', label: 'Mensagem (a seguir à saudação)' },
+          { key: 'email.expiredSubject', label: EMAIL_SUBJECT },
+          { key: 'email.expiredTitle', label: EMAIL_TITLE },
+          { key: 'email.expiredMessage', label: EMAIL_MESSAGE },
         ]
       ),
       ...inPart({ title: '5 — Pagamento recebido', hint: 'Sai quando passas uma encomenda paga a «Em processamento».' }, [
-        { key: 'email.processingSubject', label: 'Assunto' },
-        { key: 'email.processingTitle', label: 'Título' },
-        { key: 'email.processingMessage', label: 'Mensagem (a seguir à saudação)' },
-        { key: 'email.processingClosing', label: 'Última linha' },
+        { key: 'email.processingSubject', label: EMAIL_SUBJECT },
+        { key: 'email.processingTitle', label: EMAIL_TITLE },
+        { key: 'email.processingMessage', label: EMAIL_MESSAGE },
+        { key: 'email.processingClosing', label: EMAIL_CLOSING },
       ]),
       ...inPart(
-        {
-          title: '6 — Encomenda enviada ou entregue',
-          hint: 'Sai quando marcas a encomenda como enviada (por correio) ou entregue (em mãos).',
-        },
+        { title: '6 — Encomenda enviada ou entregue', hint: 'Sai quando marcas a encomenda como enviada (por correio) ou entregue (em mãos).' },
         [
-          { key: 'email.sentSubject', label: 'Assunto' },
-          { key: 'email.sentTitleMail', label: 'Título — enviada por correio' },
-          { key: 'email.sentTitlePickup', label: 'Título — entregue em mãos' },
-          { key: 'email.sentMessage', label: 'Mensagem (a seguir à saudação)' },
-          { key: 'email.sentClosing', label: 'Última linha' },
+          { key: 'email.sentSubject', label: EMAIL_SUBJECT },
+          { key: 'email.sentTitleMail', label: 'Título, quando foi enviada por correio' },
+          { key: 'email.sentTitlePickup', label: 'Título, quando foi entregue em mãos' },
+          { key: 'email.sentMessage', label: EMAIL_MESSAGE },
+          {
+            key: 'email.sentTracking',
+            label: 'Frase com o número de seguimento (por baixo da mensagem)',
+            help: 'Só vai no email quando escreves o número de seguimento ao marcar a encomenda como enviada.',
+          },
+          { key: 'email.sentClosing', label: EMAIL_CLOSING },
         ]
       ),
       ...inPart({ title: '7 — Encomenda devolvida', hint: 'Sai quando marcas uma encomenda enviada como devolvida.' }, [
-        { key: 'email.returnedSubject', label: 'Assunto' },
-        { key: 'email.returnedTitle', label: 'Título' },
-        { key: 'email.returnedMessage', label: 'Mensagem (a seguir à saudação)' },
-        { key: 'email.returnedClosing', label: 'Última linha' },
+        { key: 'email.returnedSubject', label: EMAIL_SUBJECT },
+        { key: 'email.returnedTitle', label: EMAIL_TITLE },
+        { key: 'email.returnedMessage', label: EMAIL_MESSAGE },
+        { key: 'email.returnedClosing', label: EMAIL_CLOSING },
       ]),
     ],
   },
 ]
+
+/**
+ * What a Textos subpage shows, in order: a TEXT_GROUPS id, or one of the
+ * editors of their own (the front page's photographs, Sobre's sections,
+ * Como Funciona's steps).
+ */
+export type TextBlock = string
+
+/** The editors that are not a list of texts. */
+export const TEXT_EDITORS = ['inicial-fotos', 'sobre', 'como-funciona'] as const
+
+/** One subpage of Textos, at /admin/content/<slug>: one page of the site, or one kind of text. */
+export interface TextPage {
+  slug: string
+  title: string
+  /** One line on its card in the list: what she will find there. */
+  summary: string
+  /** The heading it is listed under. */
+  area: 'site' | 'everywhere' | 'other'
+  blocks: TextBlock[]
+}
+
+export const TEXT_AREAS: { id: TextPage['area']; title: string }[] = [
+  { id: 'site', title: 'Páginas do site' },
+  { id: 'everywhere', title: 'Em todas as páginas' },
+  { id: 'other', title: 'Emails e outros' },
+]
+
+export const TEXT_PAGES: TextPage[] = [
+  {
+    slug: 'pagina-inicial',
+    title: 'Página Inicial',
+    summary: 'O título grande, as frases e as fotografias da entrada do site.',
+    area: 'site',
+    blocks: ['inicial', 'inicial-fotos'],
+  },
+  {
+    slug: 'loja',
+    title: 'Loja',
+    summary: 'A pesquisa, o filtro por tipo e os títulos das coleções.',
+    area: 'site',
+    blocks: ['loja'],
+  },
+  {
+    slug: 'peca',
+    title: 'Página de uma peça',
+    summary: 'Os botões e as mensagens da página de cada peça, e o que aparece quando já foi vendida.',
+    area: 'site',
+    blocks: ['produto', 'vendida'],
+  },
+  {
+    slug: 'sobre',
+    title: 'Sobre nós',
+    summary: 'As seis secções da vossa história: títulos, textos e fotografias.',
+    area: 'site',
+    blocks: ['sobre', 'sobre-botoes'],
+  },
+  {
+    slug: 'como-funciona',
+    title: 'Como Funciona',
+    summary: 'Os passos do processo de compra.',
+    area: 'site',
+    blocks: ['como-funciona'],
+  },
+  {
+    slug: 'onde-estamos',
+    title: 'Onde Estamos',
+    summary: 'Os títulos da página dos mercados e lojas.',
+    area: 'site',
+    blocks: ['onde-estamos'],
+  },
+  {
+    slug: 'contactos',
+    title: 'Contactos',
+    summary: 'O formulário de contacto, o que aparece depois de enviar e os avisos de erro.',
+    area: 'site',
+    blocks: ['contactos'],
+  },
+  {
+    slug: 'favoritos',
+    title: 'Favoritos',
+    summary: 'A página das peças guardadas com o coração.',
+    area: 'site',
+    blocks: ['favoritos'],
+  },
+  {
+    slug: 'cesto',
+    title: 'Cesto',
+    summary: 'O cesto que abre de lado, com a nota sobre o pagamento.',
+    area: 'site',
+    blocks: ['cesto'],
+  },
+  {
+    slug: 'checkout',
+    title: 'Checkout e pagamento',
+    summary: 'O formulário da encomenda, o resumo, o cupão, o pedido recebido e o pagamento confirmado.',
+    area: 'site',
+    blocks: ['checkout', 'pedido', 'pagamento'],
+  },
+  {
+    slug: 'menu-e-rodape',
+    title: 'Menu e rodapé',
+    summary: 'Os nomes das páginas no menu e a frase no fundo de todas as páginas.',
+    area: 'everywhere',
+    blocks: ['menu', 'rodape'],
+  },
+  {
+    slug: 'redes',
+    title: 'Redes sociais e email',
+    summary: 'O Instagram, o Facebook e o email que aparecem no site.',
+    area: 'everywhere',
+    blocks: ['redes'],
+  },
+  {
+    slug: 'cookies',
+    title: 'Aviso de cookies',
+    summary: 'O aviso da primeira visita e os seus dois botões.',
+    area: 'everywhere',
+    blocks: ['cookies'],
+  },
+  {
+    slug: 'emails',
+    title: 'Emails aos clientes',
+    summary: 'Todos os textos de cada email: o assunto, o título, a mensagem e as outras frases.',
+    area: 'other',
+    blocks: ['emails'],
+  },
+  {
+    slug: 'google',
+    title: 'Google e separadores',
+    summary: 'O título no separador do browser e a descrição que o Google mostra, de cada página.',
+    area: 'other',
+    blocks: ['pesquisa'],
+  },
+  {
+    slug: 'em-breve',
+    title: 'Em Breve e pausa',
+    summary: 'Os ecrãs que aparecem quando o site está em «Em breve» ou em pausa.',
+    area: 'other',
+    blocks: ['em-breve'],
+  },
+  {
+    slug: 'nao-existe',
+    title: 'Página que não existe',
+    summary: 'O que aparece a quem abre um link errado.',
+    area: 'other',
+    blocks: ['nao-existe'],
+  },
+]
+
+export function textPage(slug: string): TextPage | undefined {
+  return TEXT_PAGES.find((p) => p.slug === slug)
+}

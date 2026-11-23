@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { uploadPhoto } from '@/lib/photo-upload'
 import { HERO_PIECES, STATEMENT_SLOTS, type HomePhotoPlace } from '@/lib/home-photos'
@@ -10,22 +11,27 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Plus, X, Upload, ChevronUp, ChevronDown, Search } from 'lucide-react'
+import { Plus, X, Upload, ChevronUp, ChevronDown, ArrowLeft } from 'lucide-react'
 import { SECTIONS, photoSlots } from '@/app/about/AboutContent'
 import {
   ABOUT_SLIDES,
   HOW_IT_WORKS_DEFAULTS,
   textAt,
+  normaliseCopy,
+  shareAboutPhotos,
+  foldLegacyText,
+  mergeOwnedCopy,
+  type CopyOwnership,
   type LocalisedCopy,
   type SiteCopy,
   type AboutSlideCopy,
   type AboutCardCopy,
   type HowItWorksStep,
 } from '@/lib/copy'
-import { TEXT_GROUPS, PLACEHOLDERS, type TextGroup, type TextField, type TextPart } from '@/lib/text-fields'
-import { EMAIL_TEXT_DEFAULTS, type EmailText } from '@/lib/email-templates'
+import { TEXT_GROUPS, PLACEHOLDERS, type TextGroup, type TextField, type TextPart, type TextPage } from '@/lib/text-fields'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
+import { fieldAnchor, textOriginal as originalOf, textValue as valueOf } from './text-helpers'
 
 interface ResolvedHowItWorks {
   eyebrow: string
@@ -41,11 +47,6 @@ const TAB_LABELS: Record<Locale, string> = { pt: 'Português', en: 'English' }
 
 /** Newlines survive to the page, so Enter is how a break is forced. */
 const ENTER_HELP = 'Carrega Enter onde quiseres partir a linha.'
-
-/** For the search: lower case, accents folded, so "cupao" finds "Cupão". */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
 
 /** The help line under a text: its own, then what each {placeholder} in it stands for. */
 function fieldHelp(field: TextField, original: string): string | undefined {
@@ -65,29 +66,26 @@ function fieldRows(field: TextField, original: string): number | undefined {
   return original.length > 70 ? 3 : undefined
 }
 
+/**
+ * One part of a subpage. Its heading shows only where the subpage has more
+ * than one part; alone, the subpage's own title already says what it is.
+ */
 function Section({
   id,
-  number,
   title,
   where,
   children,
 }: {
   id: string
-  number: number
-  title: string
+  title?: string
   where: string
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-24">
-      <div className="flex items-baseline gap-3 mb-1">
-        <span className="text-[11px] text-gray-500 tabular-nums">
-          {String(number).padStart(2, '0')}
-        </span>
-        <h2 className="text-base font-semibold text-[#0D0D0D]">{title}</h2>
-      </div>
-      <p className="text-[13px] text-gray-600 mb-5 ml-7">{where}</p>
-      <div className="ml-0 sm:ml-7 space-y-5">{children}</div>
+    <section id={id} className="scroll-mt-28">
+      {title && <h2 className="text-base font-semibold text-[#0D0D0D] mb-1">{title}</h2>}
+      <p className="text-[13px] text-gray-600 mb-5">{where}</p>
+      <div className="space-y-5">{children}</div>
     </section>
   )
 }
@@ -108,6 +106,7 @@ function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean): 
 }
 
 function Field({
+  id,
   label,
   value,
   onChange,
@@ -116,6 +115,8 @@ function Field({
   rows,
   help,
 }: {
+  /** Where the search in the list of subpages jumps to. */
+  id?: string
   label: string
   value: string
   onChange: (v: string) => void
@@ -125,7 +126,7 @@ function Field({
   help?: string
 }) {
   return (
-    <div className="space-y-1.5">
+    <div id={id} className="space-y-1.5 scroll-mt-28 rounded-sm transition-colors duration-700">
       <Label className={labelClass}>{label}</Label>
       {rows ? (
         <Textarea
@@ -154,12 +155,15 @@ function Field({
 }
 
 export function ContentForm({
+  page,
   initialCopy,
   initialHowItWorks,
   defaults,
   productTypes,
   oldEmailColumns,
 }: {
+  /** The subpage: which of the texts it shows, and so which it saves. */
+  page: TextPage
   initialCopy: LocalisedCopy
   initialHowItWorks: Record<Locale, ResolvedHowItWorks>
   defaults: Record<Locale, Dictionary>
@@ -190,7 +194,19 @@ export function ContentForm({
   // translate from rather than calling it the "original".
   const refLabel = isEn ? 'Português' : 'Original'
 
-  const [search, setSearch] = useState('')
+  // What this subpage shows, and so all it may save.
+  const groups = page.blocks
+    .map((block) => TEXT_GROUPS.find((g) => g.id === block))
+    .filter((g): g is TextGroup => !!g)
+  const has = (block: string) => page.blocks.includes(block)
+  const owned: CopyOwnership = {
+    text: [...groups.flatMap((g) => g.fields.map((f) => f.key)), ...(has('sobre') ? ['home.eyebrow'] : [])],
+    about: has('sobre'),
+    howItWorks: has('como-funciona'),
+    home: has('inicial-fotos'),
+  }
+  // A subpage of texts that are the same in both languages has no tabs.
+  const bilingual = has('sobre') || has('como-funciona') || groups.some((g) => !g.scope)
 
   /**
    * One interface text. A shared one (the socials, the emails) is the same in
@@ -202,14 +218,8 @@ export function ContentForm({
     setCopy((prev) => ({ ...prev, [l]: { ...prev[l], text: { ...prev[l]?.text, [key]: value } } }))
   }
 
-  function textOriginal(group: TextGroup, field: TextField): string {
-    if (group.scope === 'email') return EMAIL_TEXT_DEFAULTS[field.key.slice('email.'.length) as keyof EmailText] ?? ''
-    return textAt(group.scope === 'shared' ? defaults.pt : d, field.key) ?? ''
-  }
-
-  function textValue(group: TextGroup, field: TextField): string {
-    return (group.scope ? copy.pt : current)?.text?.[field.key] ?? ''
-  }
+  const textOriginal = (group: TextGroup, field: TextField) => originalOf(group, field, defaults, tab)
+  const textValue = (group: TextGroup, field: TextField) => valueOf(group, field, copy, tab)
 
   /** O Que Criamos: one piece's name, by position, in the open tab's language. */
   function setAboutItem(id: string, index: number, value: string, total: number) {
@@ -507,32 +517,46 @@ export function ContentForm({
     patchHiw({ steps })
   }
 
+  /**
+   * Saves this subpage's texts only, onto the copy as it is saved now: the
+   * other subpages may have been saved in another tab since this one opened,
+   * and what they saved is kept (mergeOwnedCopy).
+   */
   async function handleSave() {
     // Validate BOTH locales — a step missing its title on the inactive tab
     // would otherwise be saved silently.
-    for (const l of LOCALES) {
-      if (hiw[l].steps.some((s) => !s.title.trim())) {
-        setTab(l)
-        toast.error(`Todos os passos precisam de um título (${TAB_LABELS[l]}).`)
-        return
+    if (owned.howItWorks) {
+      for (const l of LOCALES) {
+        if (hiw[l].steps.some((s) => !s.title.trim())) {
+          setTab(l)
+          toast.error(`Todos os passos precisam de um título (${TAB_LABELS[l]}).`)
+          return
+        }
       }
     }
 
     setSaving(true)
     const supabase = createClient()
-    // A text emptied back to blank means "the original", so it is not kept.
-    const kept = (text?: Record<string, string>) =>
-      Object.fromEntries(Object.entries(text ?? {}).filter(([, v]) => v.trim()))
-    const payload: LocalisedCopy = {
-      pt: { ...copy.pt, text: kept(copy.pt?.text), howItWorks: hiw.pt },
-      en: { ...copy.en, text: kept(copy.en?.text), howItWorks: hiw.en },
+    const { data: latest, error: readError } = await supabase.from('site_settings').select('copy').eq('id', 1).single()
+    if (readError) {
+      setSaving(false)
+      console.error('Copy read before save failed:', readError)
+      toast.error(`Erro ao guardar: ${readError.message}`)
+      return
     }
+    const edited: LocalisedCopy = {
+      pt: { ...copy.pt, howItWorks: hiw.pt },
+      en: { ...copy.en, howItWorks: hiw.en },
+    }
+    const payload = mergeOwnedCopy(foldLegacyText(shareAboutPhotos(normaliseCopy(latest?.copy))), edited, owned)
 
     const { error } = await supabase
       .from('site_settings')
       .update({
         copy: payload,
-        ...Object.fromEntries(oldEmailColumns.map((column) => [column, null])),
+        // The emails' old subject and message columns, now folded into the
+        // copy, are emptied by the subpage that edits the emails.
+        ...(has('emails') ? Object.fromEntries(oldEmailColumns.map((column) => [column, null])) : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1)
@@ -545,56 +569,59 @@ export function ContentForm({
       return
     }
     setDirty(false)
-    toast.success('Guardado!', { description: 'As duas versões foram atualizadas.' })
+    toast.success('Guardado!', bilingual ? { description: 'O português e o inglês foram atualizados.' } : undefined)
   }
 
+  // Arriving from the search on the list of subpages (…/emails#t-email.total):
+  // the text it found is brought into view and lit up for a moment.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    const target = id ? document.getElementById(id) : null
+    if (!target) return
+    target.scrollIntoView({ block: 'start' })
+    const lit = ['bg-amber-100', 'outline', 'outline-8', 'outline-amber-100']
+    target.classList.add(...lit)
+    const timer = setTimeout(() => target.classList.remove(...lit), 2500)
+    return () => clearTimeout(timer)
+  }, [])
+
+  // Unsaved changes: leaving the page, or following a link inside the
+  // backoffice (the menu, back to the list), asks first.
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const link = e.target instanceof Element ? e.target.closest('a[href]') : null
+      if (!(link instanceof HTMLAnchorElement) || link.target === '_blank') return
+      const to = new URL(link.href, window.location.href)
+      if (to.pathname === window.location.pathname && to.hash) return
+      if (!confirm('Tens alterações por guardar nesta página. Sair sem guardar?')) {
+        // Caught before the link's own handler, so it never navigates.
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
     window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    document.addEventListener('click', onClick, true)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      document.removeEventListener('click', onClick, true)
+    }
   }, [dirty])
 
-  // ── What the search leaves showing ─────────────────────────
-  // Interface texts are matched one by one, on their label, original and
-  // current wording; a group whose own name matches shows whole. Sobre and
-  // Como Funciona have editors of their own and show whole when anything in
-  // them matches.
-  const query = fold(search.trim())
-  const found = (...texts: (string | undefined)[]) => !query || fold(texts.filter(Boolean).join(' ')).includes(query)
+  // The page's parts in its order: lists of texts before its editor (the
+  // front page's photographs, Sobre, Como Funciona), then the editor, then
+  // the rest. A part's heading shows only where there is more than one.
+  const firstEditor = page.blocks.findIndex((b) => !TEXT_GROUPS.some((g) => g.id === b))
+  const leading = groups.filter((g) => firstEditor === -1 || page.blocks.indexOf(g.id) < firstEditor)
+  const trailing = groups.filter((g) => !leading.includes(g))
+  const multi = page.blocks.length > 1
 
-  const groups = TEXT_GROUPS.map((group) => ({
-    group,
-    fields: found(group.title, group.where)
-      ? group.fields
-      : group.fields.filter((f) => found(f.label, f.part?.title, textOriginal(group, f), textValue(group, f))),
-  })).filter((g) => g.fields.length > 0)
-
-  const showSobre = found('Sobre', JSON.stringify(SECTIONS), JSON.stringify(current.about ?? {}), textAt(d, 'home.eyebrow'))
-  const showHiw = found('Como Funciona', JSON.stringify(HOW_IT_WORKS_DEFAULTS), JSON.stringify(h))
-  const showHomePhotos = found(
-    'Página inicial fotografias imagens quadrados',
-    ...[...HERO_PIECES, ...STATEMENT_SLOTS].map((p) => `${p.name} ${p.hint}`)
-  )
-
-  // The editors in site order: the menu and the front page (its texts, then
-  // its photographs), then Sobre and Como Funciona, then everything else.
-  const isLeading = (g: { group: TextGroup }) => g.group.id === 'menu' || g.group.id === 'inicial'
-  const leadingGroups = groups.filter(isLeading)
-  const trailingGroups = groups.filter((g) => !isLeading(g))
-  const order = [
-    ...leadingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
-    ...(showHomePhotos ? [{ id: 'inicial-fotos', label: 'Página Inicial — fotografias' }] : []),
-    ...(showSobre ? [{ id: 'sobre', label: 'Sobre' }] : []),
-    ...(showHiw ? [{ id: 'como-funciona', label: 'Como Funciona' }] : []),
-    ...trailingGroups.map((g) => ({ id: g.group.id, label: g.group.title })),
-  ]
-  const number = (id: string) => order.findIndex((o) => o.id === id) + 1
-
-  function renderGroup({ group, fields }: { group: TextGroup; fields: TextField[] }) {
+  function renderGroup(group: TextGroup) {
     const shared = group.scope !== undefined
     const where =
-      group.scope === 'shared'
+      group.scope === 'shared' && bilingual
         ? `${group.where} Iguais nas duas línguas: o que mudares aqui muda nos dois separadores.`
         : group.where
 
@@ -603,6 +630,7 @@ export function ContentForm({
       return (
         <Field
           key={field.key}
+          id={fieldAnchor(field.key)}
           label={field.label}
           value={textValue(group, field)}
           onChange={(v) => setText(field.key, v, shared)}
@@ -616,19 +644,18 @@ export function ContentForm({
     // Fields of one part (one email) are boxed together, the way each Sobre
     // section is; the rest run on as before.
     const runs: { part?: TextPart; fields: TextField[] }[] = []
-    for (const field of fields) {
+    for (const field of group.fields) {
       const last = runs[runs.length - 1]
       if (last && last.part === field.part) last.fields.push(field)
       else runs.push({ part: field.part, fields: [field] })
     }
 
     return (
-      <Section key={group.id} id={group.id} number={number(group.id)} title={group.title} where={where}>
+      <Section key={group.id} id={group.id} title={multi ? group.title : undefined} where={where}>
         {group.scope === 'email' && (
           <p className="text-xs text-gray-500">
-            Os emails são enviados sempre em português, por isso estes textos são os mesmos nos dois
-            separadores. Em qualquer um deles, {'{nome}'} é trocado pelo nome do cliente e {'{numero}'}{' '}
-            pelo número do pedido.
+            Os emails são enviados sempre em português. Em qualquer um destes textos, {'{nome}'} é
+            trocado pelo nome do cliente e {'{numero}'} pelo número do pedido.
           </p>
         )}
         {runs.map(({ part, fields: partFields }) =>
@@ -659,11 +686,17 @@ export function ContentForm({
   return (
     <div className="max-w-2xl pb-24">
 
-      {/* Language tabs + save, pinned so both stay reachable */}
+      {/* Back to the list, language tabs and save, pinned so all stay reachable */}
       <div className="sticky top-0 z-20 bg-[#F4F4F4] pt-1 pb-3">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-200">
-          <div className="flex gap-1">
-          {LOCALES.map((l) => (
+          <div className="flex items-end gap-1">
+          <Link
+            href="/admin/content"
+            className="inline-flex items-center gap-1.5 pr-4 py-2.5 text-[13px] text-gray-600 hover:text-[#0D0D0D] transition-colors"
+          >
+            <ArrowLeft size={14} aria-hidden /> Todos os textos
+          </Link>
+          {bilingual && LOCALES.map((l) => (
             <button
               key={l}
               type="button"
@@ -695,53 +728,27 @@ export function ContentForm({
         </div>
       </div>
 
-      <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm mb-6 space-y-1.5">
+      <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm mb-8 space-y-1.5">
         <p className="text-[13px] text-amber-800 leading-relaxed">
-          Se deixares um campo <strong>vazio</strong>, volta a aparecer o texto original.
-          Por baixo de cada campo podes ver qual é esse texto.
+          Por baixo de cada caixa está o texto <strong>original</strong>. Se apagares o que
+          escreveste numa caixa, volta a aparecer esse texto.
         </p>
-        <p className="text-[13px] text-amber-800 leading-relaxed">
-          As duas versões são guardadas ao mesmo tempo — podes mudar de separador sem
-          perder o que escreveste.
-        </p>
-      </div>
-
-      <div className="relative mb-4">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-        <Input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Procurar um texto (por exemplo: cesto, cupão, Instagram)"
-          aria-label="Procurar um texto"
-          className={`${inputClass} h-10 pl-9`}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-1.5 mb-10 pb-6 border-b border-gray-200">
-        {order.map((l) => (
-          <a
-            key={l.id}
-            href={`#${l.id}`}
-            className="text-[11px] font-semibold tracking-wide uppercase border border-gray-200 text-gray-500 px-3 py-1.5 rounded-sm hover:border-[#0D0D0D] hover:text-[#0D0D0D] transition-colors"
-          >
-            {l.label}
-          </a>
-        ))}
-        {order.length === 0 && (
-          <p className="text-[13px] text-gray-600">Nenhum texto tem &ldquo;{search.trim()}&rdquo;.</p>
+        {bilingual && (
+          <p className="text-[13px] text-amber-800 leading-relaxed">
+            O português e o inglês são guardados ao mesmo tempo: podes mudar de língua sem
+            perder o que escreveste.
+          </p>
         )}
       </div>
 
       <div className="space-y-12">
 
-        {leadingGroups.map(renderGroup)}
+        {leading.map(renderGroup)}
 
-        {showHomePhotos && (
+        {has('inicial-fotos') && (
           <Section
             id="inicial-fotos"
-            number={number('inicial-fotos')}
-            title="Página Inicial — fotografias"
+            title={multi ? 'Fotografias' : undefined}
             where="As imagens da entrada do site: as cinco peças à volta do título grande e as três dentro da frase «Já fui cortina, sofá e lençol». São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página."
           >
             <p className="text-[13px] font-semibold text-[#0D0D0D] pt-1">À volta do título</p>
@@ -752,10 +759,11 @@ export function ContentForm({
           </Section>
         )}
 
-        {showSobre && (
-        <Section id="sobre" number={number('sobre')} title="Página &ldquo;Sobre&rdquo;" where={sobreWhere}>
+        {has('sobre') && (
+        <Section id="sobre" title={multi ? `As ${ABOUT_SLIDES.length} secções` : undefined} where={sobreWhere}>
           <Field
-            label="Linha pequena por baixo do número da secção"
+            id={fieldAnchor('home.eyebrow')}
+            label="Linha pequena por baixo do número da secção («Portugal · Artesanal · Upcycling»)"
             value={current.text?.['home.eyebrow'] ?? ''}
             onChange={(v) => setText('home.eyebrow', v, false)}
             original={textAt(d, 'home.eyebrow')}
@@ -772,7 +780,8 @@ export function ContentForm({
             return (
               <div
                 key={slide.id}
-                className="p-4 bg-white border border-gray-200 rounded-sm space-y-4"
+                id={`sobre-${slide.id}`}
+                className="p-4 bg-white border border-gray-200 rounded-sm space-y-4 scroll-mt-28"
               >
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
@@ -1045,11 +1054,10 @@ export function ContentForm({
         </Section>
         )}
 
-        {showHiw && (
+        {has('como-funciona') && (
         <Section
           id="como-funciona"
-          number={number('como-funciona')}
-          title="Página &ldquo;Como Funciona&rdquo;"
+          title={multi ? 'Como Funciona' : undefined}
           where={hiwWhere}
         >
           <Field
@@ -1173,7 +1181,7 @@ export function ContentForm({
         </Section>
         )}
 
-        {trailingGroups.map(renderGroup)}
+        {trailing.map(renderGroup)}
       </div>
 
       <div className="sticky bottom-0 mt-10 bg-[#F4F4F4] border-t border-gray-200 pt-4 pb-4">
@@ -1182,10 +1190,10 @@ export function ContentForm({
           disabled={saving}
           className="bg-[#0D0D0D] text-white hover:bg-[#5C4030] tracking-widest uppercase text-xs font-medium rounded-sm h-11 px-8"
         >
-          {saving ? 'A guardar...' : 'Guardar Textos'}
+          {saving ? 'A guardar...' : 'Guardar'}
         </Button>
         <span className="ml-3 text-[13px] text-gray-600">
-          Guarda o português e o inglês de uma vez.
+          {bilingual ? 'Guarda o português e o inglês desta página de uma vez.' : 'Guarda os textos desta página.'}
         </span>
       </div>
     </div>
