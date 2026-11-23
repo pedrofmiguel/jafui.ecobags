@@ -35,7 +35,7 @@ export interface AboutSlideCopy {
   items?: string[]
   /** Único e Artesanal only: the large figure ("100%"). */
   stat?: string
-  /** The closing quote only: who signs it ("Atelier Já Fui"). */
+  /** Porquê "Já Fui"? only: who signs the text ("Atelier Já Fui"). */
   cite?: string
 }
 
@@ -410,17 +410,17 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   {
     id: 'unico',
     name: '3 — Único e Artesanal',
-    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+    hint: 'O título aparece por baixo do número grande, e o texto ao lado.',
   },
   { id: 'filosofia', name: '4 — Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
   {
     id: 'nome',
     name: '5 — Porquê "Já Fui"?',
-    hint: 'O texto aparece como uma citação, assinada "— Atelier Já Fui". O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+    hint: 'O título em cima e o texto por baixo, assinado "— Atelier Já Fui".',
   },
   {
     id: 'criamos',
     name: '6 — O Que Criamos',
-    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+    hint: 'O título aparece à esquerda e as 12 peças à direita, quatro por linha.',
   },
 ]

@@ -801,13 +801,13 @@ export function ContentForm({
                 />
                 {original.body != null && (
                   <Field
-                    label={original.layout === 'quote' ? 'Citação' : 'Texto'}
+                    label="Texto"
                     value={slideCopy.body ?? ''}
                     onChange={(v) => setAbout(slide.id, 'body', v)}
                     original={original.body}
                     originalLabel={refLabel}
                     rows={4}
-                    help={original.layout === 'quote' ? `As aspas são postas sozinhas. ${ENTER_HELP}` : undefined}
+                    help={original.cite != null ? ENTER_HELP : undefined}
                   />
                 )}
                 {original.stat != null && (
@@ -821,7 +821,7 @@ export function ContentForm({
                 )}
                 {original.cite != null && (
                   <Field
-                    label="Quem assina a citação"
+                    label="Quem assina o texto"
                     value={slideCopy.cite ?? ''}
                     onChange={(v) => setAbout(slide.id, 'cite', v)}
                     original={original.cite}
