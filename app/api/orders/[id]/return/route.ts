@@ -2,17 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isAdmin } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/resend'
-import { returnedEmail, emailText } from '@/lib/email-templates'
+import { returnedEmail, emailText, emailSubject } from '@/lib/email-templates'
 import { putPiecesBackOnSale } from '@/lib/order-payments'
 import { MIGRATION_NEEDED } from '@/lib/orders'
 
-const DEFAULT_SUBJECT = 'Recebemos a tua devolução — Já Fui Ecobags'
-const DEFAULT_BODY =
-  'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.'
-
 /**
  * Enviada → Devolvida: the order came back. The customer is emailed
- * (subject and message in Definições). With `restock`, its pieces go back
+ * (its texts in Textos → Emails). With `restock`, its pieces go back
  * on sale; she decides, having seen what state they came back in. The
  * refund is not made here: she makes it in SumUp, where it can be partial.
  */
@@ -47,19 +43,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const restocked = restock ? await putPiecesBackOnSale(db, order.items ?? []) : 0
 
+  // `*`: the older subject and message columns still count (emailText).
   const { data: settings } = await db.from('site_settings').select('*').eq('id', 1).single()
+  const text = emailText(settings)
   try {
     await sendEmail(
       order.customer_email,
-      settings?.email_returned_subject || DEFAULT_SUBJECT,
+      emailSubject(text.returnedSubject, order.id, order.customer_name),
       returnedEmail({
         customerName: order.customer_name,
         orderId: order.id,
         items: order.items,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
-        bodyText: settings?.email_returned_body || DEFAULT_BODY,
-        text: emailText(settings?.copy),
+        text,
       })
     )
   } catch (emailErr) {

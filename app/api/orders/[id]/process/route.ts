@@ -2,16 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isAdmin } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/resend'
-import { processingEmail, emailText } from '@/lib/email-templates'
+import { processingEmail, emailText, emailSubject } from '@/lib/email-templates'
 import { MIGRATION_NEEDED } from '@/lib/orders'
-
-const DEFAULT_SUBJECT = 'Pagamento recebido — Já Fui Ecobags'
-const DEFAULT_BODY =
-  'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.'
 
 /**
  * Paga → Em processamento: she has the payment and starts preparing the
- * order. The customer is emailed (subject and message in Definições).
+ * order. The customer is emailed (its texts in Textos → Emails).
  */
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -42,22 +38,21 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'A encomenda já não estava paga à espera.' }, { status: 409 })
   }
 
-  // `*`: the email columns only exist once the migration has run; until
-  // then the built-in text is used.
+  // `*`: the older subject and message columns still count (emailText).
   const { data: settings } = await db.from('site_settings').select('*').eq('id', 1).single()
+  const text = emailText(settings)
 
   try {
     await sendEmail(
       order.customer_email,
-      settings?.email_processing_subject || DEFAULT_SUBJECT,
+      emailSubject(text.processingSubject, order.id, order.customer_name),
       processingEmail({
         customerName: order.customer_name,
         orderId: order.id,
         items: order.items,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
-        bodyText: settings?.email_processing_body || DEFAULT_BODY,
-        text: emailText(settings?.copy),
+        text,
       })
     )
   } catch (emailErr) {

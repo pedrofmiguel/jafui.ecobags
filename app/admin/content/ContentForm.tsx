@@ -22,7 +22,7 @@ import {
   type AboutCardCopy,
   type HowItWorksStep,
 } from '@/lib/copy'
-import { TEXT_GROUPS, PLACEHOLDERS, type TextGroup, type TextField } from '@/lib/text-fields'
+import { TEXT_GROUPS, PLACEHOLDERS, type TextGroup, type TextField, type TextPart } from '@/lib/text-fields'
 import { EMAIL_TEXT_DEFAULTS, type EmailText } from '@/lib/email-templates'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass, adminLabel as labelClass } from '../adminStyles'
@@ -158,12 +158,19 @@ export function ContentForm({
   initialHowItWorks,
   defaults,
   productTypes,
+  oldEmailColumns,
 }: {
   initialCopy: LocalisedCopy
   initialHowItWorks: Record<Locale, ResolvedHowItWorks>
   defaults: Record<Locale, Dictionary>
   /** The Loja's Tipos de Produto, for the O Que Criamos links. */
   productTypes: { id: string; name: string }[]
+  /**
+   * The old subject and message columns that still hold something. Their
+   * text was folded into the copy when the page opened, so saving empties
+   * them, and each email text is kept in one place.
+   */
+  oldEmailColumns: string[]
 }) {
   const [tab, setTab] = useState<Locale>('pt')
   const [copy, setCopy] = useState<LocalisedCopy>(initialCopy)
@@ -523,7 +530,11 @@ export function ContentForm({
 
     const { error } = await supabase
       .from('site_settings')
-      .update({ copy: payload, updated_at: new Date().toISOString() })
+      .update({
+        copy: payload,
+        ...Object.fromEntries(oldEmailColumns.map((column) => [column, null])),
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', 1)
 
     setSaving(false)
@@ -556,7 +567,7 @@ export function ContentForm({
     group,
     fields: found(group.title, group.where)
       ? group.fields
-      : group.fields.filter((f) => found(f.label, textOriginal(group, f), textValue(group, f))),
+      : group.fields.filter((f) => found(f.label, f.part?.title, textOriginal(group, f), textValue(group, f))),
   })).filter((g) => g.fields.length > 0)
 
   const showSobre = found('Sobre', JSON.stringify(SECTIONS), JSON.stringify(current.about ?? {}), textAt(d, 'home.eyebrow'))
@@ -586,31 +597,53 @@ export function ContentForm({
       group.scope === 'shared'
         ? `${group.where} Iguais nas duas línguas: o que mudares aqui muda nos dois separadores.`
         : group.where
+
+    const renderField = (field: TextField) => {
+      const original = textOriginal(group, field)
+      return (
+        <Field
+          key={field.key}
+          label={field.label}
+          value={textValue(group, field)}
+          onChange={(v) => setText(field.key, v, shared)}
+          original={original}
+          rows={fieldRows(field, original)}
+          help={fieldHelp(field, original)}
+        />
+      )
+    }
+
+    // Fields of one part (one email) are boxed together, the way each Sobre
+    // section is; the rest run on as before.
+    const runs: { part?: TextPart; fields: TextField[] }[] = []
+    for (const field of fields) {
+      const last = runs[runs.length - 1]
+      if (last && last.part === field.part) last.fields.push(field)
+      else runs.push({ part: field.part, fields: [field] })
+    }
+
     return (
       <Section key={group.id} id={group.id} number={number(group.id)} title={group.title} where={where}>
         {group.scope === 'email' && (
           <p className="text-xs text-gray-500">
-            Os emails são enviados sempre em português, por isso estas linhas são as mesmas nos dois
-            separadores.{' '}
-            <a href="/admin/settings" className="underline hover:text-[#0D0D0D]">
-              Abrir as Definições
-            </a>
+            Os emails são enviados sempre em português, por isso estes textos são os mesmos nos dois
+            separadores. Em qualquer um deles, {'{nome}'} é trocado pelo nome do cliente e {'{numero}'}{' '}
+            pelo número do pedido.
           </p>
         )}
-        {fields.map((field) => {
-          const original = textOriginal(group, field)
-          return (
-            <Field
-              key={field.key}
-              label={field.label}
-              value={textValue(group, field)}
-              onChange={(v) => setText(field.key, v, shared)}
-              original={original}
-              rows={fieldRows(field, original)}
-              help={fieldHelp(field, original)}
-            />
+        {runs.map(({ part, fields: partFields }) =>
+          part ? (
+            <div key={part.title} className="p-4 bg-white border border-gray-200 rounded-sm space-y-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">{part.title}</p>
+                {part.hint && <p className="text-xs text-gray-500 mt-0.5">{part.hint}</p>}
+              </div>
+              {partFields.map(renderField)}
+            </div>
+          ) : (
+            partFields.map(renderField)
           )
-        })}
+        )}
       </Section>
     )
   }
@@ -810,15 +843,18 @@ export function ContentForm({
                         <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
                           Cartão {i + 1}
                         </p>
-                        <Field
-                          label="Título"
-                          value={slideCopy.cards?.[i]?.title ?? ''}
-                          onChange={(v) =>
-                            setAboutCard(slide.id, i, 'title', v, original.cards!.length)
-                          }
-                          original={card.title}
-                          originalLabel={refLabel}
-                        />
+                        {/* A card drawn without a title has no field for one. */}
+                        {card.title != null && (
+                          <Field
+                            label="Título"
+                            value={slideCopy.cards?.[i]?.title ?? ''}
+                            onChange={(v) =>
+                              setAboutCard(slide.id, i, 'title', v, original.cards!.length)
+                            }
+                            original={card.title}
+                            originalLabel={refLabel}
+                          />
+                        )}
                         <Field
                           label="Texto"
                           value={slideCopy.cards?.[i]?.body ?? ''}
@@ -827,7 +863,8 @@ export function ContentForm({
                           }
                           original={card.body}
                           originalLabel={refLabel}
-                          rows={3}
+                          rows={card.title != null ? 3 : 6}
+                          help={card.title != null ? undefined : ENTER_HELP}
                         />
                       </div>
                     ))}

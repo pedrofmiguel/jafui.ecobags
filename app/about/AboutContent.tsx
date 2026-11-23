@@ -12,8 +12,10 @@ import { slugify } from '@/lib/slug'
 // ─── Types ───────────────────────────────────────────────────
 
 /**
- * The page is Figma "Frame 17": seven sections, each its own composition,
- * shown one at a time like the slides of a presentation.
+ * The page is Figma "Frame 17": six sections, each its own composition,
+ * shown one at a time like the slides of a presentation. The order and the
+ * single Filosofia card are the client's (23 Nov 2026); Paixão pela
+ * Transformação was dropped then.
  */
 type Layout =
   | 'feature'   // text left, a slider of photographs running off the right edge
@@ -36,7 +38,11 @@ const TONES: Record<Tone, { band: string; light: boolean }> = {
 }
 
 interface CardDef {
-  title: string
+  /**
+   * A card without one is only its text: no heading on the page, no title
+   * field in the backoffice, and any title saved for it before is ignored.
+   */
+  title?: string
   body: string
 }
 
@@ -98,13 +104,6 @@ export const SECTIONS: SectionDef[] = [
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
   },
   {
-    id: 'paixao',
-    layout: 'text',
-    tone: 'paper',
-    title: 'Paixão pela Transformação',
-    body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-  },
-  {
     id: 'tecidos',
     layout: 'columns',
     tone: 'olive',
@@ -132,6 +131,29 @@ export const SECTIONS: SectionDef[] = [
     hiddenTitle: true,
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
+  },
+  {
+    id: 'filosofia',
+    layout: 'split',
+    tone: 'olive',
+    slots: 1,
+    title: 'Filosofia Desperdício Zero',
+    // One block of text with no heading: the client dropped the second card
+    // and asked for the first one's title ("Circuito Fechado") to go.
+    cards: [
+      {
+        body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
+      },
+    ],
+  },
+  {
+    id: 'nome',
+    layout: 'quote',
+    tone: 'ochre',
+    title: 'Porquê "Já Fui"?',
+    hiddenTitle: true,
+    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
+    cite: 'Atelier Já Fui',
   },
   {
     id: 'criamos',
@@ -168,32 +190,6 @@ export const SECTIONS: SectionDef[] = [
     ],
     // A commission is a conversation, not a type in the Loja.
     hrefs: [...Array<undefined>(9), '/contactos'],
-  },
-  {
-    id: 'filosofia',
-    layout: 'split',
-    tone: 'olive',
-    slots: 1,
-    title: 'Filosofia Desperdício Zero',
-    cards: [
-      {
-        title: 'Circuito Fechado',
-        body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
-      },
-      {
-        title: 'Otimização Total',
-        body: 'Depois de fazermos as peças maiores, usamos os retalhos que sobram para criar as peças mais pequenas.',
-      },
-    ],
-  },
-  {
-    id: 'nome',
-    layout: 'quote',
-    tone: 'ochre',
-    title: 'Porquê "Já Fui"?',
-    hiddenTitle: true,
-    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
-    cite: 'Atelier Já Fui',
   },
 ]
 
@@ -770,7 +766,7 @@ export function AboutContent({
       // Card overrides are padded with empty entries, so they are merged one
       // field at a time; editing one card must not blank its neighbours.
       cards: s.cards?.map((card, i) => ({
-        title: pick(over?.cards?.[i]?.title, card.title),
+        title: card.title === undefined ? undefined : pick(over?.cards?.[i]?.title, card.title),
         body: pick(over?.cards?.[i]?.body, card.body),
       })),
       // A fixed layout's uploads replace its starting photographs one place
@@ -995,7 +991,7 @@ function Slide({
       className={`relative flex flex-col overflow-hidden ${tone.band} ${index === 0 ? 'pt-28' : 'pt-14'} pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
     >
       {/* What turns the header white. In the deck only the section on
-          screen keeps it (globals.css), since all seven lie behind the
+          screen keeps it (globals.css), since all of them lie behind the
           header at once. */}
       {tone.light && <span aria-hidden data-header="light" className="pointer-events-none absolute inset-0" />}
 
@@ -1147,7 +1143,7 @@ function Composition({ s }: { s: SectionDef }) {
         </ol>
       )
 
-    // Heading and the two cards at the left, the photograph at the right.
+    // Heading and its card(s) at the left, the photograph at the right.
     case 'split':
       return (
         <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-center">
@@ -1161,14 +1157,12 @@ function Composition({ s }: { s: SectionDef }) {
                 d={(i + 1) * 120}
                 className={i === 0 ? 'mt-[max(28px,calc(56*var(--s)))]' : 'mt-[max(28px,calc(63*var(--s)))]'}
               >
-                <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>
-                {card.body && (
-                  <p
-                    className={`mt-[max(8px,calc(16*var(--s)))] md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
-                  >
-                    {card.body}
-                  </p>
-                )}
+                {card.title && <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>}
+                <Paragraphs
+                  text={card.body}
+                  className={`${card.title ? 'mt-[max(8px,calc(16*var(--s)))]' : ''} md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
+                />
+
               </Rise>
             ))}
           </div>

@@ -10,12 +10,27 @@
  * she cannot change it.
  */
 
+import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
+
+/** A box of texts inside a group that belong together: one email, in Emails. */
+export interface TextPart {
+  title: string
+  hint?: string
+}
+
 export interface TextField {
   key: string
   label: string
   /** Lines for a text box; worked out from the original text when not given. */
   rows?: number
   help?: string
+  /** The box it is shown in; set by inPart(). */
+  part?: TextPart
+}
+
+/** Puts fields in one box. The part is shared, so the form can tell where a box ends. */
+function inPart(part: TextPart, fields: TextField[]): TextField[] {
+  return fields.map((field) => ({ ...field, part }))
 }
 
 export interface TextGroup {
@@ -382,43 +397,86 @@ export const TEXT_GROUPS: TextGroup[] = [
     id: 'emails',
     title: 'Emails',
     where:
-      'As linhas fixas dos emails que os clientes recebem. O assunto e a mensagem principal de cada email estão nas Definições.',
+      'Todos os textos dos emails que os clientes recebem, um email por caixa: o assunto, o título, a mensagem e as outras linhas. A primeira caixa tem o que aparece em todos.',
     scope: 'email',
     fields: [
-      { key: 'email.brand', label: 'Nome no topo de todos os emails' },
-      { key: 'email.orderNumber', label: 'Número do pedido' },
-      { key: 'email.greeting', label: 'Saudação' },
-      { key: 'email.item', label: 'Tabela — coluna da peça' },
-      { key: 'email.quantity', label: 'Tabela — coluna da quantidade' },
-      { key: 'email.price', label: 'Tabela — coluna do preço' },
-      { key: 'email.subtotal', label: 'Tabela — subtotal' },
-      { key: 'email.discount', label: 'Tabela — desconto' },
-      { key: 'email.shipping', label: 'Tabela — envio' },
-      { key: 'email.total', label: 'Tabela — total' },
-      { key: 'email.pendingTitle', label: 'Pedido recebido — título' },
-      { key: 'email.pendingClosing', label: 'Pedido recebido — última linha' },
-      { key: 'email.approvedTitle', label: 'Pedido aprovado — título' },
-      { key: 'email.approvedButton', label: 'Pedido aprovado — botão de pagar' },
-      { key: 'email.approvedMethods', label: 'Pedido aprovado — formas de pagamento' },
-      { key: 'email.approvedFallback', label: 'Pedido aprovado — antes do link de pagamento' },
-      { key: 'email.processingTitle', label: 'Pagamento recebido (em processamento) — título' },
-      { key: 'email.processingClosing', label: 'Pagamento recebido (em processamento) — última linha' },
-      { key: 'email.sentTitleMail', label: 'Encomenda enviada por correio — título' },
-      { key: 'email.sentTitlePickup', label: 'Encomenda entregue em mãos — título' },
-      { key: 'email.sentClosing', label: 'Encomenda enviada ou entregue — última linha' },
-      { key: 'email.declinedTitle', label: 'Pedido recusado — título' },
-      { key: 'email.declinedClosing', label: 'Pedido recusado — última linha' },
-      { key: 'email.expiredTitle', label: 'Pedido cancelado por falta de pagamento — título' },
-      {
-        key: 'email.expiredMessage',
-        label: 'Pedido cancelado por falta de pagamento — mensagem',
-        help: 'Vai em vez da mensagem do pedido recusado (Definições) quando cancelas uma encomenda cujas 48 horas para pagar já passaram.',
-      },
-      { key: 'email.refundedSumUp', label: 'Pedido cancelado depois de pago — linha do reembolso pelo SumUp' },
-      { key: 'email.refundedManual', label: 'Pedido cancelado depois de pago à mão — linha da devolução do dinheiro' },
-      { key: 'email.returnedTitle', label: 'Encomenda devolvida — título' },
-      { key: 'email.returnedClosing', label: 'Encomenda devolvida — última linha' },
-      { key: 'email.footer', label: 'Rodapé de todos os emails' },
+      ...inPart({ title: 'Em todos os emails', hint: 'O topo, a saudação, a tabela das peças e o rodapé.' }, [
+        { key: 'email.brand', label: 'Nome no topo' },
+        { key: 'email.orderNumber', label: 'Número do pedido' },
+        { key: 'email.greeting', label: 'Saudação' },
+        { key: 'email.item', label: 'Tabela — coluna da peça' },
+        { key: 'email.quantity', label: 'Tabela — coluna da quantidade' },
+        { key: 'email.price', label: 'Tabela — coluna do preço' },
+        { key: 'email.subtotal', label: 'Tabela — subtotal' },
+        { key: 'email.discount', label: 'Tabela — desconto' },
+        { key: 'email.shipping', label: 'Tabela — envio' },
+        { key: 'email.total', label: 'Tabela — total' },
+        { key: 'email.footer', label: 'Rodapé' },
+      ]),
+      ...inPart({ title: '1 — Pedido recebido', hint: 'Sai quando o cliente faz o pedido.' }, [
+        { key: 'email.pendingSubject', label: 'Assunto' },
+        { key: 'email.pendingTitle', label: 'Título' },
+        { key: 'email.pendingMessage', label: 'Mensagem (a seguir à saudação)' },
+        { key: 'email.pendingClosing', label: 'Última linha' },
+      ]),
+      ...inPart({ title: '2 — Pedido aprovado', hint: 'Sai quando aprovas o pedido. Leva o botão e o link para pagar.' }, [
+        { key: 'email.approvedSubject', label: 'Assunto' },
+        { key: 'email.approvedTitle', label: 'Título' },
+        { key: 'email.approvedMessage', label: 'Mensagem (a seguir à saudação)' },
+        { key: 'email.approvedButton', label: 'Botão de pagar' },
+        { key: 'email.approvedMethods', label: 'Formas de pagamento (por baixo do botão)' },
+        { key: 'email.approvedFallback', label: 'Antes do link de pagamento (para quando o botão não funciona)' },
+      ]),
+      ...inPart(
+        {
+          title: '3 — Pedido recusado ou cancelado',
+          hint: 'Sai quando recusas um pedido ou cancelas uma encomenda. Se já estava paga, leva também uma das linhas do reembolso.',
+        },
+        [
+          { key: 'email.declinedSubject', label: 'Assunto' },
+          { key: 'email.declinedTitle', label: 'Título' },
+          { key: 'email.declinedMessage', label: 'Mensagem (a seguir à saudação)' },
+          { key: 'email.refundedSumUp', label: 'Linha do reembolso, quando foi pago pelo SumUp' },
+          { key: 'email.refundedManual', label: 'Linha da devolução do dinheiro, quando foi pago à mão (MB Way, dinheiro...)' },
+          { key: 'email.declinedClosing', label: 'Última linha' },
+        ]
+      ),
+      ...inPart(
+        {
+          title: '4 — Pedido cancelado por falta de pagamento',
+          hint: `Sai em vez do email 3 quando cancelas uma encomenda cujas ${PAYMENT_WINDOW_HOURS} horas para pagar já passaram. A última linha é a do email 3.`,
+        },
+        [
+          { key: 'email.expiredSubject', label: 'Assunto' },
+          { key: 'email.expiredTitle', label: 'Título' },
+          { key: 'email.expiredMessage', label: 'Mensagem (a seguir à saudação)' },
+        ]
+      ),
+      ...inPart({ title: '5 — Pagamento recebido', hint: 'Sai quando passas uma encomenda paga a «Em processamento».' }, [
+        { key: 'email.processingSubject', label: 'Assunto' },
+        { key: 'email.processingTitle', label: 'Título' },
+        { key: 'email.processingMessage', label: 'Mensagem (a seguir à saudação)' },
+        { key: 'email.processingClosing', label: 'Última linha' },
+      ]),
+      ...inPart(
+        {
+          title: '6 — Encomenda enviada ou entregue',
+          hint: 'Sai quando marcas a encomenda como enviada (por correio) ou entregue (em mãos).',
+        },
+        [
+          { key: 'email.sentSubject', label: 'Assunto' },
+          { key: 'email.sentTitleMail', label: 'Título — enviada por correio' },
+          { key: 'email.sentTitlePickup', label: 'Título — entregue em mãos' },
+          { key: 'email.sentMessage', label: 'Mensagem (a seguir à saudação)' },
+          { key: 'email.sentClosing', label: 'Última linha' },
+        ]
+      ),
+      ...inPart({ title: '7 — Encomenda devolvida', hint: 'Sai quando marcas uma encomenda enviada como devolvida.' }, [
+        { key: 'email.returnedSubject', label: 'Assunto' },
+        { key: 'email.returnedTitle', label: 'Título' },
+        { key: 'email.returnedMessage', label: 'Mensagem (a seguir à saudação)' },
+        { key: 'email.returnedClosing', label: 'Última linha' },
+      ]),
     ],
   },
 ]

@@ -39,7 +39,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
     { label: 'Devolvida', at: order.returned_at as string | null },
   ].filter((s): s is { label: string; at: string } => !!s.at)
 
-  // Approved: when the 48 hours to pay end. In Lisbon time: the server's
+  // Approved: when the hours to pay end (PAYMENT_WINDOW_HOURS). In Lisbon time: the server's
   // clock is UTC.
   const deadline = paymentDeadline(order)
   const deadlineLabel = deadline

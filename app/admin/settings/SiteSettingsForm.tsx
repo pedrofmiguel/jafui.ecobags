@@ -17,29 +17,6 @@ interface Settings {
   site_mode?: SiteMode
   pause_title: string
   pause_message: string
-  email_pending_subject?: string
-  email_pending_body?: string
-  email_approved_subject?: string
-  email_approved_body?: string
-  email_declined_subject?: string
-  email_declined_body?: string
-  email_sent_subject?: string
-  email_sent_body?: string
-  /** Present once migrations/2026-11-19-order-statuses.sql has run. */
-  email_processing_subject?: string
-  email_processing_body?: string
-  email_returned_subject?: string
-  email_returned_body?: string
-  hiw_intro?: string
-  hiw_step1_title?: string
-  hiw_step1_body?: string
-  hiw_step2_title?: string
-  hiw_step2_body?: string
-  hiw_step3_title?: string
-  hiw_step3_body?: string
-  hiw_step4_title?: string
-  hiw_step4_body?: string
-  hiw_closing?: string
 }
 
 const PRESETS = [
@@ -75,23 +52,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
   const [message, setMessage] = useState(settings?.pause_message ?? '')
   const [loading, setLoading] = useState(false)
 
-  const [pendingSubject, setPendingSubject] = useState(settings?.email_pending_subject ?? 'Recebemos o teu pedido — Jafui Ecobags')
-  const [pendingBody, setPendingBody] = useState(settings?.email_pending_body ?? 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.')
-  const [approvedSubject, setApprovedSubject] = useState(settings?.email_approved_subject ?? 'O teu pedido foi aprovado — Jafui Ecobags')
-  const [approvedBody, setApprovedBody] = useState(settings?.email_approved_body ?? 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.')
-  const [declinedSubject, setDeclinedSubject] = useState(settings?.email_declined_subject ?? 'Atualização sobre o teu pedido — Jafui Ecobags')
-  const [declinedBody, setDeclinedBody] = useState(settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.')
-  const [sentSubject, setSentSubject] = useState(settings?.email_sent_subject ?? 'A tua encomenda seguiu viagem — Jafui Ecobags')
-  const [sentBody, setSentBody] = useState(settings?.email_sent_body ?? 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.')
-  const [processingSubject, setProcessingSubject] = useState(settings?.email_processing_subject ?? 'Pagamento recebido — Já Fui Ecobags')
-  const [processingBody, setProcessingBody] = useState(settings?.email_processing_body ?? 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.')
-  const [returnedSubject, setReturnedSubject] = useState(settings?.email_returned_subject ?? 'Recebemos a tua devolução — Já Fui Ecobags')
-  const [returnedBody, setReturnedBody] = useState(settings?.email_returned_body ?? 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.')
-  // The two newer emails have columns only once the order-statuses
-  // migration has run; until then they are left out of the save, so the
-  // rest of the page still saves.
-  const hasNewEmails = !!settings && 'email_processing_subject' in settings
-
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setTitle(preset.title)
     setMessage(preset.message)
@@ -108,22 +68,6 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
         is_paused: mode === 'paused',
         pause_title: title,
         pause_message: message,
-        email_pending_subject: pendingSubject,
-        email_pending_body: pendingBody,
-        email_approved_subject: approvedSubject,
-        email_approved_body: approvedBody,
-        email_declined_subject: declinedSubject,
-        email_declined_body: declinedBody,
-        email_sent_subject: sentSubject,
-        email_sent_body: sentBody,
-        ...(hasNewEmails
-          ? {
-              email_processing_subject: processingSubject,
-              email_processing_body: processingBody,
-              email_returned_subject: returnedSubject,
-              email_returned_body: returnedBody,
-            }
-          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1)
@@ -272,87 +216,21 @@ export function SiteSettingsForm({ settings }: { settings: Settings | null }) {
 
       <Separator className="bg-gray-100" />
 
-      {/* Email templates */}
-      <div className="space-y-6">
-        <div>
-          <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Templates de Email</p>
-          <p className="text-[13px] text-gray-600">Personaliza as mensagens enviadas aos clientes em cada fase da encomenda.</p>
-        </div>
-
-        {[
-          {
-            label: '1 — Pedido Recebido (pendente aprovação)',
-            subject: pendingSubject,
-            onSubject: setPendingSubject,
-            body: pendingBody,
-            onBody: setPendingBody,
-          },
-          {
-            label: '2 — Pedido Aprovado (detalhes de pagamento)',
-            subject: approvedSubject,
-            onSubject: setApprovedSubject,
-            body: approvedBody,
-            onBody: setApprovedBody,
-          },
-          {
-            label: '3 — Pedido Recusado',
-            subject: declinedSubject,
-            onSubject: setDeclinedSubject,
-            body: declinedBody,
-            onBody: setDeclinedBody,
-          },
-          {
-            label: '4 — Pagamento Recebido (em processamento)',
-            subject: processingSubject,
-            onSubject: setProcessingSubject,
-            body: processingBody,
-            onBody: setProcessingBody,
-            isNew: true,
-          },
-          {
-            label: '5 — Encomenda Enviada / Entregue',
-            subject: sentSubject,
-            onSubject: setSentSubject,
-            body: sentBody,
-            onBody: setSentBody,
-          },
-          {
-            label: '6 — Encomenda Devolvida',
-            subject: returnedSubject,
-            onSubject: setReturnedSubject,
-            body: returnedBody,
-            onBody: setReturnedBody,
-            isNew: true,
-          },
-        ].map((t) => (
-          <div key={t.label} className="space-y-3 p-4 bg-white border border-gray-200 rounded-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 font-medium">{t.label}</p>
-            {'isNew' in t && !hasNewEmails && (
-              <p className="text-xs text-amber-700">
-                Ainda não se pode guardar: falta correr a migração 2026-11-19-order-statuses.sql. Até lá, o email usa este texto.
-              </p>
-            )}
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Assunto</Label>
-              <Input value={t.subject} onChange={(e) => t.onSubject(e.target.value)} className={`${inputClass} h-9`} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className={labelClass}>Mensagem</Label>
-              <Textarea value={t.body} onChange={(e) => t.onBody(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <Separator className="bg-gray-100" />
-
-      {/* Como Funciona moved to Textos do Site — kept as a pointer so nobody
-          goes looking for it here. */}
-      <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm">
-        <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Textos das páginas</p>
+      {/* The emails and Como Funciona moved to Textos — kept as a pointer so
+          nobody goes looking for them here. */}
+      <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-2">
+        <p className="text-sm font-semibold text-[#0D0D0D]">Emails e textos das páginas</p>
+        <p className="text-[13px] text-gray-600 leading-relaxed">
+          Todos os textos dos emails que os clientes recebem (o assunto, o título, a mensagem e
+          as outras linhas de cada um) estão em{' '}
+          <a href="/admin/content#emails" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
+            Textos → Emails
+          </a>
+          .
+        </p>
         <p className="text-[13px] text-gray-600 leading-relaxed">
           Os textos da página &ldquo;Como Funciona&rdquo;, da página inicial, do
-          &ldquo;Sobre&rdquo; e do rodapé passaram para a secção{' '}
+          &ldquo;Sobre&rdquo; e do rodapé estão na secção{' '}
           <a href="/admin/content" className="text-[#0D0D0D] underline hover:text-[#5C4030]">
             Textos
           </a>{' '}

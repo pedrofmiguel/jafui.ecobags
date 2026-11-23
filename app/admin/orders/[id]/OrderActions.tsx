@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { OrderStatus } from '@/types'
+import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 
 type Action = 'approve' | 'decline' | 'check' | 'markPaid' | 'process' | 'ship' | 'return'
 
@@ -92,9 +93,9 @@ export function OrderActions({
   zoneLabel?: string | null
   /** True when that zone (or no zone) has no prices set. */
   unpriced?: boolean
-  /** Approved orders: when the 48 hours to pay end, in Lisbon time. */
+  /** Approved orders: when the hours to pay end, in Lisbon time. */
   paymentDueLabel?: string | null
-  /** Approved orders: those 48 hours have passed. */
+  /** Approved orders: those hours have passed. */
   paymentExpired?: boolean
   /** Paid by hand (MB Way, cash...), so a refund is hers to make. */
   paidManually?: boolean
@@ -312,7 +313,7 @@ export function OrderActions({
         <Step title="Começar a preparar">
           <p className="text-xs text-gray-500 leading-relaxed">
             Passa a encomenda a «Em processamento». O cliente recebe um email a dizer que o pagamento foi
-            recebido e que a encomenda está a ser preparada (o texto muda-se em Definições).
+            recebido e que a encomenda está a ser preparada (o texto muda-se em Textos → Emails).
           </p>
           <button onClick={handleProcess} disabled={busy} className={primary}>
             {loading === 'process' ? 'A atualizar...' : 'Passar a Em processamento'}
@@ -349,8 +350,8 @@ export function OrderActions({
         )}
         <p className="text-xs text-gray-500 leading-relaxed">
           {paymentExpired
-            ? `As 48 horas para pagar acabaram${paymentDueLabel ? ` a ${paymentDueLabel}` : ''} e o link de pagamento já não funciona. Carrega em «Verificar pagamento» para confirmar; se não houver pagamento, cancela a encomenda em baixo. O cliente recebe um email a dizer que o prazo para pagar acabou.`
-            : `O cliente tem${paymentDueLabel ? ` até ${paymentDueLabel}` : ' 48 horas'} para pagar; depois o link deixa de funcionar. Quando paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e aqui ainda não aparece, carrega em «Verificar pagamento».`}
+            ? `As ${PAYMENT_WINDOW_HOURS} horas para pagar acabaram${paymentDueLabel ? ` a ${paymentDueLabel}` : ''} e o link de pagamento já não funciona. Carrega em «Verificar pagamento» para confirmar; se não houver pagamento, cancela a encomenda em baixo. O cliente recebe um email a dizer que o prazo para pagar acabou.`
+            : `O cliente tem${paymentDueLabel ? ` até ${paymentDueLabel}` : ` ${PAYMENT_WINDOW_HOURS} horas`} para pagar; depois o link deixa de funcionar. Quando paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e aqui ainda não aparece, carrega em «Verificar pagamento».`}
         </p>
         <div className="flex flex-wrap gap-3">
           <button onClick={handleCheck} disabled={busy} className={primary}>

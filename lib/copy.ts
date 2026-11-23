@@ -241,7 +241,7 @@ export const HOW_IT_WORKS_DEFAULTS = {
     },
     {
       title: 'Confirmação',
-      body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.',
+      body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 24 horas para este processo.',
     },
   ] as HowItWorksStep[],
   closingTitle: 'Porquê este processo?',
@@ -406,22 +406,21 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
     name: '1 — A Nossa Essência',
     hint: 'As fotografias passam numa galeria com setas. Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "A Nossa *Essência*"',
   },
-  { id: 'paixao', name: '2 — Paixão pela Transformação' },
-  { id: 'tecidos', name: '3 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
+  { id: 'tecidos', name: '2 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
   {
     id: 'unico',
-    name: '4 — Único e Artesanal',
+    name: '3 — Único e Artesanal',
     hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+  },
+  { id: 'filosofia', name: '4 — Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
+  {
+    id: 'nome',
+    name: '5 — Porquê "Já Fui"?',
+    hint: 'O texto aparece como uma citação, assinada "— Atelier Já Fui". O título não aparece no ecrã, só para quem usa leitor de ecrã.',
   },
   {
     id: 'criamos',
-    name: '5 — O Que Criamos',
+    name: '6 — O Que Criamos',
     hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
-  },
-  { id: 'filosofia', name: '6 — Filosofia Desperdício Zero', hint: 'Dois blocos de texto: título e descrição de cada um' },
-  {
-    id: 'nome',
-    name: '7 — Citação final',
-    hint: 'O texto aparece como uma citação, assinada "— Atelier Já Fui". O título não aparece no ecrã, só para quem usa leitor de ecrã.',
   },
 ]

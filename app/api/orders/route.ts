@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
-import { pendingEmail, emailText } from '@/lib/email-templates'
+import { pendingEmail, emailText, emailSubject } from '@/lib/email-templates'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
@@ -350,15 +350,10 @@ export async function POST(req: NextRequest) {
       if (rpcError) console.error('Coupon usage increment failed:', rpcError)
     }
 
-    // Fetch email template
-    const { data: settings } = await supabase
-      .from('site_settings')
-      .select('email_pending_subject, email_pending_body, copy')
-      .eq('id', 1)
-      .single()
-
-    const subject = settings?.email_pending_subject ?? 'Recebemos o teu pedido — Jafui Ecobags'
-    const bodyText = settings?.email_pending_body ?? 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.'
+    // The email's texts (Textos → Emails). `*`: the older subject and
+    // message columns still count where nothing newer was saved.
+    const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
+    const text = emailText(settings)
 
     const orderTotal = Math.round(total * 100) / 100
 
@@ -366,15 +361,14 @@ export async function POST(req: NextRequest) {
     try {
       await sendEmail(
         customer.email,
-        subject,
+        emailSubject(text.pendingSubject, order.id, customer.name),
         pendingEmail({
           customerName: customer.name,
           orderId: order.id,
           items: validatedItems,
           total: orderTotal,
           discount: discount > 0 ? discount : undefined,
-          bodyText,
-          text: emailText(settings?.copy),
+          text,
         })
       )
     } catch (emailErr) {

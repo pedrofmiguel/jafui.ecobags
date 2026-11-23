@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
-import { sentEmail, emailText } from '@/lib/email-templates'
-
-const DEFAULT_SUBJECT = 'A tua encomenda seguiu viagem — Jafui Ecobags'
-const DEFAULT_BODY =
-  'A tua encomenda já saiu do atelier! Vais recebê-la em breve.'
+import { sentEmail, emailText, emailSubject } from '@/lib/email-templates'
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -53,26 +49,23 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'A encomenda já não estava pendente de envio.' }, { status: 409 })
   }
 
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('email_sent_subject, email_sent_body, copy')
-    .eq('id', 1)
-    .single()
+  // `*`: the older subject and message columns still count (emailText).
+  const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
+  const text = emailText(settings)
 
   const isMail = order.shipping_method === 'mail'
 
   try {
     await sendEmail(
       order.customer_email,
-      settings?.email_sent_subject ?? DEFAULT_SUBJECT,
+      emailSubject(text.sentSubject, order.id, order.customer_name),
       sentEmail({
         customerName: order.customer_name,
         orderId: order.id,
         items: order.items,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
-        bodyText: settings?.email_sent_body ?? DEFAULT_BODY,
-        text: emailText(settings?.copy),
+        text,
         isMail,
       })
     )

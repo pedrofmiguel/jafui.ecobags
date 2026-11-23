@@ -8,24 +8,21 @@ import {
   foldLegacyText,
   type LegacyHowItWorks,
 } from '@/lib/copy'
+import { foldEmailColumns, heldEmailColumns } from '@/lib/email-templates'
 
 export default async function AdminContentPage() {
   const supabase = await createClient()
   const [{ data }, { data: types }] = await Promise.all([
-    supabase
-      .from('site_settings')
-      .select(
-        'copy, hiw_intro, hiw_step1_title, hiw_step1_body, hiw_step2_title, hiw_step2_body, hiw_step3_title, hiw_step3_body, hiw_step4_title, hiw_step4_body, hiw_closing'
-      )
-      .eq('id', 1)
-      .single(),
+    // `*`: the old Como Funciona fields and the old email subject and
+    // message columns, whichever of them this database has.
+    supabase.from('site_settings').select('*').eq('id', 1).single(),
     // For Sobre's O Que Criamos: which Tipos de Produto each piece opens the Loja on.
     supabase.from('product_categories').select('id, name').order('sort_order').order('name'),
   ])
 
-  // Texts saved under the old named fields move into `text`, so each text has
-  // one field here and is saved in one place.
-  const copy = foldLegacyText(shareAboutPhotos(normaliseCopy(data?.copy)))
+  // Texts saved under the old named fields and columns move into `text`, so
+  // each text has one field here and is saved in one place.
+  const copy = foldEmailColumns(foldLegacyText(shareAboutPhotos(normaliseCopy(data?.copy))), data)
   const legacy = (data as LegacyHowItWorks) ?? null
 
   return (
@@ -43,6 +40,7 @@ export default async function AdminContentPage() {
         }}
         defaults={{ pt: getDictionary('pt'), en: getDictionary('en') }}
         productTypes={(types ?? []) as { id: string; name: string }[]}
+        oldEmailColumns={heldEmailColumns(data)}
       />
     </div>
   )
