@@ -242,12 +242,15 @@ const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]
 const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
 const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
-const B35 = `text-[max(17px,calc(35*var(--s)))] ${BODY_LEADING}`
 const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
-const B25 = `text-[max(17px,calc(25*var(--s)))] ${BODY_LEADING}`
 const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
 const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
 const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
+// The client's own long paragraphs (Único, Porquê "Já Fui"?) at the frame's
+// 0.88 ran line into line, so they are set more openly (24 Nov 2026).
+const PROSE_LEADING = 'leading-[1.2] lg:leading-[1.15]'
+const P30 = `text-[max(17px,calc(30*var(--s)))] ${PROSE_LEADING}`
+const P28 = `text-[max(17px,calc(28*var(--s)))] ${PROSE_LEADING}`
 
 const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
 
@@ -1055,7 +1058,7 @@ function Composition({ s }: { s: SectionDef }) {
           <Rise>
             <Title s={s} className={`md:max-w-[max(420px,calc(849*var(--s)))] ${T70}`} />
           </Rise>
-          <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(550*var(--s)))] ${B25}`}>
+          <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(680*var(--s)))] ${P28}`}>
             <Paragraphs text={s.body} />
             {s.cite && <p className="mt-[0.88em]">— {s.cite}</p>}
           </Rise>
@@ -1092,7 +1095,7 @@ function Composition({ s }: { s: SectionDef }) {
             <Title s={s} className={`mt-[max(12px,calc(28*var(--s)))] ${T50}`} />
           </Rise>
           <Rise d={150} className="mt-8 md:mt-0 md:max-w-[max(280px,calc(490*var(--s)))]">
-            <Paragraphs text={s.body} className={B35} />
+            <Paragraphs text={s.body} className={P30} />
           </Rise>
         </div>
       )
