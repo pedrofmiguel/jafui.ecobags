@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { resolveHowItWorks, normaliseCopy, type LegacyHowItWorks } from '@/lib/copy'
 import { getLocale, getT } from '@/lib/i18n/server'
+import { accent } from '@/lib/accents'
 
 export const revalidate = 60
 
@@ -37,23 +38,27 @@ export default async function ComoFuncionaPage() {
   )
 
   return (
-    <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
-
-      <header className="rise max-w-[52ch] mb-20 sm:mb-28">
-        <p className="text-[11px] text-ink-faint mb-4">{s.eyebrow}</p>
-        <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] text-ink mb-6">
-          {s.title}
-        </h1>
-        <p className="text-[14px] text-ink-muted leading-[1.6] whitespace-pre-line">{s.intro}</p>
+    <div>
+      {/* The opening on the front page's sand, so the page starts in the
+          site's colours rather than on bare white. */}
+      <header className="bg-jf-sand text-jf-ink">
+        <div className="rise max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-16 sm:pb-20">
+          <div className="max-w-[52ch]">
+            <p className="text-[11px] text-jf-ink-soft mb-4">{s.eyebrow}</p>
+            <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] mb-6">{s.title}</h1>
+            <p className="text-[14px] text-jf-ink-soft leading-[1.6] whitespace-pre-line">{s.intro}</p>
+          </div>
+        </div>
       </header>
 
-      <div className="rise" style={{ animationDelay: '100ms' }}>
+      <div className="rise max-w-[1100px] mx-auto px-6 sm:px-8 pt-12 sm:pt-16 pb-20 sm:pb-28" style={{ animationDelay: '100ms' }}>
         {s.steps.map((step, i) => (
           <article
             key={`${i}-${step.title}`}
-            className="grid grid-cols-12 gap-x-6 gap-y-3 py-8 sm:py-10 border-t border-border"
+            className="grid grid-cols-12 gap-x-6 gap-y-3 py-8 sm:py-10 border-t border-border first:border-t-0"
           >
-            <p className="col-span-12 sm:col-span-2 text-[22px] sm:text-[26px] leading-none text-ink-faint tabular-nums">
+            {/* The numerals take the front page's accents in turn. */}
+            <p className={`col-span-12 sm:col-span-2 text-[22px] sm:text-[26px] leading-none tabular-nums ${accent(i)}`}>
               {String(i + 1).padStart(2, '0')}.
             </p>
             <div className="col-span-12 sm:col-span-9 sm:col-start-4">
@@ -66,23 +71,24 @@ export default async function ComoFuncionaPage() {
         ))}
       </div>
 
-      {/* Grouped by a rule and space rather than boxed. A bordered panel was
-          the only framed object on the page and read as a warning notice. */}
-      <section className="rise grid grid-cols-12 gap-x-6 gap-y-3 pt-10 mt-4 border-t border-ink">
-        <h2 className="col-span-12 sm:col-span-3 text-[15px] text-ink tracking-[-0.01em]">
-          {s.closingTitle}
-        </h2>
-        <p className="col-span-12 sm:col-span-8 sm:col-start-4 text-[14px] text-ink-muted leading-[1.6] whitespace-pre-line max-w-[58ch]">
-          {s.closing}
-        </p>
+      {/* The closing note as a band of Sobre's olive, the way Sobre sets its
+          slides: one strong colour to end on, with the way to the Loja in it. */}
+      <section className="bg-[#677D36] text-white">
+        <div className="max-w-[1100px] mx-auto px-6 sm:px-8 py-16 sm:py-24 grid grid-cols-12 gap-x-6 gap-y-5">
+          <h2 className="col-span-12 sm:col-span-3 text-[24px] sm:text-[28px] leading-[1.15] tracking-[-0.02em]">
+            {s.closingTitle}
+          </h2>
+          <div className="col-span-12 sm:col-span-8 sm:col-start-5">
+            <p className="text-[15px] leading-[1.6] whitespace-pre-line max-w-[58ch]">{s.closing}</p>
+            <Link
+              href="/products"
+              className="inline-block mt-10 border border-white text-white text-[13px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-[#677D36] active:scale-[0.96]"
+            >
+              {s.cta}
+            </Link>
+          </div>
+        </div>
       </section>
-
-      <Link
-        href="/products"
-        className="inline-block mt-16 border border-ink text-ink text-[13px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-      >
-        {s.cta}
-      </Link>
     </div>
   )
 }
