@@ -149,6 +149,10 @@ export const SECTIONS: SectionDef[] = [
     id: 'nome',
     layout: 'text',
     tone: 'ochre',
+    // A photograph beside the text (client, 25 Nov 2026): hers at the market
+    // stall until she uploads another in Textos.
+    slots: 1,
+    images: ['/about/nome/fundadora.webp'],
     title: 'Porquê "Já Fui"?',
     body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
     cite: 'Atelier Já Fui',
@@ -210,6 +214,7 @@ const PHOTO_LAYOUTS: Partial<Record<Layout, { fixed: boolean; captions: boolean 
   feature: { fixed: false, captions: true },
   catalogue: { fixed: true, captions: false },
   split: { fixed: true, captions: false },
+  text: { fixed: true, captions: false },
 }
 
 /**
@@ -250,7 +255,8 @@ const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.0
 // 0.88 ran line into line, so they are set more openly (24 Nov 2026).
 const PROSE_LEADING = 'leading-[1.2] lg:leading-[1.15]'
 const P30 = `text-[max(17px,calc(30*var(--s)))] ${PROSE_LEADING}`
-const P28 = `text-[max(17px,calc(28*var(--s)))] ${PROSE_LEADING}`
+// Porquê "Já Fui"?: asked bigger twice by the client (25, then 28).
+const P36 = `text-[max(19px,calc(36*var(--s)))] ${PROSE_LEADING}`
 
 const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
 
@@ -1051,19 +1057,30 @@ function Composition({ s }: { s: SectionDef }) {
       )
 
     // The frame's first slide: the title, then the text under it, signed
-    // when there is someone to sign it.
-    case 'text':
-      return (
+    // when there is someone to sign it; a photograph beside it where the
+    // section has a place for one (Porquê "Já Fui"?), under it on a phone.
+    case 'text': {
+      const words = (
         <>
           <Rise>
             <Title s={s} className={`md:max-w-[max(420px,calc(849*var(--s)))] ${T70}`} />
           </Rise>
-          <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(680*var(--s)))] ${P28}`}>
+          <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(820*var(--s)))] ${P36}`}>
             <Paragraphs text={s.body} />
             {s.cite && <p className="mt-[0.88em]">— {s.cite}</p>}
           </Rise>
         </>
       )
+      if (!s.slots) return words
+      return (
+        <div className="md:flex md:items-center md:justify-between md:gap-x-[calc(80*var(--s))]">
+          <div className="md:min-w-0 md:flex-1">{words}</div>
+          <Rise d={200} className="mt-10 max-w-sm md:mt-0 md:max-w-none md:flex-shrink-0 md:w-[calc(400*var(--s))]">
+            <OpenablePhoto src={images[0]} ratio="aspect-[3/4]" sizes="(max-width: 768px) 100vw, 30vw" />
+          </Rise>
+        </div>
+      )
+    }
 
     // Heading, then the cards in three columns: a big number, a blank line,
     // then the card's title and its text run together.

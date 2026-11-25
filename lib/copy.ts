@@ -455,7 +455,7 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
   {
     id: 'nome',
     name: '5 — Porquê "Já Fui"?',
-    hint: 'O título em cima e o texto por baixo, assinado "— Atelier Já Fui".',
+    hint: 'O título em cima, o texto por baixo, assinado "— Atelier Já Fui", e uma fotografia ao lado.',
   },
   {
     id: 'criamos',

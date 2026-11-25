@@ -93,8 +93,11 @@ function Section({
 
 const photoCount = (n: number) => `${n} ${n === 1 ? 'fotografia' : 'fotografias'}`
 
-/** What a Sobre section does with photographs, in her terms. */
-function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean): string {
+/**
+ * What a Sobre section does with photographs, in her terms. `builtIn`: the
+ * section comes with a photograph of its own, shown until she uploads one.
+ */
+function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean, builtIn: boolean): string {
   if (perPiece) {
     return 'Uma fotografia por peça, pela ordem da lista: a 1.ª que juntares fica na peça 1, a 2.ª na peça 2, e assim por diante. Até lá, cada peça mostra a fotografia de exemplo do design, ou um espaço cinzento onde não há.'
   }
@@ -102,7 +105,9 @@ function photoHelp(photos: { slots: number; max?: number }, perPiece: boolean): 
     photos.max !== undefined
       ? `Esta secção tem lugar para ${photoCount(photos.max)}.`
       : `Esta secção foi desenhada para ${photoCount(photos.slots)}, mas podes juntar mais.`
-  return `${fit} Enquanto não juntares nenhuma, aparecem espaços cinzentos no lugar delas.`
+  return builtIn
+    ? `${fit} Enquanto não juntares nenhuma, aparece a que veio com o site.`
+    : `${fit} Enquanto não juntares nenhuma, aparecem espaços cinzentos no lugar delas.`
 }
 
 function Field({
@@ -776,6 +781,9 @@ export function ContentForm({
             const images = copy.pt?.about?.[slide.id]?.images ?? []
             const ptCaptions = copy.pt?.about?.[slide.id]?.captions
             const room = photos?.max === undefined ? undefined : photos.max - images.length
+            // A single photograph the section comes with (not O Que Criamos's,
+            // one per piece): shown here while she has not uploaded her own.
+            const builtIn = original.layout !== 'catalogue' && photos?.max === 1 ? original.images?.[0] : undefined
 
             return (
               <div
@@ -886,12 +894,23 @@ export function ContentForm({
                       Fotografias
                     </p>
                     <p className="text-xs text-gray-500">
-                      {photoHelp(photos, original.layout === 'catalogue')}
+                      {photoHelp(photos, original.layout === 'catalogue', !!builtIn)}
                       {isEn &&
                         photos.captions &&
                         ' As fotografias são as mesmas nas duas línguas; aqui só traduzes as legendas.'}
                     </p>
                     <div className="space-y-3">
+                      {/* The section's own photograph, on the site until she uploads one. */}
+                      {builtIn && images.length === 0 && (
+                        <div className="flex gap-3 items-center">
+                          <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
+                            <Image src={builtIn} alt="" fill sizes="80px" className="object-cover" />
+                          </div>
+                          <p className="text-xs text-gray-600">
+                            A fotografia que está no site agora. Junta outra em baixo para a trocar.
+                          </p>
+                        </div>
+                      )}
                       {images.map((src, i) => (
                         <div key={src} className="flex gap-3 items-start">
                           <div className="relative w-20 h-20 rounded-sm overflow-hidden bg-gray-100 flex-shrink-0">
