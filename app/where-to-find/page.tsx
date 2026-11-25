@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { getT } from '@/lib/i18n/server'
+import { getSiteCopy, getT } from '@/lib/i18n/server'
+import { MarketsPoster } from '@/components/where/MarketsPoster'
 import { isMapsLink, mapsUrl } from '@/lib/maps'
 import { ArrowUpRight } from 'lucide-react'
 import type { StoreLocation } from '@/types'
@@ -11,6 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.meta.whereToFindTitle, description: t.meta.whereToFindDescription }
 }
 export const revalidate = 3600
+
+const SECTION_TITLE = 'mb-6 sm:mb-8 text-[20px] sm:text-[24px] leading-[1.2] tracking-[-0.01em] text-ink'
 
 /** An address without any line that is a link: some were pasted with the Maps URL in them. */
 function plainAddress(address: string) {
@@ -33,16 +36,21 @@ function plainAddress(address: string) {
  * itself a Google Maps link is not printed again: that was a second Maps
  * link, spelled out as a raw URL over several lines. The page ends with the
  * way to the online Loja, for anyone who cannot get to a market.
+ *
+ * Above the list, when she has put one up in Localizações: the month's
+ * markets, as the image she posts on Instagram. The list is then the shops
+ * that resell her pieces, under a title of its own.
  */
 export default async function WhereToFindPage() {
   const supabase = await createClient()
-  const t = await getT()
-  const { data } = await supabase
-    .from('store_locations')
-    .select('*')
-    .order('name')
+  const [t, copy, { data }] = await Promise.all([
+    getT(),
+    getSiteCopy(),
+    supabase.from('store_locations').select('*').order('name'),
+  ])
 
   const stores: StoreLocation[] = data ?? []
+  const markets = copy?.pt?.markets
 
   return (
     <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
@@ -53,6 +61,26 @@ export default async function WhereToFindPage() {
           {t.whereToFind.title}
         </h1>
       </header>
+
+      {markets?.image && (
+        <section className="rise mb-20 sm:mb-28" aria-labelledby="mercados">
+          <h2 id="mercados" className={SECTION_TITLE}>
+            {t.whereToFind.marketsTitle}
+          </h2>
+          <MarketsPoster
+            src={markets.image}
+            // Saved with the image; an Instagram portrait post until then.
+            width={markets.width ?? 1080}
+            height={markets.height ?? 1350}
+            alt={t.whereToFind.marketsTitle}
+            openLabel={t.whereToFind.marketsOpen}
+          />
+        </section>
+      )}
+
+      <h2 className={`rise ${SECTION_TITLE}`} style={{ animationDelay: '60ms' }}>
+        {t.whereToFind.storesTitle}
+      </h2>
 
       {stores.length === 0 ? (
         <p className="py-24 text-center text-[13px] text-ink-muted">{t.whereToFind.empty}</p>

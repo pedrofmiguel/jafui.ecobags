@@ -410,11 +410,14 @@ export const TEXT_GROUPS: TextGroup[] = [
   {
     id: 'onde-estamos',
     title: 'Onde Estamos',
-    where: 'A página dos mercados e lojas. Os locais em si mudam-se em Localizações.',
+    where:
+      'A página dos mercados e lojas. A imagem dos mercados do mês e as lojas em si mudam-se em Localizações.',
     fields: [
       { key: 'whereToFind.eyebrow', label: 'Linha pequena por cima do título' },
       { key: 'whereToFind.title', label: 'Título' },
-      { key: 'whereToFind.empty', label: 'Quando ainda não há locais' },
+      { key: 'whereToFind.marketsTitle', label: 'Título por cima da imagem dos mercados do mês' },
+      { key: 'whereToFind.storesTitle', label: 'Título por cima da lista das lojas' },
+      { key: 'whereToFind.empty', label: 'Quando ainda não há lojas na lista' },
       { key: 'whereToFind.viewMap', label: 'Link para o mapa, em cada local' },
       { key: 'whereToFind.shopNote', label: 'Frase por cima do botão para a Loja' },
       { key: 'whereToFind.shopLink', label: 'Botão para a Loja' },
@@ -765,7 +768,7 @@ export const TEXT_PAGES: TextPage[] = [
   {
     slug: 'onde-estamos',
     title: 'Onde Estamos',
-    summary: 'Os títulos da página dos mercados e lojas.',
+    summary: 'Os títulos da página dos mercados do mês e das lojas de revenda.',
     area: 'site',
     blocks: ['onde-estamos'],
   },

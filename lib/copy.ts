@@ -129,6 +129,19 @@ export interface SiteCopy {
    * lists them). Shared by both languages, so kept on the Portuguese slice.
    */
   home?: HomePhotosCopy
+  /**
+   * Onde Estamos' "Mercados do mês": the image she posts on Instagram each
+   * month, uploaded in Localizações. Shared by both languages, so kept on
+   * the Portuguese slice.
+   */
+  markets?: MarketsCopy
+}
+
+/** The month's markets image, with its size so the page keeps its place while it loads. */
+export interface MarketsCopy {
+  image?: string
+  width?: number
+  height?: number
 }
 
 /** Photograph addresses keyed by piece id ("rust") and by slot name ("cortina"). */
@@ -231,6 +244,8 @@ export interface CopyOwnership {
   howItWorks?: boolean
   /** The front page's photographs (Portuguese slice only). */
   home?: boolean
+  /** Onde Estamos' markets of the month image (Portuguese slice only). */
+  markets?: boolean
 }
 
 /**
@@ -255,6 +270,7 @@ export function mergeOwnedCopy(base: LocalisedCopy, edited: LocalisedCopy, owned
     if (owned.about) slice.about = from.about
     if (owned.howItWorks) slice.howItWorks = from.howItWorks
     if (owned.home && locale === 'pt') slice.home = from.home
+    if (owned.markets && locale === 'pt') slice.markets = from.markets
     out[locale] = slice
   }
   return out

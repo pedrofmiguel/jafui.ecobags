@@ -263,6 +263,12 @@ const pt = {
   whereToFind: {
     eyebrow: 'Encontra-nos pessoalmente',
     title: 'Onde Estamos',
+    /* Over the image she posts each month (Localizações). */
+    marketsTitle: 'Mercados do mês',
+    /* Over the list of shops that sell her pieces. */
+    storesTitle: 'Lojas de revenda',
+    /* Heard by screen readers on the markets image, which opens larger. */
+    marketsOpen: 'Ver a imagem maior',
     empty: 'Ainda sem localizações. Volta em breve.',
     viewMap: 'Ver no mapa',
     shopNote: 'Não consegues vir a um mercado? Todas as peças estão também na loja online.',
@@ -633,6 +639,9 @@ const en: Dictionary = {
   whereToFind: {
     eyebrow: 'Find us in person',
     title: 'Where We Are',
+    marketsTitle: 'Markets of the month',
+    storesTitle: 'Resale stores',
+    marketsOpen: 'See the image larger',
     empty: 'No locations yet. Check back soon.',
     viewMap: 'View on map',
     shopNote: "Can't make it to a market? Every piece is in the online shop too.",
