@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { galleryFor, isSoldOut, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
+import { tagName } from '@/lib/tags'
 
 interface ProductInteractiveProps {
   product: Product
@@ -236,7 +237,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                     key={tag.id}
                     className="inline-flex items-center h-[22px] px-3 rounded-full border border-ink text-[10px] tracking-[0.12em] uppercase text-ink"
                   >
-                    {tag.name}
+                    {tagName(tag, locale)}
                   </span>
                 ))}
               </div>

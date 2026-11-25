@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { slugify } from '@/lib/slug'
 import { variantImages } from '@/lib/products'
@@ -471,7 +472,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
                 handleAddTag()
               }
             }}
-            placeholder="Nova tag..."
+            placeholder="Nova tag, em português..."
             className={`${inputClass} h-9 max-w-56`}
           />
           <button
@@ -484,7 +485,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           </button>
         </div>
         <p className="text-xs text-gray-500">
-          A tag fica disponível para todos os produtos.
+          A tag fica disponível para todos os produtos. O nome em inglês junta-se depois, em{' '}
+          <Link href="/admin/tags" className="underline hover:text-[#0D0D0D]">
+            Tags
+          </Link>
+          .
         </p>
       </div>
 

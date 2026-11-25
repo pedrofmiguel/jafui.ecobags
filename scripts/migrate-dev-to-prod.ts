@@ -102,7 +102,7 @@ async function all(db: SupabaseClient, table: string, columns = '*'): Promise<Ro
 // never reach prod.
 const COLUMNS = {
   product_categories: ['name', 'weight_g', 'sort_order'],
-  tags: ['name', 'slug', 'type'],
+  tags: ['name', 'name_en', 'slug', 'type'],
   collections: ['name', 'slug', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'accent_color'],
   products: ['name', 'slug', 'description', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
   product_variants: ['product_id', 'type', 'label', 'value', 'stock', 'price_modifier', 'image', 'images', 'color', 'category_id', 'is_active'],
@@ -205,7 +205,7 @@ async function main() {
   if (prod) {
     const needed: Record<string, string> = {
       product_categories: 'id, name, weight_g, sort_order',
-      tags: 'id, name, slug, type',
+      tags: 'id, ' + COLUMNS.tags.join(', '),
       collections: 'id, ' + COLUMNS.collections.join(', '),
       products: 'id, ' + COLUMNS.products.join(', '),
       product_variants: 'id, ' + COLUMNS.product_variants.join(', '),

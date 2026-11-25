@@ -51,7 +51,7 @@ export default async function CollectionPage({ params }: PageProps) {
 
   const { data: rows } = await supabase
     .from('products')
-    .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*)')
+    .select('*, product_tags(tag_id, tags(*)), product_variants(*)')
     .eq('collection_id', collection.id)
     .eq('is_active', true)
     .order('created_at', { ascending: false })

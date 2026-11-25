@@ -62,6 +62,10 @@ alter table tags drop constraint if exists tags_type_check;
 alter table tags add constraint tags_type_check
   check (type in ('collection', 'product_type'));
 
+-- Folded in from migrations/2026-11-24-tag-english.sql: the English name,
+-- shown on the English site (the Portuguese one while it is empty).
+alter table tags add column if not exists name_en text;
+
 -- Product types. weight_g drives the shipping estimate.
 create table if not exists product_categories (
   id uuid primary key default gen_random_uuid(),
