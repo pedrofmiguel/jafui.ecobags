@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { canOpen, roleFor } from '@/lib/staff'
 
 function makeSupabase(request: NextRequest, response: NextResponse) {
   return createServerClient(
@@ -36,11 +37,20 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── Admin auth guard ────────────────────────────────────────────────────
+  // Signed in is not enough: the account needs a backoffice role, and the
+  // role must open this page (lib/staff.ts). The database enforces the same.
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
     const supabase = makeSupabase(request, response)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       return NextResponse.redirect(new URL('/admin/login', request.url))
+    }
+    const role = await roleFor(supabase)
+    if (!role) {
+      return NextResponse.redirect(new URL('/admin/login?acesso=sem', request.url))
+    }
+    if (!canOpen(role, pathname)) {
+      return NextResponse.redirect(new URL('/admin', request.url))
     }
     return response
   }

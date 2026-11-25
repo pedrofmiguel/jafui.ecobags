@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { sentEmail, emailText, emailSubject } from '@/lib/email-templates'
@@ -13,9 +13,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { trackingNumber } = (await req.json().catch(() => ({}))) as { trackingNumber?: unknown }
   const tracking = typeof trackingNumber === 'string' ? trackingNumber.trim().slice(0, 80) : ''
 
-  const authClient = await createClient()
-  const { data: { user } } = await authClient.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Orders are for admin accounts only (lib/staff.ts).
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const supabase = createServiceClient()
 

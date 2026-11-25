@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { ProductForm } from '@/components/admin/ProductForm'
 import { notFound } from 'next/navigation'
+import { LastEdit } from '../../LastEdit'
 import type { Product, Tag } from '@/types'
 
 interface PageProps {
@@ -33,9 +34,10 @@ export default async function EditProductPage({ params }: PageProps) {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">
-        Editar: {product.name}
-      </h1>
+      <div className="mb-8 space-y-1">
+        <h1 className="text-xl font-semibold text-[#0D0D0D]">Editar: {product.name}</h1>
+        <LastEdit by={raw.edited_by} at={raw.edited_at} />
+      </div>
       <ProductForm
         product={product}
         tags={tags ?? []}
