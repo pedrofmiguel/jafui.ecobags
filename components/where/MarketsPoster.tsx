@@ -26,7 +26,9 @@ export function MarketsPoster({ src, width, height, alt, openLabel }: MarketsPos
         type="button"
         onClick={() => setOpen(0)}
         aria-label={`${alt}: ${openLabel}`}
-        className="block w-full max-w-[540px] cursor-zoom-in transition-[scale] duration-150 active:scale-[0.995]"
+        // A hairline round it: her posters are often white, like the page,
+        // and would otherwise have no edge.
+        className="block w-full max-w-[540px] border border-border cursor-zoom-in transition-[scale] duration-150 active:scale-[0.995]"
       >
         <Image
           src={src}
