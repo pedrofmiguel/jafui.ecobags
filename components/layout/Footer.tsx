@@ -1,10 +1,12 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { socialLinks } from '@/lib/social'
+import { COMPLAINTS_BOOK_URL, PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
 
 /**
  * Everything that was navigation is gone. The header already carries the
@@ -47,10 +49,29 @@ export function Footer() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        {/* 12px in the muted ink: at 11px in the faint grey it was barely legible. */}
-        <p className="text-[12px] text-ink-muted tabular-nums">
-          © {new Date().getFullYear()} {t.footer.rights}
-        </p>
+        {/* 12px in the muted ink: at 11px in the faint grey it was barely legible.
+            The small print sits beside the credit: the terms, the privacy
+            policy and the Livro de Reclamações, which the law asks every
+            shop in Portugal to link to. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <p className="text-[12px] text-ink-muted tabular-nums">
+            © {new Date().getFullYear()} {t.footer.rights}
+          </p>
+          <Link href={TERMS_PATH} className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
+            {t.footer.terms}
+          </Link>
+          <Link href={PRIVACY_PATH} className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
+            {t.footer.privacy}
+          </Link>
+          <a
+            href={COMPLAINTS_BOOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+          >
+            {t.footer.complaints}
+          </a>
+        </div>
 
         <div className="flex items-center gap-4 -mr-3">
           <a

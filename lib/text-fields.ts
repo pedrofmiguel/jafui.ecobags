@@ -64,6 +64,11 @@ export const PLACEHOLDERS: Record<string, string> = {
   numero: 'o número do pedido',
   example: 'um código postal verdadeiro desse país',
   seguimento: 'o número de seguimento que escreves ao marcar a encomenda como enviada',
+  empresa: 'o nome ou a empresa, em Termos e condições → Dados da loja',
+  nif: 'o NIF, em Termos e condições → Dados da loja',
+  morada: 'a morada, em Termos e condições → Dados da loja',
+  email: 'o email da loja (Redes sociais e email)',
+  horas: `as ${PAYMENT_WINDOW_HOURS} horas que o cliente tem para pagar`,
 }
 
 /** The labels every email box shares. */
@@ -89,7 +94,16 @@ export const TEXT_GROUPS: TextGroup[] = [
     id: 'rodape',
     title: 'Rodapé',
     where: 'O fundo de todas as páginas.',
-    fields: [{ key: 'footer.rights', label: 'Frase a seguir a «© 2026»' }],
+    fields: [
+      { key: 'footer.rights', label: 'Frase a seguir a «© 2026»' },
+      { key: 'footer.terms', label: 'Link para os Termos e condições' },
+      { key: 'footer.privacy', label: 'Link para a Política de privacidade' },
+      {
+        key: 'footer.complaints',
+        label: 'Link para o Livro de Reclamações',
+        help: 'Leva ao Livro de Reclamações Eletrónico (livroreclamacoes.pt), que todas as lojas em Portugal têm de mostrar no site.',
+      },
+    ],
   },
   {
     id: 'inicial',
@@ -123,6 +137,11 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'shop.manyProducts', label: 'Número de peças, quando são várias («3 produtos»)' },
       { key: 'shop.noResults', label: 'Quando não há nenhuma peça para mostrar' },
       { key: 'product.noImage', label: 'No lugar da fotografia, quando a peça ainda não tem nenhuma' },
+      {
+        key: 'product.options',
+        label: 'Debaixo de uma peça com variantes («6 opções»)',
+        help: '{count} é o número de variantes. Aparece quando as variantes não têm cor; com cores, aparecem as bolinhas das cores.',
+      },
     ],
   },
   {
@@ -285,6 +304,15 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'checkout.submit', label: 'Botão de fazer o pedido' },
         { key: 'checkout.submitting', label: 'O mesmo botão, enquanto o pedido é enviado' },
       ]),
+      ...inPart({ title: 'Por baixo do botão', hint: 'A frase que diz que, ao fazer o pedido, o cliente aceita os termos.' }, [
+        {
+          key: 'checkout.consent',
+          label: 'Frase',
+          help: '[termos] e [privacidade] são os links para as duas páginas, com os nomes que estão nas caixas abaixo: mantém-nos na frase.',
+        },
+        { key: 'checkout.consentTerms', label: 'Nome do link para os termos' },
+        { key: 'checkout.consentPrivacy', label: 'Nome do link para a privacidade' },
+      ]),
     ],
   },
   {
@@ -424,7 +452,7 @@ export const TEXT_GROUPS: TextGroup[] = [
     id: 'em-breve',
     title: 'Em Breve e pausa',
     where:
-      'Os ecrãs que aparecem quando pões o site em «Em breve» ou em pausa, nas Definições. O título e a mensagem da pausa mudam-se nas Definições.',
+      'Os ecrãs que aparecem quando pões o site em «Em breve» ou em pausa, nas Definições. O título e a mensagem da pausa mudam-se nas Definições; os textos do «Em breve» também se podem mudar lá, ao lado do botão que o liga.',
     fields: [
       ...inPart({ title: 'Ecrã «Em breve»' }, [
         { key: 'comingSoon.title', label: 'Título' },
@@ -440,8 +468,95 @@ export const TEXT_GROUPS: TextGroup[] = [
     where: 'O aviso que aparece em baixo na primeira visita ao site.',
     fields: [
       { key: 'cookies.text', label: 'Texto do aviso' },
-      { key: 'cookies.accept', label: 'Botão de aceitar' },
-      { key: 'cookies.decline', label: 'Botão de recusar' },
+      { key: 'cookies.accept', label: 'Botão que fecha o aviso' },
+      { key: 'cookies.more', label: 'Link para a parte dos cookies na Política de privacidade' },
+    ],
+  },
+  {
+    id: 'dados-loja',
+    title: 'Dados da loja',
+    where:
+      'Quem vende: aparece nos Termos e condições e na Política de privacidade, onde estão {empresa}, {nif} e {morada}. É o mesmo nas duas línguas.',
+    scope: 'shared',
+    fields: [
+      { key: 'business.name', label: 'Nome ou empresa', help: 'O teu nome completo, se vendes em nome próprio, ou o nome da empresa.' },
+      { key: 'business.nif', label: 'NIF' },
+      { key: 'business.address', label: 'Morada' },
+    ],
+  },
+  {
+    id: 'termos',
+    title: 'Termos e condições',
+    where: 'A página dos Termos e condições, com link no rodapé e por baixo do botão de fazer o pedido.',
+    fields: [
+      ...inPart({ title: 'Topo da página' }, [
+        { key: 'terms.title', label: 'Título' },
+        { key: 'terms.updated', label: 'Data da última atualização', help: 'Muda-a sempre que mudares estes termos.' },
+        { key: 'terms.intro', label: 'Frase de abertura' },
+      ]),
+      ...inPart(
+        {
+          title: 'Secções',
+          hint: 'Cada secção tem um título e um texto. No texto, uma linha em branco começa um parágrafo novo, e as linhas que começam por «- » ou «1. » formam uma lista.',
+        },
+        [
+          { key: 'terms.whoTitle', label: '1 — título' },
+          { key: 'terms.whoBody', label: '1 — texto' },
+          { key: 'terms.piecesTitle', label: '2 — título' },
+          { key: 'terms.piecesBody', label: '2 — texto' },
+          { key: 'terms.ordersTitle', label: '3 — título' },
+          { key: 'terms.ordersBody', label: '3 — texto' },
+          { key: 'terms.pricesTitle', label: '4 — título' },
+          { key: 'terms.pricesBody', label: '4 — texto' },
+          { key: 'terms.shippingTitle', label: '5 — título' },
+          { key: 'terms.shippingBody', label: '5 — texto' },
+          { key: 'terms.withdrawTitle', label: '6 — título' },
+          { key: 'terms.withdrawBody', label: '6 — texto' },
+          { key: 'terms.guaranteeTitle', label: '7 — título' },
+          { key: 'terms.guaranteeBody', label: '7 — texto' },
+          { key: 'terms.complaintsTitle', label: '8 — título' },
+          { key: 'terms.complaintsBody', label: '8 — texto' },
+          { key: 'terms.lawTitle', label: '9 — título' },
+          { key: 'terms.lawBody', label: '9 — texto' },
+        ]
+      ),
+    ],
+  },
+  {
+    id: 'privacidade',
+    title: 'Política de privacidade',
+    where:
+      'A página da Política de privacidade, com link no rodapé, no aviso de cookies e por baixo do botão de fazer o pedido. O nome, o NIF e a morada mudam-se em Termos e condições → Dados da loja.',
+    fields: [
+      ...inPart({ title: 'Topo da página' }, [
+        { key: 'privacy.title', label: 'Título' },
+        { key: 'privacy.updated', label: 'Data da última atualização', help: 'Muda-a sempre que mudares esta política.' },
+        { key: 'privacy.intro', label: 'Frase de abertura' },
+      ]),
+      ...inPart(
+        {
+          title: 'Secções',
+          hint: 'Cada secção tem um título e um texto. No texto, uma linha em branco começa um parágrafo novo, e as linhas que começam por «- » ou «1. » formam uma lista.',
+        },
+        [
+          { key: 'privacy.whoTitle', label: '1 — título' },
+          { key: 'privacy.whoBody', label: '1 — texto' },
+          { key: 'privacy.dataTitle', label: '2 — título' },
+          { key: 'privacy.dataBody', label: '2 — texto' },
+          { key: 'privacy.useTitle', label: '3 — título' },
+          { key: 'privacy.useBody', label: '3 — texto' },
+          { key: 'privacy.shareTitle', label: '4 — título' },
+          { key: 'privacy.shareBody', label: '4 — texto' },
+          { key: 'privacy.keepTitle', label: '5 — título' },
+          { key: 'privacy.keepBody', label: '5 — texto' },
+          { key: 'privacy.rightsTitle', label: '6 — título' },
+          { key: 'privacy.rightsBody', label: '6 — texto' },
+          { key: 'privacy.cookiesTitle', label: '7 — título (o link do aviso de cookies vem para aqui)' },
+          { key: 'privacy.cookiesBody', label: '7 — texto' },
+          { key: 'privacy.changesTitle', label: '8 — título' },
+          { key: 'privacy.changesBody', label: '8 — texto' },
+        ]
+      ),
     ],
   },
   {
@@ -481,6 +596,8 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'meta.wishlistTitle', label: 'Favoritos — título' },
         { key: 'meta.orderConfirmedTitle', label: 'Pagamento confirmado — título' },
         { key: 'meta.comingSoonTitle', label: 'Em Breve — título' },
+        { key: 'meta.termsTitle', label: 'Termos e condições — título' },
+        { key: 'meta.privacyTitle', label: 'Política de privacidade — título' },
       ]),
     ],
   },
@@ -681,9 +798,23 @@ export const TEXT_PAGES: TextPage[] = [
     blocks: ['checkout', 'pedido', 'pagamento'],
   },
   {
+    slug: 'termos',
+    title: 'Termos e condições',
+    summary: 'A página dos termos da loja, e o nome, o NIF e a morada de quem vende.',
+    area: 'site',
+    blocks: ['dados-loja', 'termos'],
+  },
+  {
+    slug: 'privacidade',
+    title: 'Política de privacidade',
+    summary: 'A página que explica que dados a loja guarda e porquê, e os cookies.',
+    area: 'site',
+    blocks: ['privacidade'],
+  },
+  {
     slug: 'menu-e-rodape',
     title: 'Menu e rodapé',
-    summary: 'Os nomes das páginas no menu e a frase no fundo de todas as páginas.',
+    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links dos termos e da privacidade.',
     area: 'everywhere',
     blocks: ['menu', 'rodape'],
   },
@@ -697,7 +828,7 @@ export const TEXT_PAGES: TextPage[] = [
   {
     slug: 'cookies',
     title: 'Aviso de cookies',
-    summary: 'O aviso da primeira visita e os seus dois botões.',
+    summary: 'O aviso da primeira visita, o botão que o fecha e o link para a privacidade.',
     area: 'everywhere',
     blocks: ['cookies'],
   },

@@ -13,7 +13,7 @@ export default async function AdminSettingsPage() {
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-2">Definições</h1>
       <p className="text-sm text-gray-600 mb-8">
-        Estado do site e mensagem de pausa.
+        Estado do site e os textos dos ecrãs de pausa e «Em breve».
       </p>
       <SiteSettingsForm settings={settings} />
     </div>

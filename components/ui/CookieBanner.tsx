@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useT } from '@/components/i18n/I18nProvider'
+import { PRIVACY_PATH } from '@/lib/legal'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
 
 const STORAGE_KEY = 'jafui_cookie_consent'
@@ -22,6 +24,10 @@ export function CookieBanner() {
   const [answered, setAnswered] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
+  // The site keeps only what it needs to work (the language, the cart, the
+  // favourites, this answer), none of which needs consent, so this is a
+  // notice with a way to read more, not a choice: a "Recusar" that changed
+  // nothing would have been a pretend one.
   function respond(value: 'accepted' | 'declined') {
     try {
       localStorage.setItem(STORAGE_KEY, value)
@@ -51,12 +57,12 @@ export function CookieBanner() {
           {t.cookies.text}
         </p>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={() => respond('declined')}
-            className="text-[12px] text-ink-muted hover:text-ink px-4 py-2.5 transition-[color,scale] duration-150 active:scale-[0.96]"
+          <Link
+            href={`${PRIVACY_PATH}#cookies`}
+            className="text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink px-4 py-2.5 transition-colors duration-150"
           >
-            {t.cookies.decline}
-          </button>
+            {t.cookies.more}
+          </Link>
           <button
             onClick={() => respond('accepted')}
             className="text-[12px] bg-ink text-paper px-6 py-2.5 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.96]"

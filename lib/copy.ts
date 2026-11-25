@@ -163,11 +163,11 @@ const LEGACY_TEXT: Record<string, string> = {
 
 /**
  * Texts that are the same in both languages: where to find her (handles,
- * links, the address) and the emails, which go out in Portuguese. Edited
- * once, kept on the Portuguese slice, and read from there in either
- * language.
+ * links, the address), who sells (the legal pages' name, NIF and address)
+ * and the emails, which go out in Portuguese. Edited once, kept on the
+ * Portuguese slice, and read from there in either language.
  */
-const SHARED_TEXT = ['social.', 'email.']
+const SHARED_TEXT = ['social.', 'business.', 'email.']
 
 export function isSharedText(key: string): boolean {
   return SHARED_TEXT.some((prefix) => key.startsWith(prefix))

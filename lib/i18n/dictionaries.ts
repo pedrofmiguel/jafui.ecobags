@@ -57,6 +57,8 @@ const pt = {
     soldOut: 'Já fui!',
     backToShop: 'Voltar à loja',
     noImage: 'Sem imagem',
+    /* Under a piece's card in the shop, when it comes in options that are not colours. */
+    options: '{count} opções',
     morePhotos: 'Mais fotos do produto',
     /* Heard by screen readers on a small photograph that takes the large place. */
     showPhoto: 'Mostrar fotografia',
@@ -86,6 +88,10 @@ const pt = {
     follow: 'Seguir',
     /** After "© 2026". */
     rights: 'Já Fui. Porto',
+    privacy: 'Privacidade',
+    terms: 'Termos e condições',
+    /* The link to the Livro de Reclamações Eletrónico, which every shop in Portugal must show. */
+    complaints: 'Livro de Reclamações',
   },
   shop: {
     seeCollection: 'Ver toda a coleção',
@@ -186,6 +192,10 @@ const pt = {
       'Não pagas já: confirmamos o teu pedido no atelier e enviamos-te um email com os detalhes de pagamento. A partir daí tens 24 horas para pagar.',
     submit: 'Fazer Pedido',
     submitting: 'A enviar pedido...',
+    /* Under the order button. [termos] and [privacidade] are the links to the two pages. */
+    consent: 'Ao fazer o pedido, aceitas os [termos] e a [privacidade].',
+    consentTerms: 'Termos e Condições',
+    consentPrivacy: 'Política de Privacidade',
     orderSummary: 'Resumo do Pedido',
     subtotal: 'Subtotal',
     shipping: 'Envio',
@@ -266,9 +276,9 @@ const pt = {
   cookies: {
     label: 'Aviso de cookies',
     text:
-      'Utilizamos cookies essenciais para o funcionamento da loja. Ao continuar, aceita o uso de cookies de acordo com a nossa política de privacidade.',
-    accept: 'Aceitar',
-    decline: 'Recusar',
+      'Este site usa apenas cookies essenciais ao seu funcionamento, como a língua e o cesto. Não usamos cookies de publicidade nem de estatísticas.',
+    accept: 'Entendi',
+    more: 'Saber mais',
   },
   common: {
     language: 'Idioma',
@@ -312,6 +322,58 @@ const pt = {
   paused: {
     eyebrow: 'Já Fui Ecobags',
   },
+  /* The Política de Privacidade page. {empresa}, {nif} and {morada} are the business details below, {email} the shop's email (social.email). A blank line starts a paragraph; lines starting "- " or "1. " are a list. */
+  privacy: {
+    title: 'Política de Privacidade',
+    updated: 'Última atualização: 25 de novembro de 2026',
+    intro: 'Esta política explica que dados pessoais a Já Fui Ecobags recolhe quando visitas o site, fazes uma encomenda ou nos escreves, para que os usamos e que direitos tens sobre eles.',
+    whoTitle: 'Quem trata os teus dados',
+    whoBody: 'O responsável pelo tratamento dos teus dados é {empresa}, NIF {nif}, com morada em {morada}.\n\nPara qualquer questão sobre os teus dados, escreve-nos para {email}.',
+    dataTitle: 'Que dados recolhemos',
+    dataBody: 'Só recolhemos os dados de que precisamos:\n\n- Quando fazes uma encomenda: o nome, o email, o telefone, a morada de entrega (se escolheres o envio por correio) e as notas que nos deixares.\n- Quando nos escreves pelo formulário de contacto: o nome, o email e a mensagem.\n\nNão recolhemos nem guardamos os dados do teu cartão. O pagamento é feito na página segura da SumUp, que trata esses dados diretamente.',
+    useTitle: 'Para que usamos os teus dados',
+    useBody: '- Para tratar da tua encomenda: confirmar que a peça está disponível, enviar-te o link de pagamento, preparar o envio ou a entrega em mão e falar contigo sobre ela. É necessário para cumprir o contrato de compra.\n- Para emitir a fatura e cumprir as nossas obrigações legais e fiscais.\n- Para responder às mensagens que nos envias, porque nos pediste.\n\nNão usamos os teus dados para publicidade e não os vendemos a ninguém.',
+    shareTitle: 'Com quem partilhamos os teus dados',
+    shareBody: 'Para o site funcionar, recorremos a alguns prestadores de serviços, que só tratam os teus dados por nossa conta e para estes fins:\n\n- o alojamento do site (Vercel) e a base de dados (Supabase);\n- o envio de emails (Google);\n- os pagamentos (SumUp);\n- a transportadora que faz a entrega, que recebe o nome, a morada e o telefone;\n- o programa de faturação.\n\nAlguns destes prestadores podem tratar dados fora da União Europeia. Quando isso acontece, fazem-no com as garantias previstas no Regulamento Geral sobre a Proteção de Dados, como as cláusulas contratuais-tipo aprovadas pela Comissão Europeia.\n\nSó partilhamos os teus dados com as autoridades quando a lei o exige.',
+    keepTitle: 'Durante quanto tempo os guardamos',
+    keepBody: '- Os dados das encomendas e as faturas são guardados durante 10 anos, o prazo que a lei fiscal portuguesa exige.\n- As mensagens de contacto são guardadas apenas o tempo necessário para te responder.',
+    rightsTitle: 'Os teus direitos',
+    rightsBody: 'Podes, a qualquer momento, pedir-nos para:\n\n- aceder aos dados que temos sobre ti;\n- corrigir dados errados ou incompletos;\n- apagar os teus dados, quando já não tivermos de os guardar por lei;\n- limitar o tratamento ou opor-te a ele;\n- receber os teus dados num formato que possas levar para outro lado.\n\nBasta escreveres para {email}. Respondemos no prazo de um mês.\n\nSe achares que os teus dados não estão a ser bem tratados, podes apresentar reclamação à Comissão Nacional de Proteção de Dados (CNPD), em www.cnpd.pt.',
+    cookiesTitle: 'Cookies e dados guardados no teu browser',
+    cookiesBody: 'O site guarda no teu browser apenas o que é preciso para funcionar:\n\n- a língua que escolheste;\n- o teu cesto e os teus favoritos, para não se perderem quando mudas de página ou voltas mais tarde;\n- a tua resposta ao aviso de cookies.\n\nNão usamos cookies de publicidade, de estatísticas ou de redes sociais, e não seguimos a tua navegação noutros sites. Por serem essenciais ao funcionamento do site, estes dados não precisam do teu consentimento. Podes apagá-los a qualquer momento nas definições do teu browser.',
+    changesTitle: 'Alterações a esta política',
+    changesBody: 'Se mudarmos esta política, publicamos aqui a nova versão, com a data da última atualização no topo.',
+  },
+  /* The Termos e Condições page, written the same way. {horas}: the hours to pay (lib/orders.ts). */
+  terms: {
+    title: 'Termos e Condições',
+    updated: 'Última atualização: 25 de novembro de 2026',
+    intro: 'Estes termos aplicam-se a todas as compras feitas na loja online Já Fui Ecobags. Ao fazeres uma encomenda, estás a aceitá-los.',
+    whoTitle: 'Quem somos',
+    whoBody: 'A Já Fui Ecobags é uma marca de {empresa}, NIF {nif}, com morada em {morada}.\n\nPodes contactar-nos por email, para {email}.',
+    piecesTitle: 'As nossas peças',
+    piecesBody: 'Cada peça é feita à mão, a partir de tecidos reutilizados, e é única. As fotografias mostram a peça que vais receber ou, quando há várias opções, cada uma delas.\n\nPequenas diferenças de cor e textura, e as marcas naturais de um tecido com história, fazem parte do encanto de cada peça e não são defeitos.',
+    ordersTitle: 'Como funciona uma encomenda',
+    ordersBody: '1. Escolhes as peças, pões no cesto e fazes a encomenda. Nesta altura não pagas nada.\n2. Verificamos se as peças ainda estão disponíveis, porque também vendemos em mercados e noutros pontos de venda.\n3. Se estiverem, enviamos-te um email com o link de pagamento. Tens {horas} horas para pagar; depois disso, a encomenda é cancelada e as peças voltam a ficar à venda.\n4. Se uma peça já não estiver disponível, avisamos-te por email e não pagas nada.\n\nA compra fica concluída quando o pagamento é confirmado.',
+    pricesTitle: 'Preços e pagamento',
+    pricesBody: 'Os preços estão em euros e são preços finais, com os impostos aplicáveis incluídos. Os portes de envio dependem do peso da encomenda e do país de entrega, e são indicados antes de fazeres a encomenda.\n\nO pagamento é feito através de um link seguro da SumUp, por cartão ou pelos outros meios que a SumUp apresentar.',
+    shippingTitle: 'Envio e entrega',
+    shippingBody: 'Podes escolher:\n\n- Envio por correio, para Portugal e para os outros países disponíveis no checkout. Enviamos depois de confirmado o pagamento e, quando a encomenda sai, avisamos-te por email, com o número de seguimento.\n- Entrega em mão, nos mercados e feiras onde estamos, na zona do Porto. Combinamos contigo o local e o dia.\n\nOs prazos de entrega dependem da transportadora e do destino. Nas encomendas para fora da União Europeia, o país de destino pode cobrar direitos e taxas alfandegárias, que ficam a cargo de quem recebe.\n\nSe a encomenda se atrasar ou chegar danificada, fala connosco.',
+    withdrawTitle: 'Direito de livre resolução (devoluções)',
+    withdrawBody: 'Tens 14 dias, a contar do dia em que recebes a encomenda, para desistir da compra, sem teres de dar qualquer justificação.\n\nPara isso, envia-nos uma declaração a dizer que queres desistir, por email para {email}. Podes usar o modelo de formulário de livre resolução do Decreto-Lei n.º 24/2014, mas não é obrigatório.\n\nDepois, tens 14 dias para nos devolver a peça, em bom estado. Os portes da devolução ficam a teu cargo.\n\nDevolvemos-te o valor pago, incluindo os portes do envio original na modalidade mais barata, até 14 dias depois de recebermos o teu pedido, pelo mesmo meio de pagamento que usaste. Podemos esperar até recebermos a peça, ou até nos mostrares que já a enviaste, para fazer o reembolso.',
+    guaranteeTitle: 'Garantia',
+    guaranteeBody: 'As peças têm a garantia legal de conformidade de 3 anos, nos termos do Decreto-Lei n.º 84/2021. Se uma peça tiver um defeito, fala connosco: tens direito a que seja reparada ou substituída e, quando isso não for possível, a uma redução do preço ou ao reembolso. Como cada peça é única, a substituição por uma igual pode não ser possível.\n\nO desgaste normal do uso e as características naturais dos tecidos reutilizados não são defeitos.',
+    complaintsTitle: 'Reclamações e resolução de litígios',
+    complaintsBody: 'Se tiveres algum problema, escreve-nos primeiro para {email}: queremos resolvê-lo contigo.\n\nPodes também apresentar reclamação no Livro de Reclamações Eletrónico, em www.livroreclamacoes.pt.\n\nEm caso de litígio, podes recorrer a uma entidade de resolução alternativa de litígios de consumo, como o CICAP – Centro de Informação de Consumo e Arbitragem do Porto (www.cicap.pt). Mais informações no Portal do Consumidor, em www.consumidor.gov.pt.',
+    lawTitle: 'Lei aplicável',
+    lawBody: 'Estes termos regem-se pela lei portuguesa. Podemos atualizá-los; à tua compra aplica-se a versão publicada no dia da encomenda.',
+  },
+  /* Who sells: on both legal pages. The same in both languages (lib/copy.ts, isSharedText), so only the Portuguese is read. Placeholders until she fills them in. */
+  business: {
+    name: '[nome ou empresa]',
+    nif: '[NIF]',
+    address: '[morada]',
+  },
   /* Each page's browser-tab title and the description search engines show. */
   meta: {
     /* After the name in a piece's or a coleção's tab title: "Necessaire — Já Fui Ecobags". */
@@ -337,6 +399,8 @@ const pt = {
     wishlistTitle: 'Favoritos — Já Fui Ecobags',
     orderConfirmedTitle: 'Pagamento Confirmado — Já Fui Ecobags',
     comingSoonTitle: 'Em breve — Já Fui Ecobags',
+    privacyTitle: 'Política de Privacidade — Já Fui Ecobags',
+    termsTitle: 'Termos e Condições — Já Fui Ecobags',
   },
 }
 
@@ -383,6 +447,7 @@ const en: Dictionary = {
     soldOut: 'Gone!',
     backToShop: 'Back to shop',
     noImage: 'No image',
+    options: '{count} options',
     morePhotos: 'More product photos',
     showPhoto: 'Show photo',
     saveToWishlist: 'Save to wishlist',
@@ -410,6 +475,9 @@ const en: Dictionary = {
     navigate: 'Navigate',
     follow: 'Follow',
     rights: 'Já Fui. Porto',
+    privacy: 'Privacy',
+    terms: 'Terms and conditions',
+    complaints: 'Complaints Book',
   },
   shop: {
     seeCollection: 'See the whole collection',
@@ -498,6 +566,9 @@ const en: Dictionary = {
       "You don't pay yet: we confirm your order at the atelier and email you the payment details. From then on you have 24 hours to pay.",
     submit: 'Place Order',
     submitting: 'Sending order...',
+    consent: 'By placing your order, you accept the [termos] and the [privacidade].',
+    consentTerms: 'Terms and Conditions',
+    consentPrivacy: 'Privacy Policy',
     orderSummary: 'Order Summary',
     subtotal: 'Subtotal',
     shipping: 'Shipping',
@@ -575,9 +646,9 @@ const en: Dictionary = {
   cookies: {
     label: 'Cookie notice',
     text:
-      'We use essential cookies to run the shop. By continuing, you accept our use of cookies in line with our privacy policy.',
-    accept: 'Accept',
-    decline: 'Decline',
+      'This site only uses cookies that are essential for it to work, such as your language and basket. We do not use advertising or analytics cookies.',
+    accept: 'Got it',
+    more: 'Learn more',
   },
   common: {
     language: 'Language',
@@ -616,6 +687,55 @@ const en: Dictionary = {
   paused: {
     eyebrow: 'Já Fui Ecobags',
   },
+  privacy: {
+    title: 'Privacy Policy',
+    updated: 'Last updated: 25 November 2026',
+    intro: 'This policy explains what personal data Já Fui Ecobags collects when you visit the site, place an order or write to us, what we use it for and what rights you have over it.',
+    whoTitle: 'Who handles your data',
+    whoBody: 'The controller of your data is {empresa}, tax number (NIF) {nif}, at {morada}.\n\nFor any question about your data, write to us at {email}.',
+    dataTitle: 'What data we collect',
+    dataBody: 'We only collect the data we need:\n\n- When you place an order: your name, email, phone number, delivery address (if you choose postal delivery) and any notes you leave us.\n- When you write to us through the contact form: your name, email and message.\n\nWe do not collect or keep your card details. Payment happens on SumUp\'s secure page, which handles that data directly.',
+    useTitle: 'What we use your data for',
+    useBody: '- To handle your order: confirming the piece is available, sending you the payment link, preparing the shipment or hand delivery and talking to you about it. This is needed to carry out the purchase contract.\n- To issue the invoice and meet our legal and tax obligations.\n- To answer the messages you send us, because you asked.\n\nWe do not use your data for advertising and we never sell it.',
+    shareTitle: 'Who we share your data with',
+    shareBody: 'To run the site we rely on a few service providers, who only handle your data on our behalf and for these purposes:\n\n- website hosting (Vercel) and the database (Supabase);\n- sending emails (Google);\n- payments (SumUp);\n- the carrier that delivers your order, which receives your name, address and phone number;\n- our invoicing software.\n\nSome of these providers may process data outside the European Union. When they do, it is with the safeguards set out in the General Data Protection Regulation, such as the standard contractual clauses approved by the European Commission.\n\nWe only share your data with the authorities when the law requires it.',
+    keepTitle: 'How long we keep it',
+    keepBody: '- Order data and invoices are kept for 10 years, as Portuguese tax law requires.\n- Contact messages are kept only as long as we need to answer you.',
+    rightsTitle: 'Your rights',
+    rightsBody: 'At any time, you can ask us to:\n\n- access the data we hold about you;\n- correct data that is wrong or incomplete;\n- erase your data, once the law no longer requires us to keep it;\n- restrict or object to its processing;\n- receive your data in a format you can take elsewhere.\n\nJust write to {email}. We answer within one month.\n\nIf you feel your data is not being handled properly, you can complain to the Portuguese data protection authority (CNPD), at www.cnpd.pt.',
+    cookiesTitle: 'Cookies and data kept in your browser',
+    cookiesBody: 'The site only keeps in your browser what it needs to work:\n\n- the language you chose;\n- your basket and wishlist, so they are not lost when you change page or come back later;\n- your answer to the cookie notice.\n\nWe do not use advertising, analytics or social media cookies, and we do not follow you around other sites. As they are essential for the site to work, these do not need your consent. You can delete them at any time in your browser settings.',
+    changesTitle: 'Changes to this policy',
+    changesBody: 'If we change this policy, we publish the new version here, with the date of the last update at the top.',
+  },
+  terms: {
+    title: 'Terms and Conditions',
+    updated: 'Last updated: 25 November 2026',
+    intro: 'These terms apply to every purchase made in the Já Fui Ecobags online shop. By placing an order, you accept them.',
+    whoTitle: 'Who we are',
+    whoBody: 'Já Fui Ecobags is a brand of {empresa}, tax number (NIF) {nif}, at {morada}.\n\nYou can reach us by email at {email}.',
+    piecesTitle: 'Our pieces',
+    piecesBody: 'Every piece is handmade from reclaimed fabrics and is one of a kind. The photographs show the piece you will receive or, where there are several options, each of them.\n\nSmall differences in colour and texture, and the natural marks of a fabric with a history, are part of each piece\'s charm and are not defects.',
+    ordersTitle: 'How an order works',
+    ordersBody: '1. You choose your pieces, add them to the basket and place the order. You pay nothing at this point.\n2. We check the pieces are still available, since we also sell at markets and other shops.\n3. If they are, we email you a payment link. You have {horas} hours to pay; after that, the order is cancelled and the pieces go back on sale.\n4. If a piece is no longer available, we let you know by email and you pay nothing.\n\nThe purchase is complete once payment is confirmed.',
+    pricesTitle: 'Prices and payment',
+    pricesBody: 'Prices are in euros and are final prices, including any applicable taxes. Shipping depends on the weight of the order and the destination country, and is shown before you place the order.\n\nPayment is made through a secure SumUp link, by card or by the other methods SumUp offers.',
+    shippingTitle: 'Shipping and delivery',
+    shippingBody: 'You can choose:\n\n- Postal delivery, to Portugal and the other countries available at checkout. We ship once payment is confirmed and email you when the order leaves, with the tracking number.\n- Hand delivery, at the markets and fairs where we sell, in the Porto area. We arrange the place and day with you.\n\nDelivery times depend on the carrier and the destination. For orders outside the European Union, the destination country may charge customs duties and fees, which are paid by the recipient.\n\nIf your order is late or arrives damaged, get in touch.',
+    withdrawTitle: 'Right of withdrawal (returns)',
+    withdrawBody: 'You have 14 days from the day you receive your order to cancel the purchase, without giving any reason.\n\nTo do so, send us a statement saying you wish to withdraw, by email to {email}. You may use the model withdrawal form from Portuguese Decree-Law 24/2014, but you do not have to.\n\nYou then have 14 days to send the piece back to us, in good condition. Return shipping is at your expense.\n\nWe refund what you paid, including the original shipping at the cheapest rate, within 14 days of receiving your request, using the same payment method you used. We may wait until we receive the piece, or until you show us you have sent it, before refunding.',
+    guaranteeTitle: 'Guarantee',
+    guaranteeBody: 'Our pieces carry the 3-year legal guarantee of conformity under Portuguese Decree-Law 84/2021. If a piece has a defect, get in touch: you are entitled to have it repaired or replaced and, where that is not possible, to a price reduction or a refund. As every piece is one of a kind, replacing it with an identical one may not be possible.\n\nNormal wear and tear and the natural characteristics of reclaimed fabrics are not defects.',
+    complaintsTitle: 'Complaints and dispute resolution',
+    complaintsBody: 'If something goes wrong, write to us first at {email}: we want to sort it out with you.\n\nYou can also file a complaint in the Portuguese electronic complaints book, at www.livroreclamacoes.pt.\n\nIn case of a dispute, you can turn to a consumer alternative dispute resolution body, such as CICAP – Centro de Informação de Consumo e Arbitragem do Porto (www.cicap.pt). More information on the Portuguese Consumer Portal, at www.consumidor.gov.pt.',
+    lawTitle: 'Governing law',
+    lawBody: 'These terms are governed by Portuguese law. We may update them; your purchase is covered by the version published on the day of your order.',
+  },
+  business: {
+    name: '[nome ou empresa]',
+    nif: '[NIF]',
+    address: '[morada]',
+  },
   meta: {
     brand: 'Já Fui Ecobags',
     siteTitle: 'Já Fui Ecobags — Handmade from Reclaimed Fabrics',
@@ -638,6 +758,8 @@ const en: Dictionary = {
     wishlistTitle: 'Wishlist — Já Fui Ecobags',
     orderConfirmedTitle: 'Payment Confirmed — Já Fui Ecobags',
     comingSoonTitle: 'Coming Soon — Já Fui Ecobags',
+    privacyTitle: 'Privacy Policy — Já Fui Ecobags',
+    termsTitle: 'Terms and Conditions — Já Fui Ecobags',
   },
 }
 

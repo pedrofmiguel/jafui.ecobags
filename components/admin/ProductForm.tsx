@@ -82,6 +82,15 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   )
   // Pieces of a product without variants. One of a kind unless she has more.
   const [stock, setStock] = useState(product?.stock ?? 1)
+  // Every variant shows the product's photographs: one photograph of all the
+  // pieces, numbered, instead of one per piece. Not a column of its own: a
+  // variant without photographs already shows the product's (galleryFor), so
+  // ticked is simply "no variant has photographs", and saving ticked clears
+  // theirs. Opens ticked when that is already so.
+  const [sharedPhotos, setSharedPhotos] = useState(
+    () => (product?.variants ?? []).length > 0 && (product?.variants ?? []).every((v) => variantImages(v).length === 0)
+  )
+  const variantsWithPhotos = variants.filter((v) => v.images.length > 0).length
 
   function handleNameChange(n: string) {
     setName(n)
@@ -283,10 +292,12 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       value: v.value,
       price_modifier: v.price_modifier,
       color: v.color || null,
-      images: v.images,
+      // Sharing the product's photographs: none of its own, so the
+      // product's show (galleryFor).
+      images: sharedPhotos ? [] : v.images,
       // The legacy singular column is kept in sync so anything still
       // reading it during the transition shows the lead photo.
-      image: v.images[0] ?? null,
+      image: sharedPhotos ? null : v.images[0] ?? null,
       category_id: v.category_id || null,
     })
     // A variant sells while it has stock: setting it decides whether the
@@ -437,6 +448,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
             <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
           </label>
         </div>
+        {sharedPhotos && variants.length > 0 && (
+          <p className="text-[13px] text-gray-600">
+            Estas imagens aparecem em todas as variantes (está escolhido em Variantes, em baixo).
+          </p>
+        )}
       </div>
 
       {/* Tags */}
@@ -526,10 +542,39 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           quando estão todas esgotadas, a loja mostra o produto a cinzento com &ldquo;Já
           fui!&rdquo;.
         </p>
+        {variants.length > 0 && (
+          <div className="p-3 bg-gray-50 border border-gray-200 rounded-sm space-y-1.5">
+            <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sharedPhotos}
+                onChange={(e) => setSharedPhotos(e.target.checked)}
+                className="accent-[#0D0D0D] mt-1"
+              />
+              <span>
+                <span className="font-semibold">Mesmas imagens para todas as variantes</span>
+                <span className="block text-[13px] text-gray-600 leading-relaxed">
+                  Para quando uma fotografia mostra as peças todas juntas, por exemplo numeradas.
+                  As variantes deixam de ter imagens próprias e mostram as imagens do produto, em
+                  cima.
+                </span>
+              </span>
+            </label>
+            {sharedPhotos && images.length === 0 && (
+              <p className="text-[13px] text-amber-700 pl-6">Junta as imagens em Imagens, em cima.</p>
+            )}
+            {sharedPhotos && variantsWithPhotos > 0 && (
+              <p className="text-[13px] text-amber-700 pl-6">
+                {variantsWithPhotos === 1 ? 'Uma variante tem' : `${variantsWithPhotos} variantes têm`} imagens
+                próprias: ao guardar, deixam de aparecer e passam a ver-se as do produto.
+              </p>
+            )}
+          </div>
+        )}
         {variants.map((v) => (
           <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
             {/* Variant gallery. The first image leads the product page. */}
-            <div className="flex-shrink-0 w-14">
+            {!sharedPhotos && <div className="flex-shrink-0 w-14">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagens</p>
               <div className="flex flex-col gap-1">
                 {v.images.map((img) => (
@@ -562,7 +607,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
               {v.images.length > 1 && (
                 <p className="text-[9px] text-gray-500 mt-1 leading-tight">A 1.ª é a principal</p>
               )}
-            </div>
+            </div>}
 
             {/* Fields */}
             <div className="flex-1 space-y-2">
