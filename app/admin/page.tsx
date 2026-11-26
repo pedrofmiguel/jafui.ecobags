@@ -1,8 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import { getStaffRole } from '@/lib/admin-auth'
+import { AutoRefresh } from './AutoRefresh'
 
 export default async function AdminDashboard() {
   const supabase = await createClient()
+  // Orders are for admins only: an editor's Painel has no orders card.
+  const admin = (await getStaffRole()) === 'admin'
 
   const [
     { count: productCount },
@@ -13,16 +17,22 @@ export default async function AdminDashboard() {
     supabase.from('products').select('*', { count: 'exact', head: true }),
     supabase.from('store_locations').select('*', { count: 'exact', head: true }),
     supabase.from('tags').select('*', { count: 'exact', head: true }),
-    supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending_approval'),
+    admin
+      ? supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending_approval')
+      : Promise.resolve({ count: 0 }),
   ])
 
   const stats = [
-    {
-      label: 'Pendentes',
-      count: pendingCount ?? 0,
-      href: '/admin/orders?status=pending_approval',
-      urgent: (pendingCount ?? 0) > 0,
-    },
+    ...(admin
+      ? [
+          {
+            label: 'Pendentes',
+            count: pendingCount ?? 0,
+            href: '/admin/orders?status=pending_approval',
+            urgent: (pendingCount ?? 0) > 0,
+          },
+        ]
+      : []),
     { label: 'Produtos', count: productCount ?? 0, href: '/admin/products', urgent: false },
     { label: 'Localizações', count: storeCount ?? 0, href: '/admin/stores', urgent: false },
     { label: 'Tags', count: tagCount ?? 0, href: '/admin/tags', urgent: false },
@@ -30,6 +40,7 @@ export default async function AdminDashboard() {
 
   return (
     <div>
+      <AutoRefresh />
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">Painel</h1>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">

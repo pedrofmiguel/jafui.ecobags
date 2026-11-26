@@ -1,18 +1,29 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { DeleteStoreButton } from './DeleteStoreButton'
+import { MarketsImage } from './MarketsImage'
+import { normaliseCopy } from '@/lib/copy'
 
 export default async function AdminStoresPage() {
   const supabase = await createClient()
-  const { data: stores } = await supabase
-    .from('store_locations')
-    .select('*')
-    .order('name')
+  const [{ data: stores }, { data: settings }] = await Promise.all([
+    supabase.from('store_locations').select('*').order('name'),
+    supabase.from('site_settings').select('copy').eq('id', 1).single(),
+  ])
+  const markets = normaliseCopy(settings?.copy).pt?.markets ?? null
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-xl font-semibold text-[#0D0D0D]">Localizações</h1>
+      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">Localizações</h1>
+
+      <MarketsImage initial={markets} />
+
+      {/* The list is the site's «Lojas de revenda». */}
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-base font-semibold text-[#0D0D0D]">Lojas de revenda</h2>
+          <p className="text-[13px] text-gray-600">A lista em Onde Estamos, por baixo dos mercados do mês.</p>
+        </div>
         <Link
           href="/admin/stores/new"
           className="bg-[#0D0D0D] text-white text-xs tracking-widest uppercase px-5 py-3 hover:bg-gray-800 transition-colors"

@@ -64,8 +64,10 @@ export const STATUS_DOTS: Record<OrderStatus, string> = {
 /**
  * Hours a customer has to pay once the order is approved, as the checkout
  * and Como Funciona tell them. The SumUp payment link expires then too.
+ * 24 since 23 Nov 2026 (it was 48); the customer-facing texts say the
+ * number in words of their own, so they change with it by hand.
  */
-export const PAYMENT_WINDOW_HOURS = 48
+export const PAYMENT_WINDOW_HOURS = 24
 
 /**
  * When an approved order's time to pay runs out; null for any other status.

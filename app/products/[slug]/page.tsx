@@ -13,6 +13,8 @@ export const revalidate = 60
 
 interface PageProps {
   params: Promise<{ slug: string }>
+  /** `v`: the variant to open on, from a colour dot on a product card. */
+  searchParams: Promise<{ v?: string | string[] }>
 }
 
 /** How many related pieces sit under a product. */
@@ -23,7 +25,7 @@ const getProduct = cache(async (slug: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('products')
-    .select('*, product_tags(tag_id, tags(id, name, slug, type)), product_variants(*, category:product_categories(*)), category:product_categories(*)')
+    .select('*, product_tags(tag_id, tags(*)), product_variants(*, category:product_categories(*)), category:product_categories(*)')
     .eq('slug', slug)
     .eq('is_active', true)
     .maybeSingle()
@@ -75,8 +77,8 @@ async function piecesLikeGone(slug: string): Promise<Product[]> {
   return (data ?? []) as Product[]
 }
 
-export default async function ProductPage({ params }: PageProps) {
-  const { slug } = await params
+export default async function ProductPage({ params, searchParams }: PageProps) {
+  const [{ slug }, { v }] = await Promise.all([params, searchParams])
   const raw = await getProduct(slug)
 
   // Sold, withdrawn or never there: say so, rather than sending the visitor
@@ -112,7 +114,13 @@ export default async function ProductPage({ params }: PageProps) {
   // its own width and the page is only a data shell.
   return (
     <>
-      <ProductInteractive product={product} />
+      {/* Keyed by the variant asked for, so following a colour dot to the piece
+          already on screen opens on that one too. */}
+      <ProductInteractive
+        key={`${product.id}:${typeof v === 'string' ? v : ''}`}
+        product={product}
+        openOn={typeof v === 'string' ? v : undefined}
+      />
 
       {/* Matches the product block's own container, and keeps real air above
           it: flush against the photograph the row read as part of the piece

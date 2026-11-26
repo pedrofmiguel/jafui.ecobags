@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
-import { sentEmail, emailText } from '@/lib/email-templates'
+import { sentEmail, emailText, emailSubject } from '@/lib/email-templates'
 
-const DEFAULT_SUBJECT = 'A tua encomenda seguiu viagem — Jafui Ecobags'
-const DEFAULT_BODY =
-  'A tua encomenda já saiu do atelier! Vais recebê-la em breve.'
-
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * Paga / Em processamento → Enviada (or Entregue, in hand). A posted order may
+ * come with its `trackingNumber`: kept on the order and put in the email.
+ */
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const { trackingNumber } = (await req.json().catch(() => ({}))) as { trackingNumber?: unknown }
+  const tracking = typeof trackingNumber === 'string' ? trackingNumber.trim().slice(0, 80) : ''
 
-  const authClient = await createClient()
-  const { data: { user } } = await authClient.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Orders are for admin accounts only (lib/staff.ts).
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const supabase = createServiceClient()
 
@@ -40,6 +41,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       status: 'sent',
       sent_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
+      // Only when there is one, so marking as sent still works before the
+      // order-tracking migration has run.
+      ...(tracking ? { tracking_number: tracking } : {}),
     })
     .eq('id', id)
     .in('status', ['paid', 'processing'])
@@ -47,33 +51,39 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   if (updateError) {
     console.error('Ship update failed:', updateError)
-    return NextResponse.json({ error: 'Não foi possível atualizar a encomenda.' }, { status: 500 })
+    const missing = /tracking_number/.test(updateError.message)
+    return NextResponse.json(
+      {
+        error: missing
+          ? 'Falta correr a migração supabase/migrations/2026-11-24-order-tracking.sql na base de dados. Até lá, marca como enviada sem o número de seguimento.'
+          : 'Não foi possível atualizar a encomenda.',
+      },
+      { status: 500 }
+    )
   }
   if (!updated || updated.length === 0) {
     return NextResponse.json({ error: 'A encomenda já não estava pendente de envio.' }, { status: 409 })
   }
 
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('email_sent_subject, email_sent_body, copy')
-    .eq('id', 1)
-    .single()
+  // `*`: the older subject and message columns still count (emailText).
+  const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
+  const text = emailText(settings)
 
   const isMail = order.shipping_method === 'mail'
 
   try {
     await sendEmail(
       order.customer_email,
-      settings?.email_sent_subject ?? DEFAULT_SUBJECT,
+      emailSubject(text.sentSubject, order.id, order.customer_name),
       sentEmail({
         customerName: order.customer_name,
         orderId: order.id,
         items: order.items,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
-        bodyText: settings?.email_sent_body ?? DEFAULT_BODY,
-        text: emailText(settings?.copy),
+        text,
         isMail,
+        trackingNumber: tracking || null,
       })
     )
   } catch (emailErr) {

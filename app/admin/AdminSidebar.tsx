@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, X, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { canOpen, ROLE_LABELS, type StaffRole } from '@/lib/staff'
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Painel', exact: true },
@@ -15,16 +16,19 @@ const NAV_ITEMS = [
   { href: '/admin/content', label: 'Textos' },
   { href: '/admin/stores', label: 'Localizações' },
   { href: '/admin/tags', label: 'Tags' },
+  { href: '/admin/accounts', label: 'Contas' },
   { href: '/admin/settings', label: 'Definições' },
 ]
 
-function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
+function SidebarInner({ role, onNavClick }: { role: StaffRole | null; onNavClick?: () => void }) {
   const pathname = usePathname()
+  // Only what this account's role opens (lib/staff.ts); none on the login page.
+  const items = role ? NAV_ITEMS.filter((item) => canOpen(role, item.href)) : []
 
   return (
     <>
       <nav className="flex-1 p-3 space-y-0.5">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
           return (
             <Link
@@ -43,6 +47,9 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
         })}
       </nav>
       <div className="p-3 border-t border-white/10">
+        {role && (
+          <p className="px-3 pb-2 text-[10px] tracking-widest uppercase text-white/50">{ROLE_LABELS[role]}</p>
+        )}
         <form action="/api/admin/logout" method="POST">
           <button
             type="submit"
@@ -61,7 +68,8 @@ function SidebarInner({ onNavClick }: { onNavClick?: () => void }) {
   )
 }
 
-export function AdminSidebar() {
+/** `role`: the signed-in account's; null on the login page. */
+export function AdminSidebar({ role }: { role: StaffRole | null }) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -104,7 +112,7 @@ export function AdminSidebar() {
             {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
           </button>
         </div>
-        {!collapsed && <SidebarInner />}
+        {!collapsed && <SidebarInner role={role} />}
       </aside>
 
       {/* Mobile top bar */}
@@ -142,7 +150,7 @@ export function AdminSidebar() {
                 <X size={18} />
               </button>
             </div>
-            <SidebarInner onNavClick={closeDrawer} />
+            <SidebarInner role={role} onNavClick={closeDrawer} />
           </div>
           <div
             className={`flex-1 bg-black/50 transition-opacity duration-300 ease-in-out ${

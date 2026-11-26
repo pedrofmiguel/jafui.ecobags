@@ -14,9 +14,12 @@ import { toast } from 'sonner'
 import { galleryFor, isSoldOut, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
+import { tagName } from '@/lib/tags'
 
 interface ProductInteractiveProps {
   product: Product
+  /** A variant id to open on (a colour dot on a product card), if it can still be bought. */
+  openOn?: string
 }
 
 /**
@@ -32,12 +35,17 @@ interface ProductInteractiveProps {
  * background letterboxes instead of being cut into, which is the kinder
  * failure of the two.
  */
-export function ProductInteractive({ product }: ProductInteractiveProps) {
+export function ProductInteractive({ product, openOn }: ProductInteractiveProps) {
   const { t, locale } = useT()
-  // Opens on a variant that can still be bought. A sold-out one is never
-  // chosen for her, or it could go in the cart; the first is shown only
-  // when every one is gone, and then nothing can be added.
-  const firstVariant = product.variants?.find(variantAvailable) ?? product.variants?.[0] ?? null
+  // Opens on the variant asked for, or else on a variant that can still be
+  // bought. A sold-out one is never chosen for her, or it could go in the
+  // cart; the first is shown only when every one is gone, and then nothing
+  // can be added.
+  const firstVariant =
+    product.variants?.find((v) => v.id === openOn && variantAvailable(v)) ??
+    product.variants?.find(variantAvailable) ??
+    product.variants?.[0] ??
+    null
   const fallback = product.images[0] ?? null
   const soldOut = isSoldOut(product)
 
@@ -78,7 +86,11 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
   function handleVariantChange(v: ProductVariant) {
     setSelectedVariant(v)
-    setActiveImage(galleryFor(product, v)[0] ?? fallback)
+    // Options that share the product's photographs (one photograph of all
+    // the pieces, numbered) keep the one on screen; an option with photos of
+    // its own opens on its first.
+    const next = galleryFor(product, v)
+    if (!(activeImage && next.includes(activeImage))) setActiveImage(next[0] ?? fallback)
   }
 
   // Adding opens the cart drawer, so the piece is seen going in and the way
@@ -236,7 +248,7 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
                     key={tag.id}
                     className="inline-flex items-center h-[22px] px-3 rounded-full border border-ink text-[10px] tracking-[0.12em] uppercase text-ink"
                   >
-                    {tag.name}
+                    {tagName(tag, locale)}
                   </span>
                 ))}
               </div>
@@ -252,11 +264,21 @@ export function ProductInteractive({ product }: ProductInteractiveProps) {
 
                   return (
                     <div key={type}>
-                      <p className="text-[15px] text-ink mb-3">
-                        {chosen?.value ?? items[0]?.label ?? type}
-                      </p>
+                      {/* A colour dot has no words, so the chosen one is named
+                          above the row. Options that are words (a number, a
+                          fabric) already say which is chosen by its underline,
+                          and naming it again above only repeated it. */}
+                      {asSwatches && (
+                        <p className="text-[15px] text-ink mb-3">
+                          {chosen?.value ?? items[0]?.label ?? type}
+                        </p>
+                      )}
 
-                      <div className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}>
+                      <div
+                        role="group"
+                        aria-label={items[0]?.label || type}
+                        className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}
+                      >
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id
                           const outOfStock = !variantAvailable(v)

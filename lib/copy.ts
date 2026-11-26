@@ -1,4 +1,4 @@
-import type { Dictionary, Locale } from '@/lib/i18n/dictionaries'
+import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 
 /** One card inside a Sobre slide. Matched by position; icon stays in code. */
 export interface AboutCardCopy {
@@ -35,7 +35,7 @@ export interface AboutSlideCopy {
   items?: string[]
   /** Único e Artesanal only: the large figure ("100%"). */
   stat?: string
-  /** The closing quote only: who signs it ("Atelier Já Fui"). */
+  /** Porquê "Já Fui"? only: who signs the text ("Atelier Já Fui"). */
   cite?: string
 }
 
@@ -129,6 +129,19 @@ export interface SiteCopy {
    * lists them). Shared by both languages, so kept on the Portuguese slice.
    */
   home?: HomePhotosCopy
+  /**
+   * Onde Estamos' "Mercados do mês": the image she posts on Instagram each
+   * month, uploaded in Localizações. Shared by both languages, so kept on
+   * the Portuguese slice.
+   */
+  markets?: MarketsCopy
+}
+
+/** The month's markets image, with its size so the page keeps its place while it loads. */
+export interface MarketsCopy {
+  image?: string
+  width?: number
+  height?: number
 }
 
 /** Photograph addresses keyed by piece id ("rust") and by slot name ("cortina"). */
@@ -163,11 +176,11 @@ const LEGACY_TEXT: Record<string, string> = {
 
 /**
  * Texts that are the same in both languages: where to find her (handles,
- * links, the address) and the emails, which go out in Portuguese. Edited
- * once, kept on the Portuguese slice, and read from there in either
- * language.
+ * links, the address), who sells (the legal pages' name, NIF and address)
+ * and the emails, which go out in Portuguese. Edited once, kept on the
+ * Portuguese slice, and read from there in either language.
  */
-const SHARED_TEXT = ['social.', 'email.']
+const SHARED_TEXT = ['social.', 'business.', 'email.']
 
 export function isSharedText(key: string): boolean {
   return SHARED_TEXT.some((prefix) => key.startsWith(prefix))
@@ -221,6 +234,48 @@ export function foldLegacyText(copy: LocalisedCopy): LocalisedCopy {
   return next
 }
 
+/** What one Textos subpage edits, and so all it may write back. */
+export interface CopyOwnership {
+  /** Interface texts, by key. A shared one (isSharedText) lives on the Portuguese slice only. */
+  text: string[]
+  /** Sobre's sections. */
+  about?: boolean
+  /** Como Funciona. */
+  howItWorks?: boolean
+  /** The front page's photographs (Portuguese slice only). */
+  home?: boolean
+  /** Onde Estamos' markets of the month image (Portuguese slice only). */
+  markets?: boolean
+}
+
+/**
+ * What one Textos subpage saves: the latest saved copy with only that
+ * subpage's part replaced by its edits. Whatever another subpage saved
+ * meanwhile, in another tab, is kept. A text left blank is removed, which
+ * brings its original back.
+ */
+export function mergeOwnedCopy(base: LocalisedCopy, edited: LocalisedCopy, owned: CopyOwnership): LocalisedCopy {
+  const out: LocalisedCopy = { ...base }
+  for (const locale of LOCALES) {
+    const from = edited[locale] ?? {}
+    const slice: SiteCopy = { ...base[locale] }
+    const text = { ...slice.text }
+    for (const key of owned.text) {
+      if (isSharedText(key) && locale !== 'pt') continue
+      const value = from.text?.[key]
+      if (typeof value === 'string' && value.trim()) text[key] = value
+      else delete text[key]
+    }
+    slice.text = text
+    if (owned.about) slice.about = from.about
+    if (owned.howItWorks) slice.howItWorks = from.howItWorks
+    if (owned.home && locale === 'pt') slice.home = from.home
+    if (owned.markets && locale === 'pt') slice.markets = from.markets
+    out[locale] = slice
+  }
+  return out
+}
+
 export const HOW_IT_WORKS_DEFAULTS = {
   eyebrow: 'Atelier Já Fui',
   title: 'Como Funciona',
@@ -241,7 +296,7 @@ export const HOW_IT_WORKS_DEFAULTS = {
     },
     {
       title: 'Confirmação',
-      body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 48 horas para este processo.',
+      body: 'Assim que validarmos o stock, enviamos-te um e-mail com os detalhes para pagamento e finalização do envio. Terás 24 horas para este processo.',
     },
   ] as HowItWorksStep[],
   closingTitle: 'Porquê este processo?',
@@ -406,22 +461,21 @@ export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = 
     name: '1 — A Nossa Essência',
     hint: 'As fotografias passam numa galeria com setas. Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "A Nossa *Essência*"',
   },
-  { id: 'paixao', name: '2 — Paixão pela Transformação' },
-  { id: 'tecidos', name: '3 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
+  { id: 'tecidos', name: '2 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
   {
     id: 'unico',
-    name: '4 — Único e Artesanal',
-    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+    name: '3 — Único e Artesanal',
+    hint: 'O título aparece por baixo do número grande, e o texto ao lado.',
+  },
+  { id: 'filosofia', name: '4 — Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
+  {
+    id: 'nome',
+    name: '5 — Porquê "Já Fui"?',
+    hint: 'O título em cima, o texto por baixo, assinado "— Atelier Já Fui", e uma fotografia ao lado.',
   },
   {
     id: 'criamos',
-    name: '5 — O Que Criamos',
-    hint: 'O título não aparece no ecrã, só para quem usa leitor de ecrã.',
-  },
-  { id: 'filosofia', name: '6 — Filosofia Desperdício Zero', hint: 'Dois blocos de texto: título e descrição de cada um' },
-  {
-    id: 'nome',
-    name: '7 — Citação final',
-    hint: 'O texto aparece como uma citação, assinada "— Atelier Já Fui". O título não aparece no ecrã, só para quem usa leitor de ecrã.',
+    name: '6 — O Que Criamos',
+    hint: 'O título aparece à esquerda e as 12 peças à direita, quatro por linha.',
   },
 ]

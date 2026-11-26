@@ -20,6 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatPrice } from '@/lib/format'
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
 
 type ShippingMethod = 'mail' | 'pickup'
 
@@ -684,13 +685,34 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-ink text-paper text-[13px] py-4 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
-          >
-            {loading ? t.checkout.submitting : t.checkout.submit}
-          </button>
+          <div className="space-y-3">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-ink text-paper text-[13px] py-4 transition-[background-color,scale] duration-150 hover:bg-ink-muted active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
+            >
+              {loading ? t.checkout.submitting : t.checkout.submit}
+            </button>
+
+            {/* The terms the order is placed under, one click away. [termos]
+                and [privacidade] in her text are where the links go. */}
+            <p className="text-[12px] text-ink-muted leading-[1.6]">
+              {t.checkout.consent.split(/(\[termos\]|\[privacidade\])/).map((part, i) =>
+                part === '[termos]' || part === '[privacidade]' ? (
+                  <Link
+                    key={i}
+                    href={part === '[termos]' ? TERMS_PATH : PRIVACY_PATH}
+                    target="_blank"
+                    className="text-ink underline underline-offset-2 hover:text-ink-muted"
+                  >
+                    {part === '[termos]' ? t.checkout.consentTerms : t.checkout.consentPrivacy}
+                  </Link>
+                ) : (
+                  part
+                )
+              )}
+            </p>
+          </div>
         </form>
 
         {/* ── Order summary ── */}

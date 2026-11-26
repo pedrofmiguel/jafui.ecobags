@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
-import { declinedEmail, emailText } from '@/lib/email-templates'
+import { declinedEmail, declinedSubject, emailText, emailSubject } from '@/lib/email-templates'
 import { confirmSumUpPayment, putPiecesBackOnSale } from '@/lib/order-payments'
 import { paymentExpired } from '@/lib/orders'
 
 /**
  * Refuses or cancels an order, at any point before it goes out:
  *  - Pendente: refused, the customer is told.
- *  - Aprovada: cancelled, and its payment link closed. When the 48 hours to
+ *  - Aprovada: cancelled, and its payment link closed. When the 24 hours to
  *    pay have passed, the customer is told it was cancelled for that.
  *  - Paga / Em processamento: cancelled and refunded in full through SumUp.
  *    Paid by hand (MB Way, cash...), the money goes back the same way, by
@@ -21,10 +21,8 @@ import { paymentExpired } from '@/lib/orders'
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
-  // Auth check via anon client (reads session cookie)
-  const authClient = await createClient()
-  const { data: { user } } = await authClient.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Orders are for admin accounts only (lib/staff.ts).
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { restock } = (await req.json().catch(() => ({}))) as { restock?: boolean }
 
@@ -130,28 +128,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // says so: a piece refused because it is damaged must stay sold out.
   const restocked = restock ? await putPiecesBackOnSale(supabase, order.items ?? []) : 0
 
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('email_declined_subject, email_declined_body, copy')
-    .eq('id', 1)
-    .single()
-
-  const subject = settings?.email_declined_subject ?? 'Atualização sobre o teu pedido — Jafui Ecobags'
-  const bodyText = settings?.email_declined_body ?? 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.'
+  // `*`: the older subject and message columns still count (emailText).
+  const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
+  const text = emailText(settings)
 
   try {
     await sendEmail(
       order.customer_email,
-      subject,
+      emailSubject(declinedSubject(text, expired), order.id, order.customer_name),
       declinedEmail({
         customerName: order.customer_name,
         orderId: order.id,
         items: order.items,
         total: Number(order.total),
-        bodyText,
         expired,
         refund,
-        text: emailText(settings?.copy),
+        text,
       })
     )
   } catch (emailErr) {

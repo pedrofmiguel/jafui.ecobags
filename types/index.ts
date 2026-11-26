@@ -6,7 +6,11 @@ export type TagType = 'product_type'
 
 export interface Tag {
   id: string
+  /** The Portuguese name. */
   name: string
+  /** The English name; the Portuguese one shows while it is empty. Missing before the 2026-11-24 tag-english migration. */
+  name_en?: string | null
+  /** Set from the Portuguese name when the tag is made, and kept on renames: dev and prod match tags by it. */
   slug: string
   type: TagType
 }
@@ -231,6 +235,8 @@ export interface Order {
   paid_manually?: boolean
   processing_at?: string | null
   returned_at?: string | null
+  /** Posted orders: typed when marked as sent. Missing before the 2026-11-24 order-tracking migration. */
+  tracking_number?: string | null
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null

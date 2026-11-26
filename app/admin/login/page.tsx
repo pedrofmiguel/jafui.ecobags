@@ -1,16 +1,33 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+
+const NO_ACCESS = 'Esta conta ainda não tem acesso ao backoffice. Pede a um administrador que ta dê, em Contas.'
+
+/** The address does not change while this page is open. */
+const subscribeNever = () => () => {}
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Sent back here because the account has no backoffice role yet (proxy.ts):
+  // said so, and signed out, so another account can sign in.
+  const noAccess = useSyncExternalStore(
+    subscribeNever,
+    () => new URLSearchParams(window.location.search).get('acesso') === 'sem',
+    () => false
+  )
+  useEffect(() => {
+    if (noAccess) createClient().auth.signOut()
+  }, [noAccess])
+  const message = error || (noAccess ? NO_ACCESS : '')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -63,7 +80,7 @@ export default function AdminLoginPage() {
               className="rounded-sm bg-white border-gray-300 focus:border-[#0D0D0D] text-[#0D0D0D] h-10 text-sm"
             />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {message && <p className="text-xs text-red-600">{message}</p>}
           <Button
             type="submit"
             disabled={loading}

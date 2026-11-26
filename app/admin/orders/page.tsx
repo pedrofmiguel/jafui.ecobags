@@ -10,6 +10,7 @@ import {
   orderSearchFilter,
 } from '@/lib/orders'
 import { OrderSearch } from './OrderSearch'
+import { AutoRefresh } from '../AutoRefresh'
 import type { OrderStatus } from '@/types'
 import { formatPrice } from '@/lib/format'
 
@@ -25,7 +26,7 @@ interface OrderRow {
   items: Array<{ id: string }>
 }
 
-/** Under the status of an approved order whose 48 hours to pay have passed. */
+/** Under the status of an approved order whose time to pay has passed. */
 function ExpiredTag() {
   return (
     <span className="block mt-1 text-[11px] text-amber-700 whitespace-nowrap">Prazo de pagamento expirado</span>
@@ -77,7 +78,7 @@ export default async function AdminOrdersPage({
     }, {})
   const statusCounts = tally(counts)
   const foundCounts = tally(found)
-  // Approved, the 48 hours to pay gone by: waiting on her to cancel them.
+  // Approved, the time to pay gone by: waiting on her to cancel them.
   const expiredCount = (counts ?? []).filter((o) => paymentExpired(o)).length
 
   const tabs = [
@@ -104,6 +105,7 @@ export default async function AdminOrdersPage({
 
   return (
     <div>
+      <AutoRefresh />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-xl font-semibold text-[#0D0D0D]">Encomendas</h1>
         <div className="flex flex-wrap gap-2">

@@ -12,17 +12,18 @@ import { slugify } from '@/lib/slug'
 // ─── Types ───────────────────────────────────────────────────
 
 /**
- * The page is Figma "Frame 17": seven sections, each its own composition,
- * shown one at a time like the slides of a presentation.
+ * The page is Figma "Frame 17": six sections, each its own composition,
+ * shown one at a time like the slides of a presentation. The order and the
+ * single Filosofia card are the client's (23 Nov 2026); Paixão pela
+ * Transformação was dropped then.
  */
 type Layout =
   | 'feature'   // text left, a slider of photographs running off the right edge
-  | 'text'      // heading and body, nothing else
+  | 'text'      // heading and body, signed when there is a `cite`
   | 'columns'   // heading, then the cards in three numbered columns
-  | 'stat'      // an enormous figure, a paragraph beside it
-  | 'catalogue' // the pieces, five to a row, each photographed, numbered and linked
+  | 'stat'      // an enormous figure with the heading under it, a paragraph beside it
+  | 'catalogue' // heading, then the pieces four to a row, each photographed, numbered and linked
   | 'split'     // heading and cards on the left, a photograph on the right
-  | 'quote'     // the body as a large quotation, signed
 
 /** Each section's ground. Olive and ochre are dark, so the header turns white over them. */
 type Tone = 'sand' | 'paper' | 'olive' | 'beige' | 'ochre'
@@ -36,7 +37,11 @@ const TONES: Record<Tone, { band: string; light: boolean }> = {
 }
 
 interface CardDef {
-  title: string
+  /**
+   * A card without one is only its text: no heading on the page, no title
+   * field in the backoffice, and any title saved for it before is ignored.
+   */
+  title?: string
   body: string
 }
 
@@ -45,15 +50,13 @@ interface SectionDef {
   layout: Layout
   tone: Tone
   title: string
-  /** The frame shows no heading for this section; it is kept for screen readers. */
-  hiddenTitle?: boolean
   /** Unused by this design, kept so the backoffice's shape still type-checks. */
   label?: string
   body?: string
   cards?: CardDef[]
   items?: string[]
   stat?: string
-  /** Who the quote is signed by. */
+  /** Who the text is signed by. */
   cite?: string
   /**
    * How many photographs the section is drawn around; the backoffice offers
@@ -98,13 +101,6 @@ export const SECTIONS: SectionDef[] = [
     body: 'Transformamos o que seria lixo em tesouros únicos com história e design próprio.\n\nCada peça carrega a memória do tecido de onde veio (um sofá, uma cortina, um lençol) e ganha uma função nova.',
   },
   {
-    id: 'paixao',
-    layout: 'text',
-    tone: 'paper',
-    title: 'Paixão pela Transformação',
-    body: 'Este projeto partiu da paixão pela costura e do desejo de transformar, reaproveitar e reutilizar o desperdício que existe na indústria têxtil.\n\nNo nosso atelier, os retalhos de cortinas, sofás, lençóis, entre outros, ganham uma nova história e um novo propósito.',
-  },
-  {
     id: 'tecidos',
     layout: 'columns',
     tone: 'olive',
@@ -128,18 +124,47 @@ export const SECTIONS: SectionDef[] = [
     id: 'unico',
     layout: 'stat',
     tone: 'beige',
-    title: 'Único e Artesanal',
-    hiddenTitle: true,
+    // Shown under the figure; the client's wording (24 Nov 2026).
+    title: 'Único (Tal como tu)!',
     stat: '100%',
     body: 'Cada peça é absolutamente única. Não há duas iguais porque trabalhamos com o que vai aparecendo, materiais com memórias, misturados com o nosso toque e design pessoal.',
+  },
+  {
+    id: 'filosofia',
+    layout: 'split',
+    tone: 'olive',
+    slots: 1,
+    title: 'Filosofia Desperdício Zero',
+    // One block of text with no heading: the client dropped the second card
+    // and asked for the first one's title ("Circuito Fechado") to go.
+    cards: [
+      {
+        body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
+      },
+    ],
+  },
+  {
+    // Set like the frame's first slide (title, then the text under it), in
+    // ochre; the client's choice, 24 Nov 2026. It was a large quotation.
+    id: 'nome',
+    layout: 'text',
+    tone: 'ochre',
+    // A photograph beside the text (client, 25 Nov 2026): hers at the market
+    // stall until she uploads another in Textos.
+    slots: 1,
+    images: ['/about/nome/fundadora.webp'],
+    title: 'Porquê "Já Fui"?',
+    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
+    cite: 'Atelier Já Fui',
   },
   {
     id: 'criamos',
     layout: 'catalogue',
     tone: 'paper',
     title: 'O Que Criamos',
-    hiddenTitle: true,
-    slots: 10,
+    // Twelve since 24 Nov 2026 (it was ten). Her names and photographs are
+    // kept by position, so new pieces only ever go on the end.
+    slots: 12,
     items: [
       'Bolsas de cintura',
       'Bolsas tiracolo',
@@ -151,9 +176,13 @@ export const SECTIONS: SectionDef[] = [
       'Acessórios',
       'Capas de livro',
       'Pedidos personalizados',
+      // Placeholders from her catalogue until she names the two new pieces.
+      'Porta-óculos',
+      'Porta-garrafas',
     ],
     // The frame's own product photographs, matched to the list by eye.
-    // Mochilas, Sacos de Praia and Pedidos personalizados had none.
+    // Mochilas, Sacos de Praia and Pedidos personalizados had none, nor do
+    // the two added later.
     images: [
       `${CRIAMOS}/bolsas-de-cintura.webp`,
       `${CRIAMOS}/bolsas-tiracolo.webp`,
@@ -165,35 +194,11 @@ export const SECTIONS: SectionDef[] = [
       `${CRIAMOS}/acessorios.webp`,
       `${CRIAMOS}/capas-de-livro.webp`,
       undefined,
+      undefined,
+      undefined,
     ],
     // A commission is a conversation, not a type in the Loja.
-    hrefs: [...Array<undefined>(9), '/contactos'],
-  },
-  {
-    id: 'filosofia',
-    layout: 'split',
-    tone: 'olive',
-    slots: 1,
-    title: 'Filosofia Desperdício Zero',
-    cards: [
-      {
-        title: 'Circuito Fechado',
-        body: 'Tentamos não gerar mais lixo, por isso usamos o nosso próprio desperdício interno.',
-      },
-      {
-        title: 'Otimização Total',
-        body: 'Depois de fazermos as peças maiores, usamos os retalhos que sobram para criar as peças mais pequenas.',
-      },
-    ],
-  },
-  {
-    id: 'nome',
-    layout: 'quote',
-    tone: 'ochre',
-    title: 'Porquê "Já Fui"?',
-    hiddenTitle: true,
-    body: 'Queremos dar uma nova vida a tecidos que já foram outras coisas.\nJá fui cortina, já fui sofá... agora sou parte do teu dia a dia.',
-    cite: 'Atelier Já Fui',
+    hrefs: [...Array<undefined>(9), '/contactos', undefined, undefined],
   },
 ]
 
@@ -209,6 +214,7 @@ const PHOTO_LAYOUTS: Partial<Record<Layout, { fixed: boolean; captions: boolean 
   feature: { fixed: false, captions: true },
   catalogue: { fixed: true, captions: false },
   split: { fixed: true, captions: false },
+  text: { fixed: true, captions: false },
 }
 
 /**
@@ -241,12 +247,16 @@ const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]
 const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
 const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
-const B35 = `text-[max(17px,calc(35*var(--s)))] ${BODY_LEADING}`
 const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
-const B25 = `text-[max(17px,calc(25*var(--s)))] ${BODY_LEADING}`
 const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
 const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
 const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
+// The client's own long paragraphs (Único, Porquê "Já Fui"?) at the frame's
+// 0.88 ran line into line, so they are set more openly (24 Nov 2026).
+const PROSE_LEADING = 'leading-[1.2] lg:leading-[1.15]'
+const P30 = `text-[max(17px,calc(30*var(--s)))] ${PROSE_LEADING}`
+// Porquê "Já Fui"?: asked bigger twice by the client (25, then 28).
+const P36 = `text-[max(19px,calc(36*var(--s)))] ${PROSE_LEADING}`
 
 const SHELL = 'mx-auto w-full max-w-[1440px] px-6 sm:px-10 md:px-[max(40px,calc(66*var(--s)))]'
 
@@ -770,7 +780,7 @@ export function AboutContent({
       // Card overrides are padded with empty entries, so they are merged one
       // field at a time; editing one card must not blank its neighbours.
       cards: s.cards?.map((card, i) => ({
-        title: pick(over?.cards?.[i]?.title, card.title),
+        title: card.title === undefined ? undefined : pick(over?.cards?.[i]?.title, card.title),
         body: pick(over?.cards?.[i]?.body, card.body),
       })),
       // A fixed layout's uploads replace its starting photographs one place
@@ -995,7 +1005,7 @@ function Slide({
       className={`relative flex flex-col overflow-hidden ${tone.band} ${index === 0 ? 'pt-28' : 'pt-14'} pb-14 deck:pt-[max(176px,calc(215*var(--s)))] deck:pb-[max(32px,calc(56*var(--s)))]`}
     >
       {/* What turns the header white. In the deck only the section on
-          screen keeps it (globals.css), since all seven lie behind the
+          screen keeps it (globals.css), since all of them lie behind the
           header at once. */}
       {tone.light && <span aria-hidden data-header="light" className="pointer-events-none absolute inset-0" />}
 
@@ -1008,7 +1018,6 @@ function Slide({
           </div>
         )}
 
-        {s.hiddenTitle && <h2 className="sr-only">{s.title}</h2>}
         <div className="flex flex-1 flex-col justify-center">
           <Composition s={s} />
         </div>
@@ -1047,20 +1056,31 @@ function Composition({ s }: { s: SectionDef }) {
         </div>
       )
 
-    case 'text':
-      return (
+    // The frame's first slide: the title, then the text under it, signed
+    // when there is someone to sign it; a photograph beside it where the
+    // section has a place for one (Porquê "Já Fui"?), under it on a phone.
+    case 'text': {
+      const words = (
         <>
           <Rise>
             <Title s={s} className={`md:max-w-[max(420px,calc(849*var(--s)))] ${T70}`} />
           </Rise>
-          <Rise d={120}>
-            <Paragraphs
-              text={s.body}
-              className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(550*var(--s)))] ${B25}`}
-            />
+          <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(820*var(--s)))] ${P36}`}>
+            <Paragraphs text={s.body} />
+            {s.cite && <p className="mt-[0.88em]">— {s.cite}</p>}
           </Rise>
         </>
       )
+      if (!s.slots) return words
+      return (
+        <div className="md:flex md:items-center md:justify-between md:gap-x-[calc(80*var(--s))]">
+          <div className="md:min-w-0 md:flex-1">{words}</div>
+          <Rise d={200} className="mt-10 max-w-sm md:mt-0 md:max-w-none md:flex-shrink-0 md:w-[calc(400*var(--s))]">
+            <OpenablePhoto src={images[0]} ratio="aspect-[3/4]" sizes="(max-width: 768px) 100vw, 30vw" />
+          </Rise>
+        </div>
+      )
+    }
 
     // Heading, then the cards in three columns: a big number, a blank line,
     // then the card's title and its text run together.
@@ -1082,72 +1102,81 @@ function Composition({ s }: { s: SectionDef }) {
         </>
       )
 
-    // The figure at the left, the paragraph at the right, a little lower.
+    // The figure at the left with the title under it, the paragraph at the
+    // right, the two centred on each other.
     case 'stat':
       return (
-        <div className="md:flex md:items-start md:justify-between md:gap-x-10">
+        <div className="md:flex md:items-center md:justify-between md:gap-x-10">
           <Rise>
             <p className={`-ml-[0.05em] tabular-nums ${STAT}`}>{s.stat}</p>
+            <Title s={s} className={`mt-[max(12px,calc(28*var(--s)))] ${T50}`} />
           </Rise>
-          <Rise d={150} className="mt-8 md:mt-[calc(64*var(--s))] md:max-w-[max(280px,calc(490*var(--s)))]">
-            <Paragraphs text={s.body} className={B35} />
+          <Rise d={150} className="mt-8 md:mt-0 md:max-w-[max(280px,calc(490*var(--s)))]">
+            <Paragraphs text={s.body} className={P30} />
           </Rise>
         </div>
       )
 
-    // Five to a row, each photographed, ruled and numbered, and each a way
-    // into the Loja.
+    // The title, then the pieces four to a row, each photographed, ruled and
+    // numbered, and each a way into the Loja. In the deck the title stands at
+    // the left and the three rows at the right: under the title they would
+    // not fit a screen. There the columns are sized in frame pixels, so the
+    // rows fit whatever the window's height, and the grid keeps to the right
+    // margin with any spare width going between it and the title.
     case 'catalogue':
       return (
-        // Across the whole column, the room shared out between the cards:
-        // held to the frame's width it stopped short of the right margin
-        // whenever the window was shorter than the frame.
-        <ol className="grid grid-cols-2 md:grid-cols-5 gap-x-[max(14px,calc(28*var(--s)))] md:gap-x-[max(32px,calc(64*var(--s)))] gap-y-[max(28px,calc(48*var(--s)))]">
-          {(s.items ?? []).map((item, i) => {
-            const href = s.hrefs?.[i]
-            const card = (
-              <>
-                <Photo
-                  src={images[i]}
-                  ratio="aspect-[3/2]"
-                  sizes="(max-width: 768px) 50vw, 20vw"
-                  className="transition-[scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                />
-                <span aria-hidden className="block mt-[max(12px,calc(20*var(--s)))] h-px w-[89%] bg-current" />
-                <p className={`mt-[max(8px,calc(12*var(--s)))] font-medium ${B20}`}>
-                  <span className="tabular-nums">{i + 1}.</span> {item}
-                  {href && (
-                    <span
-                      aria-hidden
-                      className="inline-block ml-1.5 opacity-0 -translate-x-1 transition-[opacity,translate] duration-300 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0"
-                    >
-                      →
-                    </span>
-                  )}
-                </p>
-              </>
-            )
-            return (
-              <li key={i}>
-                <Rise d={(i % 5) * 70 + Math.floor(i / 5) * 140}>
-                  {href ? (
-                    <Link
-                      href={href}
-                      className="group block outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
-                    >
-                      {card}
-                    </Link>
-                  ) : (
-                    card
-                  )}
-                </Rise>
-              </li>
-            )
-          })}
-        </ol>
+        <div className="deck:flex deck:items-start deck:justify-between deck:gap-x-[calc(64*var(--s))]">
+          <Rise className="deck:max-w-[calc(320*var(--s))]">
+            <Title s={s} className={T60} />
+          </Rise>
+          <ol className="mt-[max(28px,calc(48*var(--s)))] deck:mt-0 grid grid-cols-2 md:grid-cols-4 deck:grid-cols-[repeat(4,calc(200*var(--s)))] gap-x-[max(14px,calc(28*var(--s)))] md:gap-x-[max(24px,calc(40*var(--s)))] gap-y-[max(24px,calc(32*var(--s)))] deck:gap-y-[max(12px,calc(22*var(--s)))]">
+            {(s.items ?? []).map((item, i) => {
+              const href = s.hrefs?.[i]
+              const card = (
+                <>
+                  <Photo
+                    src={images[i]}
+                    // Wider in the deck, so three rows fit a laptop's height.
+                    ratio="aspect-[3/2] deck:aspect-[16/9]"
+                    sizes="(max-width: 768px) 50vw, 16vw"
+                    className="transition-[scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                  />
+                  <span aria-hidden className="block mt-[max(12px,calc(20*var(--s)))] deck:mt-[max(8px,calc(12*var(--s)))] h-px w-[89%] bg-current" />
+                  <p className={`mt-[max(8px,calc(12*var(--s)))] deck:mt-[max(6px,calc(8*var(--s)))] font-medium ${B20}`}>
+                    <span className="tabular-nums">{i + 1}.</span> {item}
+                    {href && (
+                      <span
+                        aria-hidden
+                        className="inline-block ml-1.5 opacity-0 -translate-x-1 transition-[opacity,translate] duration-300 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0"
+                      >
+                        →
+                      </span>
+                    )}
+                  </p>
+                </>
+              )
+              return (
+                <li key={i}>
+                  <Rise d={120 + (i % 4) * 70 + Math.floor(i / 4) * 110}>
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="group block outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
+                      >
+                        {card}
+                      </Link>
+                    ) : (
+                      card
+                    )}
+                  </Rise>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
       )
 
-    // Heading and the two cards at the left, the photograph at the right.
+    // Heading and its card(s) at the left, the photograph at the right.
     case 'split':
       return (
         <div className="md:grid md:grid-cols-12 md:gap-x-6 md:items-center">
@@ -1161,14 +1190,12 @@ function Composition({ s }: { s: SectionDef }) {
                 d={(i + 1) * 120}
                 className={i === 0 ? 'mt-[max(28px,calc(56*var(--s)))]' : 'mt-[max(28px,calc(63*var(--s)))]'}
               >
-                <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>
-                {card.body && (
-                  <p
-                    className={`mt-[max(8px,calc(16*var(--s)))] md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
-                  >
-                    {card.body}
-                  </p>
-                )}
+                {card.title && <h3 className={`font-medium text-[#E4E4E4] ${T40}`}>{card.title}</h3>}
+                <Paragraphs
+                  text={card.body}
+                  className={`${card.title ? 'mt-[max(8px,calc(16*var(--s)))]' : ''} md:max-w-[max(300px,calc(491*var(--s)))] font-medium ${B30}`}
+                />
+
               </Rise>
             ))}
           </div>
@@ -1178,25 +1205,6 @@ function Composition({ s }: { s: SectionDef }) {
             </div>
           </Rise>
         </div>
-      )
-
-    // The body as one large quotation, each line justified, then who said it.
-    case 'quote':
-      return (
-        <Rise>
-          <figure className="mx-auto w-full md:max-w-[calc(1032*var(--s))]">
-            <blockquote className={`tracking-[-0.02em] md:text-justify ${T70}`}>
-              {(s.body ?? '').split('\n').map((line, i, all) => (
-                <span key={i} className="block">
-                  {i === 0 && '“'}
-                  {line}
-                  {i === all.length - 1 && '”'}
-                </span>
-              ))}
-            </blockquote>
-            {s.cite && <figcaption className={`mt-[max(16px,calc(24*var(--s)))] ${T40}`}>— {s.cite}</figcaption>}
-          </figure>
-        </Rise>
       )
   }
 }

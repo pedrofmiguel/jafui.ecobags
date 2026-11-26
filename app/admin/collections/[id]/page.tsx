@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { CollectionPicker } from './CollectionPicker'
 import { EditCollectionForm } from './EditCollectionForm'
+import { LastEdit } from '../../LastEdit'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -48,7 +49,10 @@ export default async function CollectionDetailPage({ params }: PageProps) {
         Coleções
       </Link>
 
-      <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">{collection.name}</h1>
+      <div className="mb-8 space-y-1">
+        <h1 className="text-xl font-semibold text-[#0D0D0D]">{collection.name}</h1>
+        <LastEdit by={collection.edited_by} at={collection.edited_at} />
+      </div>
 
       <EditCollectionForm collection={collection} />
 

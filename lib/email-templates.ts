@@ -1,4 +1,4 @@
-import { normaliseCopy } from '@/lib/copy'
+import { normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import { formatPrice } from '@/lib/format'
 
 interface OrderItem {
@@ -10,12 +10,14 @@ interface OrderItem {
 }
 
 /**
- * Every fixed line of the customer emails, editable in Textos → Emails
- * (saved as "email.<key>" on the Portuguese copy; the emails go out in
- * Portuguese). Each email's subject and main message are separate, in
- * Definições. {nome} is the customer's name, {numero} the order number.
+ * Every text of the customer emails, editable in Textos → Emails (saved as
+ * "email.<key>" on the Portuguese copy; the emails go out in Portuguese):
+ * each email's subject, title, message and closing lines, and the parts all
+ * of them share. {nome} is the customer's name and {numero} the order
+ * number, in any of them.
  */
 export const EMAIL_TEXT_DEFAULTS = {
+  // In every email.
   brand: 'Jafui Ecobags',
   footer: 'Cada peça é única — feita de tecidos reutilizados.',
   greeting: 'Olá {nome},',
@@ -27,42 +29,135 @@ export const EMAIL_TEXT_DEFAULTS = {
   discount: 'Desconto',
   shipping: 'Envio',
   total: 'Total',
+  pendingSubject: 'Recebemos o teu pedido — Jafui Ecobags',
   pendingTitle: 'Pedido Recebido',
+  pendingMessage:
+    'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
   pendingClosing: 'Entraremos em contacto em breve.',
+  approvedSubject: 'O teu pedido foi aprovado — Jafui Ecobags',
   approvedTitle: 'Pedido Aprovado',
+  approvedMessage: 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
+  processingSubject: 'Pagamento recebido — Já Fui Ecobags',
   processingTitle: 'Pagamento Recebido',
+  processingMessage:
+    'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
   processingClosing: 'Avisamos-te assim que a encomenda seguir.',
+  sentSubject: 'A tua encomenda seguiu viagem — Jafui Ecobags',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
+  sentMessage: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  // Only when she typed the tracking number as she marked it sent.
+  sentTracking: 'Número de seguimento: {seguimento}',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
+  declinedSubject: 'Atualização sobre o teu pedido — Jafui Ecobags',
   declinedTitle: 'Atualização do Pedido',
+  declinedMessage:
+    'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
-  // A pedido cancelled because the 48 hours to pay ran out: this replaces
-  // the declined email's title and message (Definições), which talk of stock.
+  // An order cancelled because the time to pay ran out: this replaces the
+  // declined email's subject, title and message, which talk of stock.
+  expiredSubject: 'O teu pedido foi cancelado — Jafui Ecobags',
   expiredTitle: 'Pedido Cancelado',
   expiredMessage:
-    'O prazo de 48 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
+    'O prazo de 24 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
   // Added to the declined email when the order had been paid.
   refundedSumUp: 'O valor que pagaste foi reembolsado por inteiro. Pode demorar alguns dias úteis a aparecer na tua conta.',
   refundedManual: 'Vamos devolver-te o valor que pagaste pelo mesmo meio que usaste para pagar.',
+  returnedSubject: 'Recebemos a tua devolução — Já Fui Ecobags',
   returnedTitle: 'Devolução Recebida',
+  returnedMessage:
+    'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
   returnedClosing: 'Se tiveres alguma dúvida, responde a este email.',
 }
 
 export type EmailText = typeof EMAIL_TEXT_DEFAULTS
 
-/** The email lines in effect: hers where she has set one, the defaults elsewhere. */
-export function emailText(rawCopy: unknown): EmailText {
-  const saved = normaliseCopy(rawCopy).pt?.text ?? {}
+/**
+ * Where each email's subject and message were kept before they joined the
+ * rest here: site_settings columns, written by Definições. Still read (after
+ * her text in the copy, before the default), so nothing saved there is lost.
+ * Textos moves them into the copy when it opens and empties them when it
+ * saves, so from then on each text lives in one place.
+ */
+export const LEGACY_EMAIL_COLUMNS = {
+  email_pending_subject: 'pendingSubject',
+  email_pending_body: 'pendingMessage',
+  email_approved_subject: 'approvedSubject',
+  email_approved_body: 'approvedMessage',
+  email_declined_subject: 'declinedSubject',
+  email_declined_body: 'declinedMessage',
+  email_processing_subject: 'processingSubject',
+  email_processing_body: 'processingMessage',
+  email_sent_subject: 'sentSubject',
+  email_sent_body: 'sentMessage',
+  email_returned_subject: 'returnedSubject',
+  email_returned_body: 'returnedMessage',
+} as const satisfies Record<string, keyof EmailText>
+
+/** The site_settings row, or as much of it as was selected. */
+type SettingsRow = { copy?: unknown } & Record<string, unknown>
+
+const filled = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+
+/** The email texts in effect: hers where she has set one, the defaults elsewhere. */
+export function emailText(settings: SettingsRow | null | undefined): EmailText {
+  const saved = normaliseCopy(settings?.copy).pt?.text ?? {}
   const out = { ...EMAIL_TEXT_DEFAULTS }
+  for (const [column, key] of Object.entries(LEGACY_EMAIL_COLUMNS)) {
+    const value = settings?.[column]
+    if (filled(value)) out[key] = value
+  }
   for (const key of Object.keys(out) as (keyof EmailText)[]) {
     const value = saved[`email.${key}`]
-    if (typeof value === 'string' && value.trim()) out[key] = value
+    if (filled(value)) out[key] = value
   }
   return out
+}
+
+/**
+ * For Textos: what the old columns hold, moved into the copy wherever she has
+ * no text of her own there yet, so each email text is one field. A column
+ * still holding the built-in text is left out, so its field shows unchanged.
+ */
+export function foldEmailColumns(copy: LocalisedCopy, settings: SettingsRow | null | undefined): LocalisedCopy {
+  const text = { ...copy.pt?.text }
+  for (const [column, key] of Object.entries(LEGACY_EMAIL_COLUMNS)) {
+    const value = settings?.[column]
+    const field = `email.${key}`
+    if (filled(value) && !filled(text[field]) && value.trim() !== EMAIL_TEXT_DEFAULTS[key].trim()) {
+      text[field] = value
+    }
+  }
+  return { ...copy, pt: { ...copy.pt, text } }
+}
+
+/** The old columns that still hold something, for Textos to empty when it saves. */
+export function heldEmailColumns(settings: SettingsRow | null | undefined): string[] {
+  return Object.keys(LEGACY_EMAIL_COLUMNS).filter((column) => settings?.[column] != null)
+}
+
+/**
+ * A text with {nome} and {numero} filled in for one order, and any `extra`
+ * an email has of its own ({seguimento}). Still plain text.
+ */
+function personalise(template: string, orderId: string, customerName: string, extra: Record<string, string> = {}): string {
+  const vars: Record<string, string> = { nome: customerName, numero: orderId.slice(0, 8).toUpperCase(), ...extra }
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match)
+}
+
+/** Every text of an email, personalised for one order (personalise). */
+function forOrder(text: EmailText, orderId: string, customerName: string, extra?: Record<string, string>): EmailText {
+  const out = { ...text }
+  for (const key of Object.keys(out) as (keyof EmailText)[]) out[key] = personalise(out[key], orderId, customerName, extra)
+  return out
+}
+
+/** An email's subject line, personalised for its order. Plain text, not HTML. */
+export function emailSubject(template: string, orderId: string, customerName: string): string {
+  return personalise(template, orderId, customerName)
 }
 
 interface BaseEmailProps {
@@ -70,8 +165,7 @@ interface BaseEmailProps {
   orderId: string
   items: OrderItem[]
   total: number
-  bodyText: string
-  /** The fixed lines; the defaults when not given. */
+  /** Every text of the email; the defaults when not given. */
   text?: EmailText
 }
 
@@ -93,10 +187,6 @@ function esc(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-/** A line with its {placeholders} filled in, escaped for HTML. */
-function fill(template: string, vars: Record<string, string> = {}): string {
-  return esc(template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match))
-}
 
 function base(title: string, body: string, text: EmailText) {
   return `<!DOCTYPE html>
@@ -108,13 +198,13 @@ function base(title: string, body: string, text: EmailText) {
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border:1px solid ${palette.border};">
         <!-- Header -->
         <tr><td style="background:${palette.ink};padding:32px 40px;">
-          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">${fill(text.brand)}</p>
+          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">${esc(text.brand)}</p>
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:40px;">${body}</td></tr>
         <!-- Footer -->
         <tr><td style="padding:24px 40px;border-top:1px solid ${palette.border};">
-          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">${fill(text.footer)}</p>
+          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">${esc(text.footer)}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -123,14 +213,16 @@ function base(title: string, body: string, text: EmailText) {
 </html>`
 }
 
-/** The heading, the order number and the greeting every email opens with. */
-function opening(heading: string, orderId: string, customerName: string, bodyText: string, text: EmailText) {
-  const numero = orderId.slice(0, 8).toUpperCase()
+/**
+ * The heading, the order number, the greeting and the message every email
+ * opens with. A line break she types in the message is kept.
+ */
+function opening(heading: string, message: string, text: EmailText) {
   return `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${fill(heading)}</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">${fill(text.orderNumber, { numero })}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${fill(text.greeting, { nome: customerName })}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${bodyText}</p>`
+    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${esc(heading)}</h1>
+    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">${esc(text.orderNumber)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.greeting)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
 }
 
 function itemsTable(items: OrderItem[], total: number, text: EmailText, shippingFee?: number, discount?: number) {
@@ -149,7 +241,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
 
   const line = (label: string, value: string, colour = palette.ink) => `
     <tr>
-      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${fill(label)}</td>
+      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${esc(label)}</td>
       <td style="padding-top:6px;font-size:14px;color:${colour};text-align:right;">${value}</td>
     </tr>`
 
@@ -168,27 +260,28 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
 
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
-      <th style="${th('left')}">${fill(text.item)}</th>
-      <th style="${th('center')}">${fill(text.quantity)}</th>
-      <th style="${th('right')}">${fill(text.price)}</th>
+      <th style="${th('left')}">${esc(text.item)}</th>
+      <th style="${th('center')}">${esc(text.quantity)}</th>
+      <th style="${th('right')}">${esc(text.price)}</th>
     </tr>
     ${rows}
     ${summaryRows}
     <tr>
-      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${fill(text.total)}</td>
+      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${esc(text.total)}</td>
       <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${formatPrice(total)}</td>
     </tr>
   </table>`
 }
 
 const closing = (line: string) =>
-  `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${fill(line)}</p>`
+  `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${esc(line)}</p>`
 
 export function pendingEmail({
-  customerName, orderId, items, total, bodyText, discount, text = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, discount, text: saved = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { discount?: number }) {
+  const text = forOrder(saved, orderId, customerName)
   const body = `
-    ${opening(text.pendingTitle, orderId, customerName, bodyText, text)}
+    ${opening(text.pendingTitle, text.pendingMessage, text)}
     ${itemsTable(items, total, text, undefined, discount)}
     ${closing(text.pendingClosing)}
   `
@@ -196,28 +289,32 @@ export function pendingEmail({
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, bodyText, paymentUrl, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, paymentUrl, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
 }: ApprovedEmailProps) {
+  const text = forOrder(saved, orderId, customerName)
   const body = `
-    ${opening(text.approvedTitle, orderId, customerName, bodyText, text)}
+    ${opening(text.approvedTitle, text.approvedMessage, text)}
     ${itemsTable(items, total, text, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
-      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${fill(text.approvedButton)}</a>
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${esc(text.approvedButton)}</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;">${fill(text.approvedMethods)}</p>
-    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${fill(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
+    <p style="font-size:12px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
+    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
   return base(`${text.approvedTitle} — ${text.brand}`, body, text)
 }
 
+/** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, bodyText, shippingFee, isMail, text = EMAIL_TEXT_DEFAULTS,
-}: BaseEmailProps & { shippingFee?: number; isMail?: boolean }) {
+  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, text: saved = EMAIL_TEXT_DEFAULTS,
+}: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
+  const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
   const body = `
-    ${opening(heading, orderId, customerName, bodyText, text)}
+    ${opening(heading, text.sentMessage, text)}
+    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.sentTracking)}</p>` : ''}
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.sentClosing)}
   `
@@ -226,10 +323,11 @@ export function sentEmail({
 
 /** Her payment is in and the order is being prepared. */
 export function processingEmail({
-  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { shippingFee?: number }) {
+  const text = forOrder(saved, orderId, customerName)
   const body = `
-    ${opening(text.processingTitle, orderId, customerName, bodyText, text)}
+    ${opening(text.processingTitle, text.processingMessage, text)}
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.processingClosing)}
   `
@@ -238,30 +336,37 @@ export function processingEmail({
 
 /** The order came back to the atelier. */
 export function returnedEmail({
-  customerName, orderId, items, total, bodyText, shippingFee, text = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { shippingFee?: number }) {
+  const text = forOrder(saved, orderId, customerName)
   const body = `
-    ${opening(text.returnedTitle, orderId, customerName, bodyText, text)}
+    ${opening(text.returnedTitle, text.returnedMessage, text)}
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.returnedClosing)}
   `
   return base(`${text.returnedTitle} — ${text.brand}`, body, text)
 }
 
+/** The declined email's subject, or the expired one's (see declinedEmail). */
+export function declinedSubject(text: EmailText, expired: boolean): string {
+  return expired ? text.expiredSubject : text.declinedSubject
+}
+
 /**
- * The order was refused or cancelled. `expired`: nobody paid within the 48
- * hours, said instead of the usual message. `refund`: it had been paid, and
+ * The order was refused or cancelled. `expired`: nobody paid in time, said
+ * instead of the usual title and message. `refund`: it had been paid, and
  * the money went back through SumUp or goes back the way it came.
  */
 export function declinedEmail({
-  customerName, orderId, items, total, bodyText, expired, refund, text = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, expired, refund, text: saved = EMAIL_TEXT_DEFAULTS,
 }: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
+  const text = forOrder(saved, orderId, customerName)
   const heading = expired ? text.expiredTitle : text.declinedTitle
-  const message = expired ? fill(text.expiredMessage) : bodyText
+  const message = expired ? text.expiredMessage : text.declinedMessage
   const refundLine = refund === 'sumup' ? text.refundedSumUp : refund === 'manual' ? text.refundedManual : null
   const body = `
-    ${opening(heading, orderId, customerName, message, text)}
-    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${fill(refundLine)}</p>` : ''}
+    ${opening(heading, message, text)}
+    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(refundLine)}</p>` : ''}
     ${itemsTable(items, total, text)}
     ${closing(text.declinedClosing)}
   `

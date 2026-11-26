@@ -15,7 +15,7 @@ interface Props {
     price: number
     is_active: boolean
     is_featured?: boolean
-    /** Nothing left to buy: the shop shows it greyed out with "Já fui, ups!". */
+    /** Nothing left to buy: the shop shows it greyed out with "Já fui!". */
     sold_out?: boolean
   }
 }

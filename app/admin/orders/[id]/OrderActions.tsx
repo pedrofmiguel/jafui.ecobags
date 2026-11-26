@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { OrderStatus } from '@/types'
+import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 
 type Action = 'approve' | 'decline' | 'check' | 'markPaid' | 'process' | 'ship' | 'return'
 
@@ -92,9 +93,9 @@ export function OrderActions({
   zoneLabel?: string | null
   /** True when that zone (or no zone) has no prices set. */
   unpriced?: boolean
-  /** Approved orders: when the 48 hours to pay end, in Lisbon time. */
+  /** Approved orders: when the hours to pay end, in Lisbon time. */
   paymentDueLabel?: string | null
-  /** Approved orders: those 48 hours have passed. */
+  /** Approved orders: those hours have passed. */
   paymentExpired?: boolean
   /** Paid by hand (MB Way, cash...), so a refund is hers to make. */
   paidManually?: boolean
@@ -109,6 +110,8 @@ export function OrderActions({
   // refunded or returned orders may be about a damaged piece: her call.
   // The page remounts this on every status change (key), so it starts over.
   const [restock, setRestock] = useState(status === 'approved')
+  // Posted orders: typed as she marks it sent, and put in the customer's email.
+  const [tracking, setTracking] = useState('')
 
   const isMail = shippingMethod === 'mail'
   const busy = loading !== null
@@ -235,10 +238,16 @@ export function OrderActions({
 
   async function handleShip() {
     const what = isMail ? 'enviada' : 'entregue'
-    if (!confirm(`Marcar esta encomenda como ${what}? O cliente receberá um email de confirmação.`)) return
-    if (await call('ship', 'ship')) {
+    const number = isMail ? tracking.trim() : ''
+    const trackingNote = !isMail
+      ? ''
+      : number
+        ? `\n\nO número de seguimento ${number} vai no email.`
+        : '\n\nSem número de seguimento: o email vai sem ele.'
+    if (!confirm(`Marcar esta encomenda como ${what}? O cliente receberá um email de confirmação.${trackingNote}`)) return
+    if (await call('ship', 'ship', number ? { trackingNumber: number } : undefined)) {
       toast.success(isMail ? 'Encomenda marcada como enviada' : 'Encomenda marcada como entregue', {
-        description: 'O cliente foi notificado por email.',
+        description: number ? 'O cliente foi notificado por email, com o número de seguimento.' : 'O cliente foi notificado por email.',
       })
       router.refresh()
     }
@@ -296,6 +305,26 @@ export function OrderActions({
               ? 'Marca-a como enviada quando a encomenda seguir para os correios. O cliente recebe um email a confirmar.'
               : 'Depois de entregares a encomenda em mãos, marca-a como entregue. O cliente recebe um email a confirmar.'}
           </p>
+          {isMail && (
+            <label className="block space-y-1.5">
+              <span className="block text-[13px] font-medium text-[#0D0D0D]">
+                Número de seguimento <span className="font-normal text-gray-500">(opcional)</span>
+              </span>
+              <input
+                type="text"
+                value={tracking}
+                onChange={(e) => setTracking(e.target.value)}
+                placeholder="Por exemplo: RR123456789PT"
+                maxLength={80}
+                autoComplete="off"
+                spellCheck={false}
+                className="w-full max-w-xs border border-gray-300 bg-white rounded-sm px-3 py-2 text-sm text-[#0D0D0D] font-mono focus:outline-none focus:border-[#0D0D0D]"
+              />
+              <span className="block text-xs text-gray-500">
+                Vai no email ao cliente e fica guardado na encomenda. A frase do email muda-se em Textos → Emails aos clientes.
+              </span>
+            </label>
+          )}
           <button onClick={handleShip} disabled={busy} className={primary}>
             {loading === 'ship' ? 'A marcar...' : isMail ? 'Marcar como Enviada' : 'Marcar como Entregue'}
           </button>
@@ -312,7 +341,7 @@ export function OrderActions({
         <Step title="Começar a preparar">
           <p className="text-xs text-gray-500 leading-relaxed">
             Passa a encomenda a «Em processamento». O cliente recebe um email a dizer que o pagamento foi
-            recebido e que a encomenda está a ser preparada (o texto muda-se em Definições).
+            recebido e que a encomenda está a ser preparada (o texto muda-se em Textos → Emails aos clientes).
           </p>
           <button onClick={handleProcess} disabled={busy} className={primary}>
             {loading === 'process' ? 'A atualizar...' : 'Passar a Em processamento'}
@@ -349,8 +378,8 @@ export function OrderActions({
         )}
         <p className="text-xs text-gray-500 leading-relaxed">
           {paymentExpired
-            ? `As 48 horas para pagar acabaram${paymentDueLabel ? ` a ${paymentDueLabel}` : ''} e o link de pagamento já não funciona. Carrega em «Verificar pagamento» para confirmar; se não houver pagamento, cancela a encomenda em baixo. O cliente recebe um email a dizer que o prazo para pagar acabou.`
-            : `O cliente tem${paymentDueLabel ? ` até ${paymentDueLabel}` : ' 48 horas'} para pagar; depois o link deixa de funcionar. Quando paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e aqui ainda não aparece, carrega em «Verificar pagamento».`}
+            ? `As ${PAYMENT_WINDOW_HOURS} horas para pagar acabaram${paymentDueLabel ? ` a ${paymentDueLabel}` : ''} e o link de pagamento já não funciona. Carrega em «Verificar pagamento» para confirmar; se não houver pagamento, cancela a encomenda em baixo. O cliente recebe um email a dizer que o prazo para pagar acabou.`
+            : `O cliente tem${paymentDueLabel ? ` até ${paymentDueLabel}` : ` ${PAYMENT_WINDOW_HOURS} horas`} para pagar; depois o link deixa de funcionar. Quando paga pelo link, a encomenda passa sozinha a paga. Se o cliente diz que já pagou e aqui ainda não aparece, carrega em «Verificar pagamento».`}
         </p>
         <div className="flex flex-wrap gap-3">
           <button onClick={handleCheck} disabled={busy} className={primary}>
