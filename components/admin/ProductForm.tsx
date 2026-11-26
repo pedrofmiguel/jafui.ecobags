@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { Plus, X, Upload } from 'lucide-react'
+import { Plus, X, Upload, Images, Check } from 'lucide-react'
 import type { Product, Tag, ProductCategory } from '@/types'
 import { adminInput as inputClass, adminLabel as labelClass } from '@/app/admin/adminStyles'
 
@@ -46,6 +46,8 @@ interface VariantDraft {
   /** Ticked to put a variant that is off the shop with stock left back on sale. */
   relist?: boolean
 }
+
+const sameImages = (a: string[], b: string[]) => a.length === b.length && a.every((url, i) => url === b[i])
 
 export function ProductForm({ product, tags, categories, collections, mode }: ProductFormProps) {
   const router = useRouter()
@@ -82,15 +84,17 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   )
   // Pieces of a product without variants. One of a kind unless she has more.
   const [stock, setStock] = useState(product?.stock ?? 1)
-  // Every variant shows the product's photographs: one photograph of all the
-  // pieces, numbered, instead of one per piece. Not a column of its own: a
-  // variant without photographs already shows the product's (galleryFor), so
-  // ticked is simply "no variant has photographs", and saving ticked clears
-  // theirs. Opens ticked when that is already so.
-  const [sharedPhotos, setSharedPhotos] = useState(
-    () => (product?.variants ?? []).length > 0 && (product?.variants ?? []).every((v) => variantImages(v).length === 0)
-  )
-  const variantsWithPhotos = variants.filter((v) => v.images.length > 0).length
+  // A variant's photos may be ones already on this product: she picks them
+  // again instead of uploading the same file twice (one photograph of all
+  // the pieces, numbered, shown on every variant). The pool is every photo
+  // on the product, its own first, plus any taken off a variant while the
+  // form is open, so a slip can be undone without uploading again.
+  const [pickingFor, setPickingFor] = useState<string | null>(null)
+  const [seenPhotos, setSeenPhotos] = useState<string[]>(() => [
+    ...(product?.images ?? []),
+    ...(product?.variants ?? []).flatMap((v) => variantImages(v)),
+  ])
+  const photoPool = [...new Set([...images, ...variants.flatMap((v) => v.images), ...seenPhotos])]
 
   function handleNameChange(n: string) {
     setName(n)
@@ -108,6 +112,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       else urls.push(result.url)
     }
     setImages((prev) => [...prev, ...urls])
+    setSeenPhotos((prev) => [...prev, ...urls])
     setUploading(false)
   }
 
@@ -198,6 +203,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     setVariants((prev) =>
       prev.map((v) => (v.id === variantId ? { ...v, images: [...v.images, ...urls] } : v))
     )
+    setSeenPhotos((prev) => [...prev, ...urls])
     setUploading(false)
     // Lets the same file be picked again after a removal.
     e.target.value = ''
@@ -208,6 +214,40 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       prev.map((v) =>
         v.id === variantId ? { ...v, images: v.images.filter((i) => i !== url) } : v
       )
+    )
+  }
+
+  /** A photo already on the product, added to a variant's photos, or taken off them again. */
+  function toggleVariantImage(variantId: string, url: string) {
+    setVariants((prev) =>
+      prev.map((v) =>
+        v.id !== variantId
+          ? v
+          : { ...v, images: v.images.includes(url) ? v.images.filter((i) => i !== url) : [...v.images, url] }
+      )
+    )
+  }
+
+  /**
+   * Gives every other variant this one's photos: one photograph showing all
+   * the pieces, picked once instead of on each variant. It replaces what the
+   * others had, so it asks first when any had different photos.
+   */
+  function copyToAllVariants(source: VariantDraft) {
+    const others = variants.filter((v) => v.id !== source.id)
+    const differing = others.filter((v) => v.images.length > 0 && !sameImages(v.images, source.images)).length
+    if (
+      differing > 0 &&
+      !window.confirm(
+        `${differing === 1 ? 'Uma variante já tem' : `${differing} variantes já têm`} outras imagens. Trocá-las pelas desta?`
+      )
+    ) {
+      return
+    }
+    setVariants((prev) => prev.map((v) => (v.id === source.id ? v : { ...v, images: [...source.images] })))
+    toast.success(
+      others.length === 1 ? 'Imagens copiadas para a outra variante.' : `Imagens copiadas para as outras ${others.length} variantes.`,
+      { description: 'Carrega em Guardar para ficarem.' }
     )
   }
 
@@ -292,12 +332,10 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       value: v.value,
       price_modifier: v.price_modifier,
       color: v.color || null,
-      // Sharing the product's photographs: none of its own, so the
-      // product's show (galleryFor).
-      images: sharedPhotos ? [] : v.images,
+      images: v.images,
       // The legacy singular column is kept in sync so anything still
       // reading it during the transition shows the lead photo.
-      image: sharedPhotos ? null : v.images[0] ?? null,
+      image: v.images[0] ?? null,
       category_id: v.category_id || null,
     })
     // A variant sells while it has stock: setting it decides whether the
@@ -448,11 +486,6 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
             <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
           </label>
         </div>
-        {sharedPhotos && variants.length > 0 && (
-          <p className="text-[13px] text-gray-600">
-            Estas imagens aparecem em todas as variantes (está escolhido em Variantes, em baixo).
-          </p>
-        )}
       </div>
 
       {/* Tags */}
@@ -542,170 +575,210 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           quando estão todas esgotadas, a loja mostra o produto a cinzento com &ldquo;Já
           fui!&rdquo;.
         </p>
-        {variants.length > 0 && (
-          <div className="p-3 bg-gray-50 border border-gray-200 rounded-sm space-y-1.5">
-            <label className="flex items-start gap-2 text-sm text-[#0D0D0D] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sharedPhotos}
-                onChange={(e) => setSharedPhotos(e.target.checked)}
-                className="accent-[#0D0D0D] mt-1"
-              />
-              <span>
-                <span className="font-semibold">Mesmas imagens para todas as variantes</span>
-                <span className="block text-[13px] text-gray-600 leading-relaxed">
-                  Para quando uma fotografia mostra as peças todas juntas, por exemplo numeradas.
-                  As variantes deixam de ter imagens próprias e mostram as imagens do produto, em
-                  cima.
-                </span>
-              </span>
-            </label>
-            {sharedPhotos && images.length === 0 && (
-              <p className="text-[13px] text-amber-700 pl-6">Junta as imagens em Imagens, em cima.</p>
-            )}
-            {sharedPhotos && variantsWithPhotos > 0 && (
-              <p className="text-[13px] text-amber-700 pl-6">
-                {variantsWithPhotos === 1 ? 'Uma variante tem' : `${variantsWithPhotos} variantes têm`} imagens
-                próprias: ao guardar, deixam de aparecer e passam a ver-se as do produto.
-              </p>
-            )}
-          </div>
-        )}
         {variants.map((v) => (
-          <div key={v.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0 items-start">
-            {/* Variant gallery. The first image leads the product page. */}
-            {!sharedPhotos && <div className="flex-shrink-0 w-14">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagens</p>
-              <div className="flex flex-col gap-1">
-                {v.images.map((img) => (
-                  <div key={img} className="relative w-14 h-16 overflow-hidden rounded-sm bg-gray-100">
-                    <Image src={img} alt="" fill sizes="56px" className="object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => removeVariantImage(v.id, img)}
-                      aria-label="Remover imagem"
-                      className="absolute top-0 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-bl-sm"
-                    >
-                      <X size={8} />
-                    </button>
-                  </div>
-                ))}
-                <label className="cursor-pointer group">
-                  <div className="w-14 h-10 bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D] rounded-sm flex flex-col items-center justify-center transition-colors">
-                    <Upload size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
-                    <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Add</span>
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => handleVariantImageUpload(v.id, e)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {v.images.length > 1 && (
-                <p className="text-[9px] text-gray-500 mt-1 leading-tight">A 1.ª é a principal</p>
-              )}
-            </div>}
-
-            {/* Fields */}
-            <div className="flex-1 space-y-2">
-              <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto_72px_72px_auto] gap-2 items-end">
-                {/* Replaces the old single-option "Tipo" select, which did
-                    nothing since Surpresa went on hold. This one decides the
-                    variant's shipping weight. */}
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
-                    Tipo de Produto
-                  </p>
-                  <select
-                    value={v.category_id}
-                    onChange={(e) => updateVariant(v.id, 'category_id', e.target.value)}
-                    className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
-                  >
-                    <option value="">— usar o do produto —</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.weight_g}g)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Grupo</p>
-                  <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className={`${inputClass} h-9 text-xs`} />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Nome</p>
-                  <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
-                </div>
-                {/* A swatch she clicks, never a hex she types. Optional on
-                    purpose: a group of sizes has no colour, and the shop
-                    falls back to showing the option's name. */}
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Cor</p>
-                  <div className="flex items-center gap-1.5 h-9">
-                    <label
-                      className="relative w-9 h-9 rounded-sm border border-gray-300 overflow-hidden cursor-pointer flex-shrink-0"
-                      title={v.color ? `Cor: ${v.color}` : 'Escolher cor'}
-                    >
-                      {v.color ? (
-                        <span className="block w-full h-full" style={{ backgroundColor: v.color }} />
-                      ) : (
-                        // Diagonal rule reads as "none" without needing a word.
-                        <span className="block w-full h-full bg-white bg-[linear-gradient(to_top_right,transparent_47%,#d1d5db_47%,#d1d5db_53%,transparent_53%)]" />
-                      )}
-                      <input
-                        type="color"
-                        value={v.color || '#000000'}
-                        onChange={(e) => updateVariant(v.id, 'color', e.target.value)}
-                        className="absolute inset-0 opacity-0 cursor-pointer"
-                        aria-label="Cor da variante"
-                      />
-                    </label>
-                    {v.color && (
+          <div key={v.id} className="pb-4 border-b border-gray-100 last:border-0">
+            <div className="flex gap-3 items-start">
+              {/* Variant gallery. The first image leads the product page. */}
+              <div className="flex-shrink-0 w-14">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1">Imagens</p>
+                <div className="flex flex-col gap-1">
+                  {v.images.map((img) => (
+                    <div key={img} className="relative w-14 h-16 overflow-hidden rounded-sm bg-gray-100">
+                      <Image src={img} alt="" fill sizes="56px" className="object-cover" />
                       <button
                         type="button"
-                        onClick={() => updateVariant(v.id, 'color', '')}
-                        className="text-[10px] text-gray-500 hover:text-red-500 transition-colors leading-tight"
+                        onClick={() => removeVariantImage(v.id, img)}
+                        aria-label="Remover imagem"
+                        className="absolute top-0 right-0 w-4 h-4 bg-[#0D0D0D] text-white flex items-center justify-center rounded-bl-sm"
                       >
-                        sem<br />cor
+                        <X size={8} />
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  ))}
+                  <label className="cursor-pointer group">
+                    <div className="w-14 h-10 bg-gray-50 border border-dashed border-gray-300 group-hover:border-[#0D0D0D] rounded-sm flex flex-col items-center justify-center transition-colors">
+                      <Upload size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
+                      <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Add</span>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => handleVariantImageUpload(v.id, e)}
+                      className="hidden"
+                    />
+                  </label>
+                  {photoPool.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPickingFor(pickingFor === v.id ? null : v.id)}
+                      aria-expanded={pickingFor === v.id}
+                      title="Escolher uma imagem já carregada neste produto"
+                      className={`group w-14 h-10 border border-dashed rounded-sm flex flex-col items-center justify-center transition-colors ${
+                        pickingFor === v.id ? 'bg-white border-[#0D0D0D]' : 'bg-gray-50 border-gray-300 hover:border-[#0D0D0D]'
+                      }`}
+                    >
+                      <Images size={12} className="text-gray-500 group-hover:text-[#0D0D0D] transition-colors" />
+                      <span className="text-[8px] text-gray-500 group-hover:text-[#0D0D0D] transition-colors">Escolher</span>
+                    </button>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Stock</p>
-                  <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">+€</p>
-                  <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
-                </div>
-                <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors">
-                  <X size={14} />
-                </button>
+                {v.images.length > 1 && (
+                  <p className="text-[9px] text-gray-500 mt-1 leading-tight">A 1.ª é a principal</p>
+                )}
               </div>
 
-              {v.stock <= 0 ? (
-                <p className="text-[12px] text-red-600">
-                  Esgotada: não se pode comprar. Aumenta o stock para a voltar a pôr à venda.
-                </p>
-              ) : !v.is_active && v.stock === v.loadedStock ? (
-                // Off the shop with stock left: refused before stock ran out
-                // on its own, or taken off prod by the migrate script.
-                <label className="flex items-center gap-2 text-[12px] text-amber-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={!!v.relist}
-                    onChange={(e) => updateVariant(v.id, 'relist', e.target.checked)}
-                    className="accent-[#0D0D0D]"
-                  />
-                  Fora da loja. Voltar a pôr à venda ao guardar
-                </label>
-              ) : null}
+              {/* Fields */}
+              <div className="flex-1 space-y-2">
+                <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto_72px_72px_auto] gap-2 items-end">
+                  {/* Replaces the old single-option "Tipo" select, which did
+                      nothing since Surpresa went on hold. This one decides the
+                      variant's shipping weight. */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                      Tipo de Produto
+                    </p>
+                    <select
+                      value={v.category_id}
+                      onChange={(e) => updateVariant(v.id, 'category_id', e.target.value)}
+                      className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
+                    >
+                      <option value="">— usar o do produto —</option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.weight_g}g)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Grupo</p>
+                    <Input value={v.label} onChange={(e) => updateVariant(v.id, 'label', e.target.value)} placeholder="ex. Tecido" className={`${inputClass} h-9 text-xs`} />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Nome</p>
+                    <Input value={v.value} onChange={(e) => updateVariant(v.id, 'value', e.target.value)} placeholder="ex. Veludo Verde" className={`${inputClass} h-9 text-xs`} />
+                  </div>
+                  {/* A swatch she clicks, never a hex she types. Optional on
+                      purpose: a group of sizes has no colour, and the shop
+                      falls back to showing the option's name. */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Cor</p>
+                    <div className="flex items-center gap-1.5 h-9">
+                      <label
+                        className="relative w-9 h-9 rounded-sm border border-gray-300 overflow-hidden cursor-pointer flex-shrink-0"
+                        title={v.color ? `Cor: ${v.color}` : 'Escolher cor'}
+                      >
+                        {v.color ? (
+                          <span className="block w-full h-full" style={{ backgroundColor: v.color }} />
+                        ) : (
+                          // Diagonal rule reads as "none" without needing a word.
+                          <span className="block w-full h-full bg-white bg-[linear-gradient(to_top_right,transparent_47%,#d1d5db_47%,#d1d5db_53%,transparent_53%)]" />
+                        )}
+                        <input
+                          type="color"
+                          value={v.color || '#000000'}
+                          onChange={(e) => updateVariant(v.id, 'color', e.target.value)}
+                          className="absolute inset-0 opacity-0 cursor-pointer"
+                          aria-label="Cor da variante"
+                        />
+                      </label>
+                      {v.color && (
+                        <button
+                          type="button"
+                          onClick={() => updateVariant(v.id, 'color', '')}
+                          className="text-[10px] text-gray-500 hover:text-red-500 transition-colors leading-tight"
+                        >
+                          sem<br />cor
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Stock</p>
+                    <Input type="number" min="0" value={v.stock} onChange={(e) => updateVariant(v.id, 'stock', parseInt(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">+€</p>
+                    <Input type="number" step="0.01" value={v.price_modifier} onChange={(e) => updateVariant(v.id, 'price_modifier', parseFloat(e.target.value) || 0)} className={`${inputClass} h-9 text-xs`} />
+                  </div>
+                  <button type="button" onClick={() => removeVariant(v.id)} className="col-span-2 sm:col-span-1 h-9 w-9 flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors">
+                    <X size={14} />
+                  </button>
+                </div>
+
+                {v.stock <= 0 ? (
+                  <p className="text-[12px] text-red-600">
+                    Esgotada: não se pode comprar. Aumenta o stock para a voltar a pôr à venda.
+                  </p>
+                ) : !v.is_active && v.stock === v.loadedStock ? (
+                  // Off the shop with stock left: refused before stock ran out
+                  // on its own, or taken off prod by the migrate script.
+                  <label className="flex items-center gap-2 text-[12px] text-amber-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!v.relist}
+                      onChange={(e) => updateVariant(v.id, 'relist', e.target.checked)}
+                      className="accent-[#0D0D0D]"
+                    />
+                    Fora da loja. Voltar a pôr à venda ao guardar
+                  </label>
+                ) : null}
+
+                {v.images.length > 0 && variants.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => copyToAllVariants(v)}
+                    className="text-[12px] text-gray-600 underline underline-offset-2 hover:text-[#0D0D0D] transition-colors"
+                  >
+                    Usar estas imagens em todas as variantes
+                  </button>
+                )}
+              </div>
             </div>
+
+            {/* The product's photos, to pick from: on and off with a click. */}
+            {pickingFor === v.id && (
+              <div className="mt-3 sm:ml-[68px] p-3 bg-gray-50 border border-gray-200 rounded-sm space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[13px] text-gray-700 leading-relaxed">
+                    As imagens já carregadas neste produto. Carrega numa para a juntar a esta variante,
+                    ou outra vez para a tirar.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPickingFor(null)}
+                    className="text-[12px] font-semibold text-gray-600 hover:text-[#0D0D0D] transition-colors"
+                  >
+                    Fechar
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {photoPool.map((url) => {
+                    const chosen = v.images.includes(url)
+                    return (
+                      <button
+                        key={url}
+                        type="button"
+                        onClick={() => toggleVariantImage(v.id, url)}
+                        aria-pressed={chosen}
+                        aria-label={chosen ? 'Tirar esta imagem da variante' : 'Juntar esta imagem à variante'}
+                        className={`relative w-16 h-16 overflow-hidden rounded-sm bg-gray-100 ring-offset-1 transition-shadow ${
+                          chosen ? 'ring-2 ring-[#0D0D0D]' : 'ring-1 ring-gray-200 hover:ring-gray-500'
+                        }`}
+                      >
+                        <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+                        {chosen && (
+                          <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-[#0D0D0D] text-white rounded-sm flex items-center justify-center">
+                            <Check size={10} />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         ))}
         <button
