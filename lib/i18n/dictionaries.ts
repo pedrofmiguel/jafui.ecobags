@@ -254,7 +254,7 @@ const pt = {
     sentBody: 'Recebemos a tua mensagem e responderemos o mais brevemente possível.',
     sendAnother: 'Enviar outra mensagem',
     findUs: 'Encontra-nos',
-    replyTime: 'Respondemos normalmente em 24-48 horas úteis.',
+    replyTime: 'Respondemos normalmente em 24 horas úteis.',
     /* Why a message was refused, chosen by the code the server returns. */
     errorRejected: 'Não foi possível validar o pedido. Recarrega a página e tenta novamente.',
     errorTooMany: 'Demasiadas tentativas. Aguarda um momento.',
@@ -632,7 +632,7 @@ const en: Dictionary = {
     sentBody: 'We have received your message and will reply as soon as we can.',
     sendAnother: 'Send another message',
     findUs: 'Find us',
-    replyTime: 'We usually reply within 24-48 working hours.',
+    replyTime: 'We usually reply within 24 working hours.',
     errorRejected: "We couldn't verify the request. Reload the page and try again.",
     errorTooMany: 'Too many attempts. Please wait a moment.',
     errorTooFast: 'That was a little too quick. Please try again.',
