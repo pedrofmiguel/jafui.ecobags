@@ -41,9 +41,18 @@ export default async function AdminStoresPage() {
               <div>
                 <p className="text-sm font-medium text-[#0D0D0D]">{s.name}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{s.address}</p>
-                <p className="text-[11px] text-gray-600 font-mono mt-0.5">
-                  {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
-                </p>
+                {/* What "Ver no mapa" searches for. Coordinates have been
+                    optional since places are found by name (2026-10-03), and
+                    reading them unchecked took the whole page down as soon as
+                    one place had none; they show only for an older place
+                    that has them and no search. */}
+                {s.maps_query?.trim() ? (
+                  <p className="text-[11px] text-gray-600 mt-0.5">Mapa: {s.maps_query}</p>
+                ) : typeof s.lat === 'number' && typeof s.lng === 'number' ? (
+                  <p className="text-[11px] text-gray-600 font-mono mt-0.5">
+                    {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-5">
                 <Link
