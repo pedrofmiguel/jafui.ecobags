@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useCartStore, pieceKey } from '@/lib/stores/cart'
 import { useCartDrawer } from '@/lib/stores/ui'
@@ -10,6 +9,7 @@ import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
+import { ProductGallery } from '@/components/products/ProductGallery'
 import { toast } from 'sonner'
 import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
@@ -75,10 +75,10 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
   // The strip is whatever gallery is in play: the chosen variant's own
   // photographs when it has them, the product's otherwise.
   const gallery = galleryFor(product, selectedVariant)
-  const activeIndex = Math.max(0, gallery.indexOf(activeImage ?? ''))
-  // What the large view pages through: the gallery, or the one photograph
-  // on show when the gallery is empty.
+  // What the page and the large view page through: the gallery, or the one
+  // photograph on show when the gallery is empty.
   const viewable = gallery.length ? gallery : activeImage ? [activeImage] : []
+  const activeIndex = Math.max(0, viewable.indexOf(activeImage ?? ''))
 
   // Opening a photograph large also makes it the one on the page, so closing
   // the large view leaves the last photograph looked at in place.
@@ -178,62 +178,20 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
           {backLabel}
         </Link>
 
-        <div className="mt-10 sm:mt-14 grid grid-cols-12 gap-x-6 lg:gap-x-10 gap-y-12">
+        {/* Closer on a phone, so the photograph and the colours under it
+            share the screen. */}
+        <div className="mt-6 sm:mt-14 grid grid-cols-12 gap-x-6 lg:gap-x-10 gap-y-8 lg:gap-y-12">
 
           {/* ── Photographs ── */}
           <div className="col-span-12 lg:col-span-5 lg:col-start-2">
-            <button
-              type="button"
-              onClick={() => activeImage && view(activeIndex)}
-              aria-label={t.product.morePhotos}
-              // The zoom cursor says the photograph opens larger.
-              className="relative block w-full aspect-square overflow-hidden cursor-zoom-in transition-[scale] duration-150 active:scale-[0.995]"
-            >
-              {activeImage ? (
-                <Image
-                  src={activeImage}
-                  alt={name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 40vw"
-                  className={`object-contain ${soldOut ? 'grayscale opacity-45' : ''}`}
-                />
-              ) : (
-                <span className="absolute inset-0 bg-[#D9D9D9]" />
-              )}
-              {soldOut && (
-                <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="bg-paper px-4 py-2 text-[13px] sm:text-[14px] tracking-[0.14em] uppercase text-ink">
-                    {t.product.soldOut}
-                  </span>
-                </span>
-              )}
-            </button>
-
-            {gallery.length > 1 && (
-              <>
-                {/* Rules off the image column only, as in the frame. A small
-                    photograph only takes the large place above; it is the
-                    large one that opens over the page, on a second click. */}
-                <div className="border-t border-ink mt-4" />
-                <div className="mt-5 grid grid-cols-5 gap-5">
-                  {gallery.map((img, i) => (
-                    <button
-                      key={img}
-                      type="button"
-                      onClick={() => setActiveImage(img)}
-                      aria-label={`${t.product.showPhoto}: ${name} ${i + 1}`}
-                      aria-pressed={activeImage === img}
-                      className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
-                        activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-85'
-                      }`}
-                    >
-                      <Image src={img} alt="" fill sizes="110px" className="object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+            <ProductGallery
+              images={viewable}
+              active={activeIndex}
+              onActive={(i) => viewable[i] && setActiveImage(viewable[i])}
+              onOpen={view}
+              name={name}
+              soldOut={soldOut}
+            />
           </div>
 
           {/* ── Type ──
@@ -280,22 +238,28 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                           fabric) already say which is chosen by its underline,
                           and naming it again above only repeated it. */}
                       {asSwatches && (
-                        <p className="text-[15px] text-ink mb-3">
+                        <p className="text-[15px] text-ink mb-1.5">
                           {chosen?.value ?? items[0]?.label ?? type}
                         </p>
                       )}
 
+                      {/* Every option is at least 44px square to the finger,
+                          the size a tap can be trusted to land on. The dots
+                          and words inside stay smaller; the extra is air
+                          between them. Swatches are pulled left by the air
+                          round the first dot, so the dot lines up with the
+                          name above. */}
                       <div
                         role="group"
                         aria-label={items[0]?.label || type}
                         className={
                           asSwatches
-                            ? 'flex flex-wrap gap-2.5'
+                            ? '-ml-1.5 flex flex-wrap'
                             : asGrid
-                              ? 'grid w-fit justify-items-start gap-x-6 gap-y-3.5'
-                              : 'flex flex-wrap gap-x-5 gap-y-2.5'
+                              ? 'grid w-fit justify-items-start'
+                              : 'flex flex-wrap gap-x-5'
                         }
-                        style={asGrid ? { gridTemplateColumns: `repeat(${Math.ceil(items.length / rows)}, minmax(1.25rem, auto))` } : undefined}
+                        style={asGrid ? { gridTemplateColumns: `repeat(${Math.ceil(items.length / rows)}, 2.75rem)` } : undefined}
                       >
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id
@@ -309,17 +273,25 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                                 disabled={outOfStock}
                                 aria-pressed={isSelected}
                                 // A colour alone tells a screen reader nothing.
-                                aria-label={outOfStock ? `${v.value} (esgotado)` : v.value}
+                                aria-label={outOfStock ? `${v.value} (${t.product.outOfStock})` : v.value}
                                 title={v.value}
-                                className={`w-[21px] h-[21px] rounded-full transition-[box-shadow,opacity,scale] duration-150 active:scale-[0.92] ${
-                                  outOfStock ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-80'
-                                } ${
-                                  isSelected
-                                    ? 'ring-1 ring-ink ring-offset-2 ring-offset-paper'
-                                    : 'ring-1 ring-[oklch(0_0_0/0.15)]'
+                                className={`group grid place-items-center size-11 transition-[scale] duration-150 active:scale-[0.92] ${
+                                  outOfStock ? 'cursor-not-allowed' : ''
                                 }`}
-                                style={{ backgroundColor: v.color ?? '#D9D9D9' }}
-                              />
+                              >
+                                {/* 32px on a phone, 28px with a mouse. */}
+                                <span
+                                  aria-hidden
+                                  className={`size-8 lg:size-7 rounded-full transition-[box-shadow,opacity] duration-150 ${
+                                    outOfStock ? 'opacity-30' : 'group-hover:opacity-80'
+                                  } ${
+                                    isSelected
+                                      ? 'ring-1 ring-ink ring-offset-2 ring-offset-paper'
+                                      : 'ring-1 ring-[oklch(0_0_0/0.15)]'
+                                  }`}
+                                  style={{ backgroundColor: v.color ?? '#D9D9D9' }}
+                                />
+                              </button>
                             )
                           }
 
@@ -329,7 +301,9 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                               onClick={() => !outOfStock && handleVariantChange(v)}
                               disabled={outOfStock}
                               aria-pressed={isSelected}
-                              className={`group relative text-[14px] leading-none pb-1 transition-[color,scale] duration-150 active:scale-[0.96] ${
+                              className={`group inline-flex items-center min-h-11 text-[14px] leading-none transition-[color,scale] duration-150 active:scale-[0.96] ${
+                                asGrid ? 'w-11' : ''
+                              } ${
                                 outOfStock
                                   ? 'text-ink-faint line-through cursor-not-allowed'
                                   : isSelected
@@ -337,15 +311,19 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                                   : 'text-ink-muted hover:text-ink'
                               }`}
                             >
-                              {v.value}
-                              {!outOfStock && (
-                                <span
-                                  aria-hidden
-                                  className={`pointer-events-none absolute left-0 -bottom-px h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-                                    isSelected ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                                  }`}
-                                />
-                              )}
+                              {/* The rule sits under the word, not at the
+                                  foot of the taller tap area. */}
+                              <span className="relative pb-1">
+                                {v.value}
+                                {!outOfStock && (
+                                  <span
+                                    aria-hidden
+                                    className={`pointer-events-none absolute left-0 -bottom-px h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                                      isSelected ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                                    }`}
+                                  />
+                                )}
+                              </span>
                             </button>
                           )
                         })}

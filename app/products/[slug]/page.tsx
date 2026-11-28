@@ -108,7 +108,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
 
   // Related pieces: her coleção mixed with others from across the Loja.
   // Every product gets a row, loose ones included.
-  const related = await relatedTo(product)
+  const [related, t] = await Promise.all([relatedTo(product), getT()])
 
   // No container on the split: it runs edge to edge, so the component owns
   // its own width and the page is only a data shell.
@@ -124,9 +124,16 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
 
       {/* Matches the product block's own container, and keeps real air above
           it: flush against the photograph the row read as part of the piece
-          rather than as other pieces. */}
+          rather than as other pieces. Titled, so the row says what it is
+          (set like the sold piece page's "Peças semelhantes"). */}
       {related.length > 0 && (
-        <section className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24 sm:pb-32">
+        <section
+          aria-labelledby="related-title"
+          className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24 sm:pb-32"
+        >
+          <h2 id="related-title" className="text-[22px] sm:text-[26px] tracking-[-0.02em] text-ink mb-8">
+            {t.product.related}
+          </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />

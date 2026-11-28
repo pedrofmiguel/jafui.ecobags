@@ -160,6 +160,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.craftNote', label: 'Nota por baixo do botão do cesto' },
       { key: 'product.savedToWishlist', label: 'Mensagem quando o cliente carrega no coração' },
       { key: 'product.removedFromWishlist', label: 'Mensagem quando o cliente tira o coração' },
+      { key: 'product.related', label: 'Título das outras peças, no fim da página' },
     ],
   },
   {

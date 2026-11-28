@@ -72,6 +72,8 @@ const pt = {
     prevImage: 'Imagem anterior',
     nextImage: 'Próxima imagem',
     collectionProducts: 'Produtos desta coleção',
+    /* Over the row of other pieces at the foot of a piece's page. */
+    related: 'Também podes gostar',
   },
   wishlist: {
     savedLabel: 'Itens guardados',
@@ -466,6 +468,7 @@ const en: Dictionary = {
     prevImage: 'Previous image',
     nextImage: 'Next image',
     collectionProducts: 'Products in this collection',
+    related: 'You may also like',
   },
   wishlist: {
     savedLabel: 'Saved items',
