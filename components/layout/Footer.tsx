@@ -23,7 +23,10 @@ export function Footer() {
 
   return (
     <footer className="bg-ground">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-16 pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-10">
+      {/* On a phone the mark and the links sit side by side, and the small
+          print wraps into a couple of short lines: stacked one under the
+          other, the footer was taller than a phone screen. */}
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-10 pb-6 sm:pt-16 sm:pb-10 flex flex-row items-start sm:items-end justify-between gap-6 sm:gap-10">
 
         <Image
           src="/brand/jafui-mark-black.png"
@@ -33,7 +36,7 @@ export function Footer() {
           className="w-11 h-auto"
         />
 
-        <nav className="flex flex-col sm:items-end gap-2.5">
+        <nav className="flex flex-col items-end gap-2 sm:gap-2.5">
           {socials.map((s) => (
             <a
               key={s.href}
@@ -48,37 +51,37 @@ export function Footer() {
         </nav>
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-4 sm:pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4">
         {/* 12px in the muted ink: at 11px in the faint grey it was barely legible.
             The small print sits beside the credit: the terms, the privacy
             policy and the Livro de Reclamações, which the law asks every
             shop in Portugal to link to. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-0">
           <p className="text-[12px] text-ink-muted tabular-nums">
             © {new Date().getFullYear()} {t.footer.rights}
           </p>
-          <Link href={TERMS_PATH} className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
+          <Link href={TERMS_PATH} className="py-1.5 sm:py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
             {t.footer.terms}
           </Link>
-          <Link href={PRIVACY_PATH} className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
+          <Link href={PRIVACY_PATH} className="py-1.5 sm:py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150">
             {t.footer.privacy}
           </Link>
           <a
             href={COMPLAINTS_BOOK_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+            className="py-1.5 sm:py-2 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
           >
             {t.footer.complaints}
           </a>
         </div>
 
-        <div className="flex items-center gap-4 -mr-3">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-4 -mr-3">
           <a
             href="https://ferreirah.tech"
             target="_blank"
             rel="noopener noreferrer"
-            className="py-3 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
+            className="py-2 sm:py-3 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
           >
             made by ferreira.
           </a>
