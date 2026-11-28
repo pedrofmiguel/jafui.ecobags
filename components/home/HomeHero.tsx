@@ -150,13 +150,15 @@ const MAX_WAIT = 1500
  * atelier collage of scraps and cutouts to the right, a short line and the
  * way into the shop along the foot.
  *
- * On load the headline rises line by line out of its own clips. The collage
- * waits until its images have arrived (or failed into their colour blocks),
- * so nothing appears on its own at a random moment, then the pieces fade in
- * one after another, settling a few degrees into their resting angle; the
- * logo comes last, then the short line and the link. Every hidden state
- * starts in CSS (globals.css, "hero entrance"), so the server-rendered page
- * never flashes the finished hero before the entrance runs.
+ * On load the headline rises line by line out of its own clips, then the
+ * short line and the link fade up: in CSS, from the first paint, so the
+ * opening never waits on this script to show anything (globals.css, "hero
+ * entrance"). The collage waits until its images have arrived (or failed
+ * into their colour blocks), so nothing appears on its own at a random
+ * moment, then the pieces fade in one after another, settling a few degrees
+ * into their resting angle; the logo comes last. Its hidden state starts in
+ * CSS too, so the server-rendered page never flashes the finished collage
+ * before the entrance runs.
  *
  * From lg, scrolling away sinks the pieces by their depth and fades them a
  * little while the headline drifts up: the collage reads as lying deeper
@@ -209,19 +211,10 @@ export function HomeHero({
       const mm = gsap.matchMedia()
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.fromTo(
-          '.jf-line',
-          { y: 0, yPercent: 105 },
-          { yPercent: 0, duration: 1.4, ease: 'expo.out', stagger: 0.1, delay: 0.15 }
-        )
-        // The subtext and the link sit under the headline, so they follow it
-        // in rather than waiting on the collage.
-        gsap.fromTo(
-          '[data-hero-fade]',
-          { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 1.2, ease: 'power2.out', stagger: 0.12, delay: 0.75 }
-        )
-
+        // The headline, the short line and the link come in by CSS from the
+        // first paint (globals.css, "hero entrance"), so the opening is never
+        // an empty screen while this script loads. Only the collage is
+        // played from here, once its photographs are in.
         let live = true
         let intro: gsap.core.Timeline | undefined
         const images = gsap.utils.toArray<HTMLImageElement>('.jf-collage img')
@@ -284,7 +277,9 @@ export function HomeHero({
               data-line
               className="block overflow-hidden py-[0.08em] mb-[-0.08em] mt-[calc(var(--jf-nudge-y,0em)_-_0.08em)] ml-[var(--jf-nudge-x,0em)]"
             >
-              <span className="jf-line block">{line}</span>
+              <span className="jf-line block" style={{ '--jf-i': i } as React.CSSProperties}>
+                {line}
+              </span>
             </span>
           ))}
         </h1>
@@ -295,6 +290,7 @@ export function HomeHero({
         {sub.some(Boolean) && (
           <p
             data-hero-fade
+            style={{ '--jf-i': 0 } as React.CSSProperties}
             className="mt-8 sm:mt-10 text-[12px] sm:text-[13px] lg:text-[14px] leading-[1.55] tracking-[0.14em] uppercase font-medium text-jf-ink"
           >
             {sub.filter(Boolean).map((line, i) => (
@@ -304,7 +300,7 @@ export function HomeHero({
             ))}
           </p>
         )}
-        <ShopButton data-hero-fade className="mt-8">
+        <ShopButton data-hero-fade style={{ '--jf-i': 1 } as React.CSSProperties} className="mt-8">
           {cta}
         </ShopButton>
       </div>
@@ -316,6 +312,7 @@ export function HomeHero({
         <button
           type="button"
           data-hero-fade
+          style={{ '--jf-i': 2 } as React.CSSProperties}
           onClick={scrollOn}
           aria-label={scrollLabel}
           className="flex size-11 items-center justify-center rounded-full border border-jf-ink/35 text-jf-ink transition-[border-color,scale] duration-150 hover:border-jf-ink active:scale-[0.96]"
