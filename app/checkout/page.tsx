@@ -493,7 +493,7 @@ export default function CheckoutPage() {
                         {price}
                       </p>
                     </div>
-                    <p className="text-[12px] leading-[1.5] text-ink-faint">{desc}</p>
+                    <p className="text-[12px] leading-[1.5] text-ink-muted">{desc}</p>
                   </label>
                 )
               })}
@@ -752,7 +752,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-8 pt-6 border-t border-border">
-              <p className="text-[11px] text-ink-faint mb-3">{t.checkout.coupon}</p>
+              <p className="text-[12px] text-ink-muted mb-3">{t.checkout.coupon}</p>
               {appliedCoupon ? (
                 <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
                   <span className="text-[14px] text-ink uppercase truncate">{appliedCoupon.code}</span>
