@@ -132,6 +132,10 @@ create table if not exists products (
   created_at timestamptz not null default now()
 );
 
+-- The English name; the English site shows the Portuguese `name` while it
+-- is empty (migrations/2026-11-28-product-english.sql).
+alter table products add column if not exists name_en text;
+
 -- Nullable on purpose: a product without a type falls back to a
 -- default weight rather than blocking the order.
 alter table products

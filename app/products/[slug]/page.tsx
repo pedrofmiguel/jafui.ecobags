@@ -5,8 +5,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { ProductCard } from '@/components/products/ProductCard'
 import { UnavailablePiece } from '@/components/products/UnavailablePiece'
-import { getT } from '@/lib/i18n/server'
-import { isSoldOut, withVariants } from '@/lib/products'
+import { getLocale, getT } from '@/lib/i18n/server'
+import { isSoldOut, productName, withVariants } from '@/lib/products'
 import type { Collection, Product, Tag } from '@/types'
 
 export const revalidate = 60
@@ -34,11 +34,11 @@ const getProduct = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [raw, t] = await Promise.all([getProduct(slug), getT()])
+  const [raw, t, locale] = await Promise.all([getProduct(slug), getT(), getLocale()])
   // A sold piece's page stays out of search results.
   if (!raw) return { title: `${t.unavailable.title} — ${t.meta.brand}`, robots: { index: false } }
   return {
-    title: `${raw.name} — ${t.meta.brand}`,
+    title: `${productName(raw, locale)} — ${t.meta.brand}`,
     description: raw.description ? String(raw.description).slice(0, 160) : undefined,
   }
 }

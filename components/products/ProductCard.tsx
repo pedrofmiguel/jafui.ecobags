@@ -10,7 +10,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
-import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
+import { isSoldOut, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 
 interface ProductCardProps {
   product: Product
@@ -65,11 +65,12 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
   const image = product.images[0] ?? null
+  const name = productName(product, locale)
   const wished = mounted && hasItem(product.id)
   // Nothing left of it: still shown, greyed out, so the work stays visible.
   const soldOut = isSoldOut(product)
 
-  const variants = product.variants ?? []
+  const variants = sortVariants(product.variants ?? [])
   // As on the piece's page: when any option has a colour, all show as dots.
   // A piece with one option has nothing to choose, so no lone dot.
   const dots = variants.length > 1 && variants.some((v) => v.color) ? variants : []
@@ -90,6 +91,7 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
       addItem({
         product_id: product.id,
         name: product.name,
+        name_en: product.name_en,
         price: product.price,
         image: image ?? '',
         slug: product.slug,
@@ -111,7 +113,7 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
           {image ? (
             <Image
               src={image}
-              alt={product.name}
+              alt={name}
               fill
               sizes="(max-width: 768px) 50vw, 25vw"
               className={`object-cover transition-transform duration-300 ease-out motion-reduce:transition-none ${
@@ -180,7 +182,7 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
             soldOut ? 'text-ink-muted' : 'text-ink'
           } ${s.caption} ${dots.length || variants.length > 1 ? 'pb-1.5' : 'pb-3.5'}`}
         >
-          <p className="text-[15px] sm:text-[16px] font-semibold line-clamp-2 sm:line-clamp-1">{product.name}</p>
+          <p className="text-[15px] sm:text-[16px] font-semibold line-clamp-2 sm:line-clamp-1">{name}</p>
           <p className="text-[15px] sm:text-[16px] font-medium tabular-nums flex-shrink-0">
             {formatPrice(product.price, locale)}
           </p>
@@ -204,7 +206,7 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
               <Link
                 key={v.id}
                 href={`${href}?v=${encodeURIComponent(v.id)}`}
-                aria-label={`${product.name}: ${v.value}`}
+                aria-label={`${name}: ${v.value}`}
                 title={v.value}
                 onPointerEnter={() => setPreviewing(v)}
                 onFocus={() => setPreviewing(v)}

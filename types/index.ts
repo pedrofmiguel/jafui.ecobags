@@ -92,7 +92,10 @@ export interface Coupon {
 
 export interface Product {
   id: string
+  /** The Portuguese name. Orders and emails keep it. */
   name: string
+  /** The English name, or empty: the English site then shows `name` (productName()). */
+  name_en?: string | null
   slug: string
   description: string
   price: number
@@ -161,6 +164,8 @@ export interface StoreLocation {
 export interface CartItem {
   product_id: string
   name: string
+  /** The English name when it was added, if it had one (productName()). */
+  name_en?: string | null
   price: number
   image: string
   slug: string
@@ -178,6 +183,7 @@ export interface CartItem {
 export interface WishlistItem {
   product_id: string
   name: string
+  name_en?: string | null
   price: number
   image: string
   slug: string
