@@ -11,7 +11,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { toast } from 'sonner'
-import { galleryFor, isSoldOut, productName, variantAvailable } from '@/lib/products'
+import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
@@ -38,14 +38,16 @@ interface ProductInteractiveProps {
 export function ProductInteractive({ product, openOn }: ProductInteractiveProps) {
   const { t, locale } = useT()
   const name = productName(product, locale)
+  // In a natural order (1, 2 … 10), whatever order the database returned.
+  const variants = sortVariants(product.variants ?? [])
   // Opens on the variant asked for, or else on a variant that can still be
   // bought. A sold-out one is never chosen for her, or it could go in the
   // cart; the first is shown only when every one is gone, and then nothing
   // can be added.
   const firstVariant =
-    product.variants?.find((v) => v.id === openOn && variantAvailable(v)) ??
-    product.variants?.find(variantAvailable) ??
-    product.variants?.[0] ??
+    variants.find((v) => v.id === openOn && variantAvailable(v)) ??
+    variants.find(variantAvailable) ??
+    variants[0] ??
     null
   const fallback = product.images[0] ?? null
   const soldOut = isSoldOut(product)
@@ -145,7 +147,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
     }
   }
 
-  const byType = (product.variants ?? []).reduce<Record<string, ProductVariant[]>>(
+  const byType = variants.reduce<Record<string, ProductVariant[]>>(
     (acc, v) => {
       acc[v.type] = [...(acc[v.type] ?? []), v]
       return acc
@@ -264,6 +266,12 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                   // group of sizes would otherwise be a row of identical dots.
                   const asSwatches = items.some((v) => v.color)
                   const chosen = items.find((v) => v.id === selectedVariant?.id)
+                  // Many short options (numbered pieces) in even rows of at
+                  // most seven, so they line up in columns: 13 is 7 + 6, 10 is
+                  // 5 + 5. One long line of numbers read as a sequence, not a
+                  // choice. Longer names keep wrapping as they fit.
+                  const rows = Math.ceil(items.length / 7)
+                  const asGrid = !asSwatches && rows > 1 && items.every((v) => v.value.trim().length <= 3)
 
                   return (
                     <div key={type}>
@@ -280,7 +288,14 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                       <div
                         role="group"
                         aria-label={items[0]?.label || type}
-                        className={asSwatches ? 'flex flex-wrap gap-2.5' : 'flex flex-wrap gap-x-5 gap-y-2.5'}
+                        className={
+                          asSwatches
+                            ? 'flex flex-wrap gap-2.5'
+                            : asGrid
+                              ? 'grid w-fit justify-items-start gap-x-6 gap-y-3.5'
+                              : 'flex flex-wrap gap-x-5 gap-y-2.5'
+                        }
+                        style={asGrid ? { gridTemplateColumns: `repeat(${Math.ceil(items.length / rows)}, minmax(1.25rem, auto))` } : undefined}
                       >
                         {items.map((v) => {
                           const isSelected = selectedVariant?.id === v.id

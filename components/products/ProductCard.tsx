@@ -10,7 +10,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
-import { isSoldOut, productName, variantAvailable, variantImages } from '@/lib/products'
+import { isSoldOut, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 
 interface ProductCardProps {
   product: Product
@@ -70,7 +70,7 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
   // Nothing left of it: still shown, greyed out, so the work stays visible.
   const soldOut = isSoldOut(product)
 
-  const variants = product.variants ?? []
+  const variants = sortVariants(product.variants ?? [])
   // As on the piece's page: when any option has a colour, all show as dots.
   // A piece with one option has nothing to choose, so no lone dot.
   const dots = variants.length > 1 && variants.some((v) => v.color) ? variants : []

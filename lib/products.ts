@@ -24,6 +24,18 @@ export function variantImages(variant: ProductVariant): string[] {
   return variant.image ? [variant.image] : []
 }
 
+/**
+ * Options in a natural order: 1, 2 … 10 rather than 1, 10, 2, and names
+ * alphabetically, ignoring case and accents. The database hands variants
+ * back in no fixed order, so after an edit they came out shuffled. Ties
+ * (two options with the same name) keep the order they came in.
+ */
+export function sortVariants<T extends { value: string }>(variants: readonly T[]): T[] {
+  return [...variants].sort((a, b) =>
+    a.value.trim().localeCompare(b.value.trim(), 'pt', { numeric: true, sensitivity: 'base' })
+  )
+}
+
 /** The gallery to show for a product, swapping in the variant's when it has one. */
 export function galleryFor(
   product: Product,

@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { slugify } from '@/lib/slug'
-import { variantImages } from '@/lib/products'
+import { sortVariants, variantImages } from '@/lib/products'
 import { uploadPhoto } from '@/lib/photo-upload'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -74,8 +74,10 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   const [allTags, setAllTags] = useState<Tag[]>(tags)
   const [newTag, setNewTag] = useState('')
   const [addingTag, setAddingTag] = useState(false)
+  // Listed as the shop lists them (1, 2 … 10). Only when the form opens, so
+  // a variant does not jump while its name is being typed.
   const [variants, setVariants] = useState<VariantDraft[]>(
-    (product?.variants ?? []).map((v) => ({
+    sortVariants(product?.variants ?? []).map((v) => ({
       ...v,
       images: variantImages(v),
       color: v.color ?? '',
