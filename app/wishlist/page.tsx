@@ -8,6 +8,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatPrice } from '@/lib/format'
+import { productName } from '@/lib/products'
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
@@ -18,6 +19,7 @@ export default function WishlistPage() {
     addItem({
       product_id: item.product_id,
       name: item.name,
+      name_en: item.name_en,
       price: item.price,
       image: item.image,
       slug: item.slug,
@@ -73,7 +75,7 @@ export default function WishlistPage() {
                 {item.image ? (
                   <Image
                     src={item.image}
-                    alt={item.name}
+                    alt={productName(item, locale)}
                     fill
                     sizes="(max-width: 768px) 50vw, 25vw"
                     className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
@@ -99,7 +101,7 @@ export default function WishlistPage() {
                 set theirs (ProductCard). */}
             <div className="pt-3 pb-3.5 border-t border-rule/30">
               <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                <p className="text-[15px] sm:text-[16px] font-semibold text-ink line-clamp-2 sm:line-clamp-1">{item.name}</p>
+                <p className="text-[15px] sm:text-[16px] font-semibold text-ink line-clamp-2 sm:line-clamp-1">{productName(item, locale)}</p>
                 <p className="text-[15px] sm:text-[16px] font-medium text-ink tabular-nums flex-shrink-0">
                   {formatPrice(item.price, locale)}
                 </p>

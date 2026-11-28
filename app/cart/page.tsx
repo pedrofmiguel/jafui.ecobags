@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { formatPrice } from '@/lib/format'
+import { productName } from '@/lib/products'
 
 /**
  * The "como funciona" panel that used to sit here is one line and a link now.
@@ -58,7 +59,7 @@ export default function CartPage() {
                 className="relative w-24 h-28 sm:w-28 sm:h-32 bg-[#EFEFEF] flex-shrink-0 overflow-hidden"
               >
                 {item.image && (
-                  <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
+                  <Image src={item.image} alt={productName(item, locale)} fill sizes="112px" className="object-cover" />
                 )}
               </Link>
 
@@ -68,7 +69,7 @@ export default function CartPage() {
                     href={`/products/${item.slug}`}
                     className="text-[15px] text-ink tracking-[-0.01em] hover:text-ink-muted transition-colors duration-150 truncate"
                   >
-                    {item.name}
+                    {productName(item, locale)}
                   </Link>
                   <p className="text-[15px] text-ink tabular-nums flex-shrink-0">
                     {formatPrice(item.price * item.quantity, locale)}

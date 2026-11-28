@@ -93,7 +93,7 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
     ? products.filter((p) => {
         if (chosen.length && !p.typeSlugs.some((s) => chosen.includes(s))) return false
         if (!searching) return true
-        const haystack = fold([p.name, ...p.typeSlugs.map((s) => typeNames.get(s) ?? '')].join(' '))
+        const haystack = fold([p.name, p.name_en ?? '', ...p.typeSlugs.map((s) => typeNames.get(s) ?? '')].join(' '))
         return words.every((w) => haystack.includes(w))
       })
     : []

@@ -11,7 +11,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { toast } from 'sonner'
-import { galleryFor, isSoldOut, variantAvailable } from '@/lib/products'
+import { galleryFor, isSoldOut, productName, variantAvailable } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
@@ -37,6 +37,7 @@ interface ProductInteractiveProps {
  */
 export function ProductInteractive({ product, openOn }: ProductInteractiveProps) {
   const { t, locale } = useT()
+  const name = productName(product, locale)
   // Opens on the variant asked for, or else on a variant that can still be
   // bought. A sold-out one is never chosen for her, or it could go in the
   // cart; the first is shown only when every one is gone, and then nothing
@@ -107,6 +108,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
     addToCart({
       product_id: product.id,
       name: product.name,
+      name_en: product.name_en,
       price,
       image: activeImage ?? '',
       slug: product.slug,
@@ -134,6 +136,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
       addToWish({
         product_id: product.id,
         name: product.name,
+        name_en: product.name_en,
         price: product.price,
         image: fallback ?? '',
         slug: product.slug,
@@ -187,7 +190,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
               {activeImage ? (
                 <Image
                   src={activeImage}
-                  alt={product.name}
+                  alt={name}
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 40vw"
@@ -217,7 +220,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                       key={img}
                       type="button"
                       onClick={() => setActiveImage(img)}
-                      aria-label={`${t.product.showPhoto}: ${product.name} ${i + 1}`}
+                      aria-label={`${t.product.showPhoto}: ${name} ${i + 1}`}
                       aria-pressed={activeImage === img}
                       className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
                         activeImage === img ? 'opacity-100' : 'opacity-55 hover:opacity-85'
@@ -237,7 +240,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
               with the top of the photograph. */}
           <div className="col-span-12 lg:col-span-4 lg:col-start-8 flex flex-col justify-end">
             <h1 className="text-[20px] sm:text-[22px] tracking-[0.01em] uppercase text-ink">
-              {product.name}
+              {name}
             </h1>
             <p className="mt-1.5 text-[18px] text-ink tabular-nums">{formatPrice(finalPrice, locale)}</p>
 
@@ -411,7 +414,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
         index={viewing}
         onIndex={view}
         onClose={() => setViewing(null)}
-        alt={product.name}
+        alt={name}
       />
     </>
   )

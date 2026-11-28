@@ -55,6 +55,8 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   const [uploading, setUploading] = useState(false)
 
   const [name, setName] = useState(product?.name ?? '')
+  // The English site shows this, or the Portuguese name while it is empty.
+  const [nameEn, setNameEn] = useState(product?.name_en ?? '')
   const [slug, setSlug] = useState(product?.slug ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(product?.price?.toString() ?? '')
@@ -279,8 +281,12 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     // the form was open has already taken its piece, and saving a new
     // description must not give it back.
     const stockChanged = mode === 'create' ? stock !== 1 : stock !== (product?.stock ?? 1)
+    // Written only when she typed or changed it, so a project that has not
+    // run migrations/2026-11-28-product-english.sql still saves the rest.
+    const nameEnChanged = nameEn.trim() !== (product?.name_en ?? '').trim()
     const productData = {
       name,
+      ...(nameEnChanged ? { name_en: nameEn.trim() || null } : {}),
       slug,
       description,
       price: parseFloat(price),
@@ -304,9 +310,11 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
         : await supabase.from('products').update(productData).eq('id', productId!).select('id').single()
     if (error || !saved) {
       toast.error(
-        error && /stock/i.test(error.message)
-          ? 'Não foi possível guardar o stock: falta correr a migração supabase/migrations/2026-11-19-stock-sells-out.sql.'
-          : error?.message ?? 'Erro ao guardar o produto'
+        error && /name_en/i.test(error.message)
+          ? 'Não foi possível guardar o nome em inglês: falta correr a migração supabase/migrations/2026-11-28-product-english.sql.'
+          : error && /stock/i.test(error.message)
+            ? 'Não foi possível guardar o stock: falta correr a migração supabase/migrations/2026-11-19-stock-sells-out.sql.'
+            : error?.message ?? 'Erro ao guardar o produto'
       )
       setLoading(false)
       return
@@ -375,10 +383,23 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
       {/* Basic info */}
+      {/* The name in both languages, side by side, as the tags are. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <Label className={labelClass}>Nome *</Label>
           <Input required value={name} onChange={(e) => handleNameChange(e.target.value)} className={`${inputClass} h-10`} />
+        </div>
+        <div className="space-y-1.5">
+          <Label className={labelClass}>Nome em inglês</Label>
+          <Input
+            value={nameEn}
+            onChange={(e) => setNameEn(e.target.value)}
+            placeholder={name || 'ex. Glasses case'}
+            className={`${inputClass} h-10 ${nameEn.trim() ? '' : 'border-amber-400'}`}
+          />
+          <p className="text-[13px] text-gray-600">
+            O que aparece no site em inglês. Vazio, aparece o nome em português.
+          </p>
         </div>
         <div className="space-y-1.5">
           <Label className={labelClass}>Slug *</Label>

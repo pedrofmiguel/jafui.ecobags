@@ -7,6 +7,7 @@ import { Trash2, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { formatPrice } from '@/lib/format'
+import { productName } from '@/lib/products'
 
 interface CartDrawerProps {
   open: boolean
@@ -101,7 +102,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                           onClick={onClose}
                           className="text-[15px] text-ink tracking-[-0.01em] hover:text-ink-muted transition-colors duration-150 truncate"
                         >
-                          {item.name}
+                          {productName(item, locale)}
                         </Link>
                         <p className="text-[15px] text-ink tabular-nums flex-shrink-0">
                           {formatPrice(item.price * item.quantity, locale)}

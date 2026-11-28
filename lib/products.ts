@@ -1,5 +1,16 @@
 import type { ProductVariant } from '@/types'
 import type { Product } from '@/types'
+import type { Locale } from '@/lib/i18n/dictionaries'
+
+/**
+ * A product's name in the site's language: the English one when it has one,
+ * the Portuguese otherwise. Works on a product, a cart line or a saved
+ * favourite alike; lines saved before English names existed have none and
+ * show the Portuguese.
+ */
+export function productName(item: { name: string; name_en?: string | null }, locale: Locale): string {
+  return locale === 'en' && item.name_en?.trim() ? item.name_en.trim() : item.name
+}
 
 /**
  * A variant's gallery, tolerating rows written before galleries existed.

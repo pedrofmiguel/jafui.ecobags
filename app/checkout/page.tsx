@@ -20,6 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatPrice } from '@/lib/format'
+import { productName } from '@/lib/products'
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
 
 type ShippingMethod = 'mail' | 'pickup'
@@ -727,11 +728,11 @@ export default function CheckoutPage() {
                   <div key={key} className="flex gap-4">
                     <div className="relative w-16 h-20 bg-[#EFEFEF] flex-shrink-0 overflow-hidden">
                       {item.image && (
-                        <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
+                        <Image src={item.image} alt={productName(item, locale)} fill sizes="64px" className="object-cover" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] text-ink truncate">{item.name}</p>
+                      <p className="text-[13px] text-ink truncate">{productName(item, locale)}</p>
                       {item.variant && (
                         <p className="text-[12px] text-ink-muted mt-0.5">
                           {item.variant.label}: {item.variant.value}
