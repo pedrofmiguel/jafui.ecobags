@@ -676,8 +676,8 @@ export default function CheckoutPage() {
             </p>
           </section>
 
-          {/* Phones: the summary comes after the form, far below this
-              button, so the total is repeated here, where the order is placed. */}
+          {/* Phones: the summary is above the form, far from this button,
+              so the total is repeated here, where the order is placed. */}
           <div className="lg:hidden flex items-baseline justify-between gap-4 border-t border-ink pt-5">
             <span className="text-[14px] text-ink">{t.checkout.total}</span>
             <div className="text-right">
@@ -716,8 +716,12 @@ export default function CheckoutPage() {
           </div>
         </form>
 
-        {/* ── Order summary ── */}
-        <aside className="lg:col-span-4 lg:col-start-9">
+        {/* ── Order summary ──
+            On a phone it comes first, above the form, so what is being
+            ordered is seen before "Fazer pedido"; after the form it sat far
+            below the button. Only the look moves: a screen reader and the
+            Tab key still go through the form first, as before. */}
+        <aside className="order-first lg:order-none lg:col-span-4 lg:col-start-9">
           <div className="border-t border-ink pt-10">
             <p className={section}>{t.checkout.orderSummary}</p>
 
