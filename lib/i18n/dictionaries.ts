@@ -422,7 +422,7 @@ const en: Dictionary = {
     shop: 'Shop',
     about: 'About us',
     howItWorks: 'How It Works',
-    whereToFind: 'Where We Are',
+    whereToFind: 'Where to Find Us',
     contact: 'Contact',
     openMenu: 'Open menu',
     openCart: 'Open basket',
@@ -638,7 +638,7 @@ const en: Dictionary = {
   },
   whereToFind: {
     eyebrow: 'Find us in person',
-    title: 'Where We Are',
+    title: 'Where to Find Us',
     marketsTitle: 'Markets of the month',
     storesTitle: 'Resale stores',
     marketsOpen: 'See the image larger',
@@ -758,7 +758,7 @@ const en: Dictionary = {
     howItWorksTitle: 'How It Works — Já Fui Ecobags',
     howItWorksDescription:
       'How to order a Já Fui piece: you choose, we check the stock at the atelier and email you the payment details.',
-    whereToFindTitle: 'Where We Are — Já Fui Ecobags',
+    whereToFindTitle: 'Where to Find Us — Já Fui Ecobags',
     whereToFindDescription: 'The markets, fairs and shops where you can find Já Fui pieces.',
     contactTitle: 'Contact — Já Fui Ecobags',
     contactDescription: 'Get in touch: orders, custom requests or just a question.',
