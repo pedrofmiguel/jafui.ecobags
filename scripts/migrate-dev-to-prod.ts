@@ -101,7 +101,7 @@ async function all(db: SupabaseClient, table: string, columns = '*'): Promise<Ro
 // Listed rather than "*", so leftover columns from old migrations on dev
 // never reach prod.
 const COLUMNS = {
-  product_categories: ['name', 'weight_g', 'sort_order'],
+  product_categories: ['name', 'name_en', 'weight_g', 'sort_order'],
   tags: ['name', 'name_en', 'slug', 'type'],
   collections: ['name', 'slug', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'accent_color'],
   products: ['name', 'name_en', 'slug', 'description', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
@@ -204,7 +204,7 @@ async function main() {
   // Prod must have every column this copies.
   if (prod) {
     const needed: Record<string, string> = {
-      product_categories: 'id, name, weight_g, sort_order',
+      product_categories: 'id, ' + COLUMNS.product_categories.join(', '),
       tags: 'id, ' + COLUMNS.tags.join(', '),
       collections: 'id, ' + COLUMNS.collections.join(', '),
       products: 'id, ' + COLUMNS.products.join(', '),

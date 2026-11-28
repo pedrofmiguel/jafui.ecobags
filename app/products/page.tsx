@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { ProductCard } from '@/components/products/ProductCard'
 import { CollectionRow } from '@/components/products/CollectionRow'
 import { ShopFilters, type FilterOption, type FilterableProduct } from '@/components/products/ShopFilters'
-import { getT } from '@/lib/i18n/server'
+import { getLocale, getT } from '@/lib/i18n/server'
+import { categoryName } from '@/lib/products'
 import { slugify } from '@/lib/slug'
 import type { Collection, Product, ProductCategory, ProductVariant } from '@/types'
 import type { Metadata } from 'next'
@@ -48,15 +49,14 @@ function typesOf(p: RawProduct): ProductCategory[] {
  */
 export default async function ProductsPage() {
   const supabase = await createClient()
-  const t = await getT()
+  const [t, locale] = await Promise.all([getT(), getLocale()])
 
-  const categoryCols = 'id, name, weight_g, sort_order'
+  // Every column, so the English names come along once the category-english
+  // migration has run, and nothing breaks before it has.
   const [{ data: rawProducts }, { data: rawCollections }] = await Promise.all([
     supabase
       .from('products')
-      .select(
-        `*, category:product_categories(${categoryCols}), product_variants(*, category:product_categories(${categoryCols}))`
-      )
+      .select('*, category:product_categories(*), product_variants(*, category:product_categories(*))')
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
     supabase
@@ -81,10 +81,12 @@ export default async function ProductsPage() {
 
   // Only types something is sold as: a type with no pieces would be a
   // filter that can only ever return nothing. Listed in the types' own
-  // sort_order, then by name.
+  // sort_order, then by name. Named in the site's language; the slug stays
+  // the Portuguese one, so a ?tipo= link works in both.
   const types: FilterOption[] = [...typeOptions.entries()]
-    .sort(([, a], [, b]) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name, 'pt'))
-    .map(([slug, c]) => ({ slug, name: c.name }))
+    .map(([slug, c]) => ({ slug, name: categoryName(c, locale), alsoKnownAs: c.name, order: c.sort_order ?? 0 }))
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, locale))
+    .map(({ slug, name, alsoKnownAs }) => ({ slug, name, alsoKnownAs }))
 
   const byCollection = new Map<string, Product[]>()
   for (const p of products) {

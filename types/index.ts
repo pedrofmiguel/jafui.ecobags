@@ -60,7 +60,10 @@ export interface ProductVariant {
 
 export interface ProductCategory {
   id: string
+  /** The Portuguese name. The Loja's ?tipo= links are made from it, in both languages. */
   name: string
+  /** The English name; the Portuguese one shows while it is empty. Missing before the 2026-11-28 category-english migration. */
+  name_en?: string | null
   weight_g: number
   sort_order: number
   created_at?: string

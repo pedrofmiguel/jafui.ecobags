@@ -9,7 +9,10 @@ import type { Product } from '@/types'
 
 export interface FilterOption {
   slug: string
+  /** In the site's language. */
   name: string
+  /** The Portuguese name, which the search also finds on the English site. */
+  alsoKnownAs?: string
 }
 
 /** A product as the filter sees it, with every type it is sold as. */
@@ -85,7 +88,8 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
   const choose = (slug: string) => writeUrl({ tipo: chosen.length === 1 && chosen[0] === slug ? null : slug })
 
   const words = fold(query).split(/\s+/).filter(Boolean)
-  const typeNames = new Map(types.map((o) => [o.slug, o.name]))
+  // Both names of each type, so "estojo" finds Pencil cases on the English site too.
+  const typeNames = new Map(types.map((o) => [o.slug, [o.name, o.alsoKnownAs ?? ''].join(' ')]))
   const searching = words.length > 0
   const filtering = searching || chosen.length > 0
 
