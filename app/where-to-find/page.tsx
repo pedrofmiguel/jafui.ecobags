@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { createClient } from '@/lib/supabase/server'
 import { getSiteCopy, getT } from '@/lib/i18n/server'
 import { MarketsPoster } from '@/components/where/MarketsPoster'
@@ -155,12 +155,9 @@ export default async function WhereToFindPage() {
           <p className="max-w-[30ch] text-[22px] sm:text-[28px] leading-[1.2] tracking-[-0.02em]">
             {t.whereToFind.shopNote}
           </p>
-          <Link
-            href="/products"
-            className="inline-block mt-10 border border-white text-white text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-jf-rust active:scale-[0.96]"
-          >
+          <ShopButton tone="band" className="mt-10">
             {t.whereToFind.shopLink}
-          </Link>
+          </ShopButton>
         </div>
       </section>
     </div>

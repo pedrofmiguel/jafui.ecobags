@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { ProductCard } from './ProductCard'
 import { CollectionCard } from './CollectionCard'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -39,13 +39,7 @@ export function FeaturedGrid({ products, collections = [], surface = 'paper' }: 
       </div>
 
       <div className="mt-16 flex justify-center">
-        <Link
-          href="/products"
-          // Dashed, echoing the mark's own border, as the frames draw it.
-          className="inline-block border border-dashed border-ink text-ink text-[12px] tracking-[0.18em] uppercase px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-        >
-          {t.shop.allProducts}
-        </Link>
+        <ShopButton tone={surface === 'sand' ? 'sand' : 'paper'}>{t.shop.allProducts}</ShopButton>
       </div>
     </div>
   )

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
-import { ShopButton } from './ShopButton'
+import { ShopButton } from '@/components/ui/ShopButton'
 
 /**
  * The image slots set inline in the sentence, sized in em so they scale

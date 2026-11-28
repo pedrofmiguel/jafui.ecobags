@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { createClient } from '@/lib/supabase/server'
 import { resolveHowItWorks, normaliseCopy, type LegacyHowItWorks } from '@/lib/copy'
 import { getLocale, getT } from '@/lib/i18n/server'
@@ -80,12 +80,9 @@ export default async function ComoFuncionaPage() {
           </h2>
           <div className="col-span-12 sm:col-span-8 sm:col-start-5">
             <p className="text-[15px] leading-[1.6] whitespace-pre-line max-w-[58ch]">{s.closing}</p>
-            <Link
-              href="/products"
-              className="inline-block mt-10 border border-white text-white text-[13px] px-8 py-3 transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-[#677D36] active:scale-[0.96]"
-            >
+            <ShopButton tone="band" className="mt-10">
               {s.cta}
-            </Link>
+            </ShopButton>
           </div>
         </div>
       </section>

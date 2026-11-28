@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { createClient } from '@/lib/supabase/server'
 import { CollectionRow } from '@/components/products/CollectionRow'
 import { FeaturedGrid } from '@/components/products/FeaturedGrid'
@@ -107,12 +107,7 @@ export default async function HomePage() {
 
           {collections.length > 0 && (
             <div className="flex justify-center">
-              <Link
-                href="/products"
-                className="jf-dashed inline-block px-10 py-3.5 text-[12px] tracking-[0.18em] uppercase text-jf-ink transition-[background-color,color,scale] duration-150 hover:bg-jf-ink hover:text-jf-sand active:scale-[0.96]"
-              >
-                {t.shop.allProducts}
-              </Link>
+              <ShopButton>{t.shop.allProducts}</ShopButton>
             </div>
           )}
         </div>

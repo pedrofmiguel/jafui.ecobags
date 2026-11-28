@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { ArrowDown } from 'lucide-react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import { HomeAsset } from './HomeAsset'
-import { ShopButton } from './ShopButton'
+import { ShopButton } from '@/components/ui/ShopButton'
 
 interface Piece {
   /** Its place in the backoffice's list (lib/home-photos.ts, HERO_PIECES). */

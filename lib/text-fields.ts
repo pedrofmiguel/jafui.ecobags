@@ -85,8 +85,8 @@ export const TEXT_GROUPS: TextGroup[] = [
     fields: [
       { key: 'nav.shop', label: 'Link para a Loja' },
       { key: 'nav.about', label: 'Link para Sobre nós' },
-      { key: 'nav.howItWorks', label: 'Link para Como Funciona' },
-      { key: 'nav.whereToFind', label: 'Link para Onde Estamos' },
+      { key: 'nav.howItWorks', label: 'Link para Como funciona' },
+      { key: 'nav.whereToFind', label: 'Link para Onde estamos' },
       { key: 'nav.contact', label: 'Link para Contactos' },
     ],
   },
@@ -211,7 +211,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'cart.summary', label: 'Título do resumo (na página do cesto, para quem lá chega por um link antigo)' },
       { key: 'cart.total', label: 'Total' },
       { key: 'cart.processNote', label: 'Nota sobre o pagamento, por cima do botão de finalizar' },
-      { key: 'cart.processLink', label: 'Link para Como Funciona, a seguir à nota' },
+      { key: 'cart.processLink', label: 'Link para Como funciona, a seguir à nota' },
       { key: 'cart.checkout', label: 'Botão de finalizar a compra' },
       { key: 'cart.continueShopping', label: 'Botão de continuar a comprar' },
     ],
@@ -410,7 +410,7 @@ export const TEXT_GROUPS: TextGroup[] = [
   },
   {
     id: 'onde-estamos',
-    title: 'Onde Estamos',
+    title: 'Onde estamos',
     where:
       'A página dos mercados e lojas. A imagem dos mercados do mês e as lojas em si mudam-se em Localizações.',
     fields: [
@@ -582,11 +582,11 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'meta.aboutTitle', label: 'Título' },
         { key: 'meta.aboutDescription', label: 'Descrição no Google' },
       ]),
-      ...inPart({ title: 'Como Funciona' }, [
+      ...inPart({ title: 'Como funciona' }, [
         { key: 'meta.howItWorksTitle', label: 'Título' },
         { key: 'meta.howItWorksDescription', label: 'Descrição no Google' },
       ]),
-      ...inPart({ title: 'Onde Estamos' }, [
+      ...inPart({ title: 'Onde estamos' }, [
         { key: 'meta.whereToFindTitle', label: 'Título' },
         { key: 'meta.whereToFindDescription', label: 'Descrição no Google' },
       ]),
@@ -761,14 +761,14 @@ export const TEXT_PAGES: TextPage[] = [
   },
   {
     slug: 'como-funciona',
-    title: 'Como Funciona',
+    title: 'Como funciona',
     summary: 'Os passos do processo de compra.',
     area: 'site',
     blocks: ['como-funciona'],
   },
   {
     slug: 'onde-estamos',
-    title: 'Onde Estamos',
+    title: 'Onde estamos',
     summary: 'Os títulos da página dos mercados do mês e das lojas de revenda.',
     area: 'site',
     blocks: ['onde-estamos'],

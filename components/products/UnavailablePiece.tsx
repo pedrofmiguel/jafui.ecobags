@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { ProductCard } from './ProductCard'
 import { getT } from '@/lib/i18n/server'
 import { withVariants } from '@/lib/products'
@@ -22,12 +22,7 @@ export async function UnavailablePiece({ pieces }: { pieces: Product[] }) {
           {t.unavailable.title}
         </h1>
         <p className="text-[15px] text-ink-muted leading-[1.6] mb-10">{t.unavailable.body}</p>
-        <Link
-          href="/products"
-          className="inline-block border border-ink text-ink text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.96]"
-        >
-          {t.unavailable.shop}
-        </Link>
+        <ShopButton tone="paper">{t.unavailable.shop}</ShopButton>
       </div>
 
       {pieces.length > 0 && (
