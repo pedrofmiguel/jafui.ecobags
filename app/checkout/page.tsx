@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { OpeningSaved } from '@/components/ui/OpeningSaved'
 import { countryOptions, HOME_COUNTRY } from '@/lib/countries'
 import { addressFormat, normalizePostcode, postcodeFits } from '@/lib/address'
 import { crossesCustoms, zoneFor } from '@/lib/shipping-zones'
@@ -27,6 +29,9 @@ type ShippingMethod = 'mail' | 'pickup'
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
+  // The saved cart is the browser's: until it has been read, the page says
+  // it is opening rather than that the cart is empty (components/ui/OpeningSaved).
+  const mounted = useIsMounted()
   const { t, locale } = useT()
   const [submitted, setSubmitted] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
@@ -317,6 +322,8 @@ export default function CheckoutPage() {
   }[addr.regionKind]
   const fieldMark = (required: boolean) =>
     required ? ' *' : <span className="text-ink-muted"> {t.checkout.optional}</span>
+
+  if (!mounted) return <OpeningSaved title={t.checkout.title} message={t.cart.loading} />
 
   if (items.length === 0 && !submitted) {
     return (

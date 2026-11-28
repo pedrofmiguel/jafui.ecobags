@@ -1,6 +1,8 @@
 'use client'
 
 import { useCartStore } from '@/lib/stores/cart'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { OpeningSaved } from '@/components/ui/OpeningSaved'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Trash2 } from 'lucide-react'
 import Image from 'next/image'
@@ -18,6 +20,11 @@ import { productName } from '@/lib/products'
 export default function CartPage() {
   const { items, removeItem, totalPrice } = useCartStore()
   const { t, locale } = useT()
+  // The saved cart is the browser's: until it has been read, say so rather
+  // than call the cart empty (components/ui/OpeningSaved).
+  const mounted = useIsMounted()
+
+  if (!mounted) return <OpeningSaved title={t.cart.title} message={t.cart.loading} />
 
   if (items.length === 0) {
     return (

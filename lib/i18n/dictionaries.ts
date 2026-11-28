@@ -37,6 +37,8 @@ const pt = {
     titleWithCount: 'O teu cesto ({count})',
     empty: 'O teu cesto está vazio',
     emptyLong: 'Ainda não tens nada aqui.',
+    /* For a moment, on the cart and checkout pages, while the browser reads the saved cart. */
+    loading: 'A abrir o teu cesto…',
     summary: 'Resumo',
     emptyLabel: 'Vazio',
     subtotal: 'Subtotal',
@@ -79,6 +81,8 @@ const pt = {
     savedLabel: 'Itens guardados',
     title: 'Favoritos',
     empty: 'Ainda não guardaste nada.',
+    /* For a moment, while the browser reads the saved favourites. */
+    loading: 'A abrir os teus favoritos…',
     explore: 'Explorar a loja',
     movedToCart: 'Movido para o cesto',
     addToCart: 'Adicionar ao cesto',
@@ -437,6 +441,7 @@ const en: Dictionary = {
     titleWithCount: 'Your basket ({count})',
     empty: 'Your basket is empty',
     emptyLong: 'Nothing here yet.',
+    loading: 'Opening your basket…',
     summary: 'Summary',
     emptyLabel: 'Empty',
     subtotal: 'Subtotal',
@@ -474,6 +479,7 @@ const en: Dictionary = {
     savedLabel: 'Saved items',
     title: 'Wishlist',
     empty: "You haven't saved anything yet.",
+    loading: 'Opening your favourites…',
     explore: 'Explore the shop',
     movedToCart: 'Moved to basket',
     addToCart: 'Add to basket',
