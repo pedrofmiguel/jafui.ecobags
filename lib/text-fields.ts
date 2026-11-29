@@ -47,8 +47,8 @@ export interface TextGroup {
   where: string
   /**
    * 'shared': the same in both languages, kept on the Portuguese side
-   * (lib/copy.ts, isSharedText). 'email': the emails' texts, which go out
-   * in Portuguese only.
+   * (lib/copy.ts, isSharedText). 'email': the emails' texts, one set per
+   * language, whose originals are EMAIL_DEFAULTS rather than the dictionary.
    */
   scope?: 'shared' | 'email'
   fields: TextField[]
@@ -876,7 +876,7 @@ export const TEXT_PAGES: TextPage[] = [
   {
     slug: 'emails',
     title: 'Emails aos clientes',
-    summary: 'Todos os textos de cada email: o assunto, o título, a mensagem e as outras frases.',
+    summary: 'Todos os textos de cada email, em português e em inglês: o assunto, o título, a mensagem e as outras frases.',
     area: 'other',
     blocks: ['emails'],
   },

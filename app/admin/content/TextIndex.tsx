@@ -63,7 +63,7 @@ function entriesFor(
             original,
             value,
             // The English, so a text can be found by either wording.
-            group.scope ? [] : [textValue(group, field, copy, 'en'), textOriginal(group, field, defaults, 'en')]
+            group.scope === 'shared' ? [] : [textValue(group, field, copy, 'en'), textOriginal(group, field, defaults, 'en')]
           )
         }
       } else if (block === 'sobre') {

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail, emailText, emailSubject } from '@/lib/email-templates'
+import { linesInLanguage } from '@/lib/order-email'
+import { getLocale } from '@/lib/i18n/server'
 import { checkCoupon, normalizeCode } from '@/lib/coupons'
 import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
@@ -303,12 +305,17 @@ export async function POST(req: NextRequest) {
     const migrations = {
       country: 'supabase/migrations/2026-11-18-order-country.sql',
       region: 'supabase/migrations/2026-11-21-shipping-zones.sql',
+      locale: 'supabase/migrations/2026-11-29-order-locale.sql',
     } as const
-    const optional: Partial<Record<keyof typeof migrations, string | null>> = { country, region }
+    // The language she shopped in, from the site's (the PT / EN switch):
+    // every email about this order goes out in it. Without the column, the
+    // emails go out in Portuguese, as before.
+    const locale = await getLocale()
+    const optional: Partial<Record<keyof typeof migrations, string | null>> = { country, region, locale }
     const insert = () => supabase.from('orders').insert({ ...row, ...optional }).select('id').single()
     let { data: order, error: orderError } = await insert()
     // The error names one missing column at a time.
-    for (let tries = 0; orderError && tries < 2; tries++) {
+    for (let tries = 0; orderError && tries < 3; tries++) {
       const message = orderError.message ?? ''
       const column = (Object.keys(optional) as Array<keyof typeof migrations>).find((c) =>
         new RegExp(`\\b${c}\\b`, 'i').test(message)
@@ -353,7 +360,10 @@ export async function POST(req: NextRequest) {
     // The email's texts (Textos → Emails). `*`: the older subject and
     // message columns still count where nothing newer was saved.
     const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
-    const text = emailText(settings)
+    // In her language only when the order could keep it: otherwise every
+    // later email would come in Portuguese after an English first one.
+    const emailLocale = 'locale' in optional ? locale : 'pt'
+    const text = emailText(settings, emailLocale)
 
     const orderTotal = Math.round(total * 100) / 100
 
@@ -365,10 +375,11 @@ export async function POST(req: NextRequest) {
         pendingEmail({
           customerName: customer.name,
           orderId: order.id,
-          items: validatedItems,
+          items: await linesInLanguage(supabase, validatedItems, emailLocale),
           total: orderTotal,
           discount: discount > 0 ? discount : undefined,
           text,
+          locale: emailLocale,
         })
       )
     } catch (emailErr) {

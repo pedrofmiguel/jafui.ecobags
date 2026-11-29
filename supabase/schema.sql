@@ -389,6 +389,12 @@ alter table orders
 -- number she types when she marks a posted order as sent.
 alter table orders add column if not exists tracking_number text;
 
+-- The language the customer shopped in; the order's emails go out in it
+-- (migrations/2026-11-29-order-locale.sql).
+alter table orders add column if not exists locale text not null default 'pt';
+alter table orders drop constraint if exists orders_locale_check;
+alter table orders add constraint orders_locale_check check (locale in ('pt', 'en'));
+
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,

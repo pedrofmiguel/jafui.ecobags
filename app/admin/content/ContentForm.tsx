@@ -211,7 +211,7 @@ export function ContentForm({
     home: has('inicial-fotos'),
   }
   // A subpage of texts that are the same in both languages has no tabs.
-  const bilingual = has('sobre') || has('como-funciona') || groups.some((g) => !g.scope)
+  const bilingual = has('sobre') || has('como-funciona') || groups.some((g) => g.scope !== 'shared')
 
   /**
    * One interface text. A shared one (the socials, the emails) is the same in
@@ -624,7 +624,7 @@ export function ContentForm({
   const multi = page.blocks.length > 1
 
   function renderGroup(group: TextGroup) {
-    const shared = group.scope !== undefined
+    const shared = group.scope === 'shared'
     const where =
       group.scope === 'shared' && bilingual
         ? `${group.where} Iguais nas duas línguas: o que mudares aqui muda nos dois separadores.`
@@ -659,7 +659,8 @@ export function ContentForm({
       <Section key={group.id} id={group.id} title={multi ? group.title : undefined} where={where}>
         {group.scope === 'email' && (
           <p className="text-xs text-gray-500">
-            Os emails são enviados sempre em português. Em qualquer um destes textos, {'{nome}'} é
+            Cada email vai na língua em que o cliente fez a encomenda: quem comprou no site em
+            inglês recebe os textos do separador Inglês. Em qualquer um destes textos, {'{nome}'} é
             trocado pelo nome do cliente e {'{numero}'} pelo número do pedido.
           </p>
         )}
