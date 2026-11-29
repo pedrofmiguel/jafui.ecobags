@@ -47,8 +47,8 @@ export interface TextGroup {
   where: string
   /**
    * 'shared': the same in both languages, kept on the Portuguese side
-   * (lib/copy.ts, isSharedText). 'email': the emails' texts, which go out
-   * in Portuguese only.
+   * (lib/copy.ts, isSharedText). 'email': the emails' texts, one set per
+   * language, whose originals are EMAIL_DEFAULTS rather than the dictionary.
    */
   scope?: 'shared' | 'email'
   fields: TextField[]
@@ -103,6 +103,7 @@ export const TEXT_GROUPS: TextGroup[] = [
         label: 'Link para o Livro de Reclamações',
         help: 'Leva ao Livro de Reclamações Eletrónico (livroreclamacoes.pt), que todas as lojas em Portugal têm de mostrar no site.',
       },
+      { key: 'footer.care', label: 'Link para as Instruções de lavagem' },
     ],
   },
   {
@@ -111,13 +112,13 @@ export const TEXT_GROUPS: TextGroup[] = [
     where: 'O título grande, as frases por baixo dele, o botão e a frase grande mais abaixo.',
     fields: [
       { key: 'home.hero.title', label: 'Título grande', help: 'Cada linha aqui é uma linha do título.' },
-      { key: 'home.tagline', label: 'Frase por baixo do título — 1.ª linha' },
-      { key: 'home.taglineSecond', label: 'Frase por baixo do título — 2.ª linha' },
+      { key: 'home.tagline', label: 'Frase por baixo do título: 1.ª linha' },
+      { key: 'home.taglineSecond', label: 'Frase por baixo do título: 2.ª linha' },
       { key: 'home.hero.cta', label: 'Botão que leva à Loja' },
       {
         key: 'home.statement',
         label: 'Frase grande mais abaixo («Já fui cortina…»)',
-        help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são as três fotografias pequenas no meio do texto: mantém-nas e põe-nas onde as queres. O que puseres entre {chavetas} aparece num tom mais claro.',
+        help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são os três desenhos no meio do texto (o lençol, a cortina e o sofá, por esta ordem): mantém-nos e põe-nos onde os queres. O que puseres entre {chavetas} aparece num tom mais claro.',
       },
       { key: 'shop.allProducts', label: 'Botão por baixo das coleções, que leva à Loja' },
     ],
@@ -218,8 +219,8 @@ export const TEXT_GROUPS: TextGroup[] = [
     where: 'O cesto que abre de lado quando o cliente carrega no saco, no topo.',
     fields: [
       { key: 'cart.title', label: 'Título' },
-      { key: 'cart.emptyLabel', label: 'Cesto vazio — linha pequena' },
-      { key: 'cart.emptyLong', label: 'Cesto vazio — texto' },
+      { key: 'cart.emptyLabel', label: 'Cesto vazio: linha pequena' },
+      { key: 'cart.emptyLong', label: 'Cesto vazio: texto' },
       { key: 'cart.loading', label: 'Por um instante, ao abrir o cesto ou o checkout, enquanto o cesto é lido' },
       { key: 'cart.summary', label: 'Título do resumo (na página do cesto, para quem lá chega por um link antigo)' },
       { key: 'cart.total', label: 'Total' },
@@ -259,29 +260,29 @@ export const TEXT_GROUPS: TextGroup[] = [
       ),
       ...inPart({ title: 'Escolha do envio', hint: 'As duas opções de envio e o preço que aparece em cada uma.' }, [
         { key: 'checkout.shippingMethod', label: 'Título desta parte' },
-        { key: 'checkout.mailLabel', label: 'Envio por correio — nome da opção' },
-        { key: 'checkout.mailDesc', label: 'Envio por correio — descrição' },
-        { key: 'checkout.pickupLabel', label: 'Entrega em mãos — nome da opção' },
-        { key: 'checkout.pickupDesc', label: 'Entrega em mãos — descrição' },
-        { key: 'checkout.pickupPortugalOnly', label: 'Entrega em mãos — quando o país escolhido não é Portugal' },
+        { key: 'checkout.mailLabel', label: 'Envio por correio: nome da opção' },
+        { key: 'checkout.mailDesc', label: 'Envio por correio: descrição' },
+        { key: 'checkout.pickupLabel', label: 'Entrega em mãos: nome da opção' },
+        { key: 'checkout.pickupDesc', label: 'Entrega em mãos: descrição' },
+        { key: 'checkout.pickupPortugalOnly', label: 'Entrega em mãos: quando o país escolhido não é Portugal' },
         { key: 'checkout.free', label: 'Preço, quando o envio é grátis' },
         { key: 'checkout.toBeCalculated', label: 'Preço, quando ainda não se sabe' },
       ]),
       ...inPart(
         { title: 'Notas sobre o envio', hint: 'As notas que aparecem por baixo das opções de envio, conforme o caso. Cada uma tem um título e um texto.' },
         [
-          { key: 'checkout.pickupNoteTitle', label: 'Entrega em mãos — título' },
-          { key: 'checkout.pickupNote', label: 'Entrega em mãos — texto' },
-          { key: 'checkout.estimateTitle', label: 'Preço do envio estimado — título' },
-          { key: 'checkout.estimateNote', label: 'Preço do envio estimado — texto' },
-          { key: 'checkout.overweightTitle', label: 'Encomenda pesada demais para o preço automático — título' },
-          { key: 'checkout.overweightNote', label: 'Encomenda pesada demais para o preço automático — texto' },
-          { key: 'checkout.unpricedTitle', label: 'País sem preço automático — título' },
-          { key: 'checkout.unpricedNote', label: 'País sem preço automático — texto' },
-          { key: 'checkout.customsTitle', label: 'Alfândega — título' },
+          { key: 'checkout.pickupNoteTitle', label: 'Entrega em mãos: título' },
+          { key: 'checkout.pickupNote', label: 'Entrega em mãos: texto' },
+          { key: 'checkout.estimateTitle', label: 'Preço do envio estimado: título' },
+          { key: 'checkout.estimateNote', label: 'Preço do envio estimado: texto' },
+          { key: 'checkout.overweightTitle', label: 'Encomenda pesada demais para o preço automático: título' },
+          { key: 'checkout.overweightNote', label: 'Encomenda pesada demais para o preço automático: texto' },
+          { key: 'checkout.unpricedTitle', label: 'País sem preço automático: título' },
+          { key: 'checkout.unpricedNote', label: 'País sem preço automático: texto' },
+          { key: 'checkout.customsTitle', label: 'Alfândega: título' },
           {
             key: 'checkout.customsNote',
-            label: 'Alfândega — texto',
+            label: 'Alfândega: texto',
             help: 'Aparece nos envios para fora da União Europeia e para as Canárias, Ceuta e Melilla.',
           },
         ]
@@ -313,8 +314,8 @@ export const TEXT_GROUPS: TextGroup[] = [
         ]
       ),
       ...inPart({ title: 'Fim do formulário' }, [
-        { key: 'checkout.paymentTitle', label: 'Nota sobre o pagamento — título' },
-        { key: 'checkout.paymentNote', label: 'Nota sobre o pagamento — texto' },
+        { key: 'checkout.paymentTitle', label: 'Nota sobre o pagamento: título' },
+        { key: 'checkout.paymentNote', label: 'Nota sobre o pagamento: texto' },
         { key: 'checkout.submit', label: 'Botão de fazer o pedido' },
         { key: 'checkout.submitting', label: 'O mesmo botão, enquanto o pedido é enviado' },
       ]),
@@ -517,26 +518,40 @@ export const TEXT_GROUPS: TextGroup[] = [
           hint: 'Cada secção tem um título e um texto. No texto, uma linha em branco começa um parágrafo novo, e as linhas que começam por «- » ou «1. » formam uma lista.',
         },
         [
-          { key: 'terms.whoTitle', label: '1 — título' },
-          { key: 'terms.whoBody', label: '1 — texto' },
-          { key: 'terms.piecesTitle', label: '2 — título' },
-          { key: 'terms.piecesBody', label: '2 — texto' },
-          { key: 'terms.ordersTitle', label: '3 — título' },
-          { key: 'terms.ordersBody', label: '3 — texto' },
-          { key: 'terms.pricesTitle', label: '4 — título' },
-          { key: 'terms.pricesBody', label: '4 — texto' },
-          { key: 'terms.shippingTitle', label: '5 — título' },
-          { key: 'terms.shippingBody', label: '5 — texto' },
-          { key: 'terms.withdrawTitle', label: '6 — título' },
-          { key: 'terms.withdrawBody', label: '6 — texto' },
-          { key: 'terms.guaranteeTitle', label: '7 — título' },
-          { key: 'terms.guaranteeBody', label: '7 — texto' },
-          { key: 'terms.complaintsTitle', label: '8 — título' },
-          { key: 'terms.complaintsBody', label: '8 — texto' },
-          { key: 'terms.lawTitle', label: '9 — título' },
-          { key: 'terms.lawBody', label: '9 — texto' },
+          { key: 'terms.whoTitle', label: '1. Título' },
+          { key: 'terms.whoBody', label: '1. Texto' },
+          { key: 'terms.piecesTitle', label: '2. Título' },
+          { key: 'terms.piecesBody', label: '2. Texto' },
+          { key: 'terms.ordersTitle', label: '3. Título' },
+          { key: 'terms.ordersBody', label: '3. Texto' },
+          { key: 'terms.pricesTitle', label: '4. Título' },
+          { key: 'terms.pricesBody', label: '4. Texto' },
+          { key: 'terms.shippingTitle', label: '5. Título' },
+          { key: 'terms.shippingBody', label: '5. Texto' },
+          { key: 'terms.withdrawTitle', label: '6. Título' },
+          { key: 'terms.withdrawBody', label: '6. Texto' },
+          { key: 'terms.guaranteeTitle', label: '7. Título' },
+          { key: 'terms.guaranteeBody', label: '7. Texto' },
+          { key: 'terms.complaintsTitle', label: '8. Título' },
+          { key: 'terms.complaintsBody', label: '8. Texto' },
+          { key: 'terms.lawTitle', label: '9. Título' },
+          { key: 'terms.lawBody', label: '9. Texto' },
         ]
       ),
+    ],
+  },
+  {
+    id: 'lavagem',
+    title: 'Instruções de lavagem',
+    where: 'A página de como lavar as peças, com link no rodapé.',
+    fields: [
+      { key: 'care.title', label: 'Título' },
+      {
+        key: 'care.body',
+        label: 'Texto',
+        rows: 14,
+        help: 'Uma linha em branco começa um parágrafo novo. As linhas seguidas que começam por «1. », «2. »… formam uma lista numerada; as que começam por «- », uma lista.',
+      },
     ],
   },
   {
@@ -556,22 +571,22 @@ export const TEXT_GROUPS: TextGroup[] = [
           hint: 'Cada secção tem um título e um texto. No texto, uma linha em branco começa um parágrafo novo, e as linhas que começam por «- » ou «1. » formam uma lista.',
         },
         [
-          { key: 'privacy.whoTitle', label: '1 — título' },
-          { key: 'privacy.whoBody', label: '1 — texto' },
-          { key: 'privacy.dataTitle', label: '2 — título' },
-          { key: 'privacy.dataBody', label: '2 — texto' },
-          { key: 'privacy.useTitle', label: '3 — título' },
-          { key: 'privacy.useBody', label: '3 — texto' },
-          { key: 'privacy.shareTitle', label: '4 — título' },
-          { key: 'privacy.shareBody', label: '4 — texto' },
-          { key: 'privacy.keepTitle', label: '5 — título' },
-          { key: 'privacy.keepBody', label: '5 — texto' },
-          { key: 'privacy.rightsTitle', label: '6 — título' },
-          { key: 'privacy.rightsBody', label: '6 — texto' },
-          { key: 'privacy.cookiesTitle', label: '7 — título (o link do aviso de cookies vem para aqui)' },
-          { key: 'privacy.cookiesBody', label: '7 — texto' },
-          { key: 'privacy.changesTitle', label: '8 — título' },
-          { key: 'privacy.changesBody', label: '8 — texto' },
+          { key: 'privacy.whoTitle', label: '1. Título' },
+          { key: 'privacy.whoBody', label: '1. Texto' },
+          { key: 'privacy.dataTitle', label: '2. Título' },
+          { key: 'privacy.dataBody', label: '2. Texto' },
+          { key: 'privacy.useTitle', label: '3. Título' },
+          { key: 'privacy.useBody', label: '3. Texto' },
+          { key: 'privacy.shareTitle', label: '4. Título' },
+          { key: 'privacy.shareBody', label: '4. Texto' },
+          { key: 'privacy.keepTitle', label: '5. Título' },
+          { key: 'privacy.keepBody', label: '5. Texto' },
+          { key: 'privacy.rightsTitle', label: '6. Título' },
+          { key: 'privacy.rightsBody', label: '6. Texto' },
+          { key: 'privacy.cookiesTitle', label: '7. Título (o link do aviso de cookies vem para aqui)' },
+          { key: 'privacy.cookiesBody', label: '7. Texto' },
+          { key: 'privacy.changesTitle', label: '8. Título' },
+          { key: 'privacy.changesBody', label: '8. Texto' },
         ]
       ),
     ],
@@ -585,7 +600,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       ...inPart({ title: 'O site em geral' }, [
         { key: 'meta.siteTitle', label: 'Título (página inicial e páginas sem título próprio)' },
         { key: 'meta.siteDescription', label: 'Descrição no Google' },
-        { key: 'meta.brand', label: 'Nome da marca no fim do título de cada peça e coleção («Necessaire — Já Fui Ecobags»)' },
+        { key: 'meta.brand', label: 'Nome da marca no fim do título de cada peça e coleção («Necessaire | Já Fui Ecobags»)' },
       ]),
       ...inPart({ title: 'Loja' }, [
         { key: 'meta.shopTitle', label: 'Título' },
@@ -608,13 +623,15 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'meta.contactDescription', label: 'Descrição no Google' },
       ]),
       ...inPart({ title: 'Outras páginas' }, [
-        { key: 'meta.cartTitle', label: 'Cesto — título' },
-        { key: 'meta.checkoutTitle', label: 'Checkout — título' },
-        { key: 'meta.wishlistTitle', label: 'Favoritos — título' },
-        { key: 'meta.orderConfirmedTitle', label: 'Pagamento confirmado — título' },
-        { key: 'meta.comingSoonTitle', label: 'Em Breve — título' },
-        { key: 'meta.termsTitle', label: 'Termos e condições — título' },
-        { key: 'meta.privacyTitle', label: 'Política de privacidade — título' },
+        { key: 'meta.cartTitle', label: 'Cesto: título' },
+        { key: 'meta.checkoutTitle', label: 'Checkout: título' },
+        { key: 'meta.wishlistTitle', label: 'Favoritos: título' },
+        { key: 'meta.orderConfirmedTitle', label: 'Pagamento confirmado: título' },
+        { key: 'meta.comingSoonTitle', label: 'Em Breve: título' },
+        { key: 'meta.termsTitle', label: 'Termos e condições: título' },
+        { key: 'meta.privacyTitle', label: 'Política de privacidade: título' },
+        { key: 'meta.careTitle', label: 'Instruções de lavagem: título' },
+        { key: 'meta.careDescription', label: 'Instruções de lavagem: descrição no Google' },
       ]),
     ],
   },
@@ -625,7 +642,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       'Todos os textos dos emails que os clientes recebem, um email por caixa. As duas primeiras caixas têm o que aparece em todos eles.',
     scope: 'email',
     fields: [
-      ...inPart({ title: 'Em todos os emails — topo e fundo' }, [
+      ...inPart({ title: 'Em todos os emails: topo e fundo' }, [
         { key: 'email.brand', label: 'Nome da marca, na faixa escura do topo' },
         { key: 'email.orderNumber', label: 'Número do pedido, por baixo do título' },
         { key: 'email.greeting', label: 'Cumprimento ao cliente («Olá …»)' },
@@ -633,7 +650,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       ]),
       ...inPart(
         {
-          title: 'Em todos os emails — lista das peças',
+          title: 'Em todos os emails: lista das peças',
           hint: 'A meio de cada email vai a lista das peças da encomenda, com o preço de cada uma e o total. Estes são os nomes por cima das colunas e das linhas de baixo.',
         },
         [
@@ -646,13 +663,13 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'email.total', label: 'Linha do total' },
         ]
       ),
-      ...inPart({ title: '1 — Pedido recebido', hint: 'Sai quando o cliente faz o pedido.' }, [
+      ...inPart({ title: '1. Pedido recebido', hint: 'Sai quando o cliente faz o pedido.' }, [
         { key: 'email.pendingSubject', label: EMAIL_SUBJECT },
         { key: 'email.pendingTitle', label: EMAIL_TITLE },
         { key: 'email.pendingMessage', label: EMAIL_MESSAGE },
         { key: 'email.pendingClosing', label: EMAIL_CLOSING },
       ]),
-      ...inPart({ title: '2 — Pedido aprovado', hint: 'Sai quando aprovas o pedido. Leva o botão e o link para pagar.' }, [
+      ...inPart({ title: '2. Pedido aprovado', hint: 'Sai quando aprovas o pedido. Leva o botão e o link para pagar.' }, [
         { key: 'email.approvedSubject', label: EMAIL_SUBJECT },
         { key: 'email.approvedTitle', label: EMAIL_TITLE },
         { key: 'email.approvedMessage', label: EMAIL_MESSAGE },
@@ -662,7 +679,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       ]),
       ...inPart(
         {
-          title: '3 — Pedido recusado ou cancelado',
+          title: '3. Pedido recusado ou cancelado',
           hint: 'Sai quando recusas um pedido ou cancelas uma encomenda. Se já estava paga, leva também uma das duas frases do reembolso.',
         },
         [
@@ -676,7 +693,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       ),
       ...inPart(
         {
-          title: '4 — Pedido cancelado por falta de pagamento',
+          title: '4. Pedido cancelado por falta de pagamento',
           hint: `Sai em vez do email 3 quando cancelas uma encomenda cujas ${PAYMENT_WINDOW_HOURS} horas para pagar já passaram. A última frase é a do email 3.`,
         },
         [
@@ -685,14 +702,14 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'email.expiredMessage', label: EMAIL_MESSAGE },
         ]
       ),
-      ...inPart({ title: '5 — Pagamento recebido', hint: 'Sai quando passas uma encomenda paga a «Em processamento».' }, [
+      ...inPart({ title: '5. Pagamento recebido', hint: 'Sai quando passas uma encomenda paga a «Em processamento».' }, [
         { key: 'email.processingSubject', label: EMAIL_SUBJECT },
         { key: 'email.processingTitle', label: EMAIL_TITLE },
         { key: 'email.processingMessage', label: EMAIL_MESSAGE },
         { key: 'email.processingClosing', label: EMAIL_CLOSING },
       ]),
       ...inPart(
-        { title: '6 — Encomenda enviada ou entregue', hint: 'Sai quando marcas a encomenda como enviada (por correio) ou entregue (em mãos).' },
+        { title: '6. Encomenda enviada ou entregue', hint: 'Sai quando marcas a encomenda como enviada (por correio) ou entregue (em mãos).' },
         [
           { key: 'email.sentSubject', label: EMAIL_SUBJECT },
           { key: 'email.sentTitleMail', label: 'Título, quando foi enviada por correio' },
@@ -706,7 +723,7 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'email.sentClosing', label: EMAIL_CLOSING },
         ]
       ),
-      ...inPart({ title: '7 — Encomenda devolvida', hint: 'Sai quando marcas uma encomenda enviada como devolvida.' }, [
+      ...inPart({ title: '7. Encomenda devolvida', hint: 'Sai quando marcas uma encomenda enviada como devolvida.' }, [
         { key: 'email.returnedSubject', label: EMAIL_SUBJECT },
         { key: 'email.returnedTitle', label: EMAIL_TITLE },
         { key: 'email.returnedMessage', label: EMAIL_MESSAGE },
@@ -829,9 +846,16 @@ export const TEXT_PAGES: TextPage[] = [
     blocks: ['privacidade'],
   },
   {
+    slug: 'instrucoes-de-lavagem',
+    title: 'Instruções de lavagem',
+    summary: 'A página de como lavar e cuidar das peças, com link no rodapé.',
+    area: 'site',
+    blocks: ['lavagem'],
+  },
+  {
     slug: 'menu-e-rodape',
     title: 'Menu e rodapé',
-    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links dos termos e da privacidade.',
+    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links do rodapé.',
     area: 'everywhere',
     blocks: ['menu', 'rodape'],
   },
@@ -852,7 +876,7 @@ export const TEXT_PAGES: TextPage[] = [
   {
     slug: 'emails',
     title: 'Emails aos clientes',
-    summary: 'Todos os textos de cada email: o assunto, o título, a mensagem e as outras frases.',
+    summary: 'Todos os textos de cada email, em português e em inglês: o assunto, o título, a mensagem e as outras frases.',
     area: 'other',
     blocks: ['emails'],
   },

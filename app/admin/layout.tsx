@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { AdminSidebar } from './AdminSidebar'
 import { getStaffRole } from '@/lib/admin-auth'
 
-export const metadata: Metadata = { title: 'Admin — Jafui Ecobags' }
+export const metadata: Metadata = { title: 'Admin | Jafui Ecobags' }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // The menu shows what this account's role opens (lib/staff.ts).

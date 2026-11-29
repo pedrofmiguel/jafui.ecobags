@@ -6,7 +6,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { SECTIONS } from '@/app/about/AboutContent'
 import { ABOUT_SLIDES, HOW_IT_WORKS_DEFAULTS, textAt, type LocalisedCopy } from '@/lib/copy'
-import { HERO_PIECES, STATEMENT_SLOTS } from '@/lib/home-photos'
+import { HERO_PIECES } from '@/lib/home-photos'
 import { TEXT_AREAS, TEXT_GROUPS, TEXT_PAGES, type TextPage } from '@/lib/text-fields'
 import type { Dictionary, Locale } from '@/lib/i18n/dictionaries'
 import { adminInput as inputClass } from '../adminStyles'
@@ -63,7 +63,7 @@ function entriesFor(
             original,
             value,
             // The English, so a text can be found by either wording.
-            group.scope ? [] : [textValue(group, field, copy, 'en'), textOriginal(group, field, defaults, 'en')]
+            group.scope === 'shared' ? [] : [textValue(group, field, copy, 'en'), textOriginal(group, field, defaults, 'en')]
           )
         }
       } else if (block === 'sobre') {
@@ -94,9 +94,9 @@ function entriesFor(
         add({ page, label: 'Os passos e os textos da página', anchor: 'como-funciona' }, HOW_IT_WORKS_DEFAULTS, howItWorks)
       } else if (block === 'inicial-fotos') {
         add(
-          { page, label: 'Fotografias', preview: 'As peças à volta do título e as três dentro da frase', anchor: 'inicial-fotos' },
+          { page, label: 'Fotografias', preview: 'As peças à volta do título', anchor: 'inicial-fotos' },
           'fotografias fotos imagens',
-          [...HERO_PIECES, ...STATEMENT_SLOTS].map((p) => `${p.name} ${p.hint}`)
+          HERO_PIECES.map((p) => `${p.name} ${p.hint}`)
         )
       }
     }

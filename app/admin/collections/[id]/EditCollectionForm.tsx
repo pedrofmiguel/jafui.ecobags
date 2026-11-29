@@ -174,7 +174,7 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-[13px] text-gray-700">
               Eliminar <strong>{collection.name}</strong>? Os produtos não são
-              apagados — apenas deixam de pertencer a esta coleção.
+              apagados: apenas deixam de pertencer a esta coleção.
             </p>
             <button
               type="button"

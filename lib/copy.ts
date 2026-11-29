@@ -124,9 +124,9 @@ export interface SiteCopy {
   about?: Record<string, AboutSlideCopy>
   howItWorks?: HowItWorksCopy
   /**
-   * The front page's photographs, by place: the hero collage's pieces and
-   * the pictures inside the "Já fui cortina…" sentence (lib/home-photos.ts
-   * lists them). Shared by both languages, so kept on the Portuguese slice.
+   * The front page's photographs, by place: the hero collage's pieces
+   * (lib/home-photos.ts lists them). Shared by both languages, so kept on
+   * the Portuguese slice.
    */
   home?: HomePhotosCopy
   /**
@@ -144,9 +144,10 @@ export interface MarketsCopy {
   height?: number
 }
 
-/** Photograph addresses keyed by piece id ("rust") and by slot name ("cortina"). */
+/** Photograph addresses keyed by piece id ("rust"). */
 export interface HomePhotosCopy {
   hero?: Record<string, string>
+  /** The sentence's places, by slot name ("cortina"). No longer shown: they hold drawings since 29 Nov 2026. */
   slots?: Record<string, string>
 }
 
@@ -176,11 +177,12 @@ const LEGACY_TEXT: Record<string, string> = {
 
 /**
  * Texts that are the same in both languages: where to find her (handles,
- * links, the address), who sells (the legal pages' name, NIF and address)
- * and the emails, which go out in Portuguese. Edited once, kept on the
- * Portuguese slice, and read from there in either language.
+ * links, the address) and who sells (the legal pages' name, NIF and
+ * address). Edited once, kept on the Portuguese slice, and read from there
+ * in either language. The emails are not among them: each goes out in the
+ * language its customer shopped in, so each language has its own.
  */
-const SHARED_TEXT = ['social.', 'business.', 'email.']
+const SHARED_TEXT = ['social.', 'business.']
 
 export function isSharedText(key: string): boolean {
   return SHARED_TEXT.some((prefix) => key.startsWith(prefix))
@@ -458,24 +460,24 @@ export function shareAboutPhotos(copy: LocalisedCopy): LocalisedCopy {
 export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = [
   {
     id: 'essencia',
-    name: '1 — A Nossa Essência',
+    name: '1. A Nossa Essência',
     hint: 'As fotografias passam numa galeria com setas. Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "A Nossa *Essência*"',
   },
-  { id: 'tecidos', name: '2 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
+  { id: 'tecidos', name: '2. De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
   {
     id: 'unico',
-    name: '3 — Único e Artesanal',
+    name: '3. Único e Artesanal',
     hint: 'O título aparece por baixo do número grande, e o texto ao lado.',
   },
-  { id: 'filosofia', name: '4 — Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
+  { id: 'filosofia', name: '4. Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
   {
     id: 'nome',
-    name: '5 — Porquê "Já Fui"?',
-    hint: 'O título em cima, o texto por baixo, assinado "— Atelier Já Fui", e uma fotografia ao lado.',
+    name: '5. Porquê "Já Fui"?',
+    hint: 'O título em cima, o texto por baixo, assinado «Atelier Já Fui», e uma fotografia ao lado.',
   },
   {
     id: 'criamos',
-    name: '6 — O Que Criamos',
+    name: '6. O Que Criamos',
     hint: 'O título aparece à esquerda e as 12 peças à direita, quatro por linha.',
   },
 ]

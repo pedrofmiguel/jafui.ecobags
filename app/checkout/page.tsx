@@ -630,7 +630,7 @@ export default function CheckoutPage() {
                         onChange={(e) => setRegion(e.target.value)}
                         className={`${field} cursor-pointer`}
                       >
-                        <option value="">—</option>
+                        <option value="" />
                         {addr.regions.map(([value, name]) => (
                           <option key={value} value={value}>
                             {name}

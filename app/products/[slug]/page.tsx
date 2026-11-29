@@ -1,13 +1,14 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { ProductCard } from '@/components/products/ProductCard'
 import { UnavailablePiece } from '@/components/products/UnavailablePiece'
 import { getLocale, getT } from '@/lib/i18n/server'
-import { isSoldOut, productName, withVariants } from '@/lib/products'
-import type { Collection, Product, Tag } from '@/types'
+import { isSoldOut, productDescription, productName, withVariants } from '@/lib/products'
+import type { Collection, Product, ProductVariant, Tag } from '@/types'
 
 export const revalidate = 60
 
@@ -32,44 +33,64 @@ const getProduct = cache(async (slug: string) => {
   return data
 })
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params
-  const [raw, t, locale] = await Promise.all([getProduct(slug), getT(), getLocale()])
-  // A sold piece's page stays out of search results.
-  if (!raw) return { title: `${t.unavailable.title} — ${t.meta.brand}`, robots: { index: false } }
-  return {
-    title: `${productName(raw, locale)} — ${t.meta.brand}`,
-    description: raw.description ? String(raw.description).slice(0, 160) : undefined,
-  }
+/** A piece visitors can no longer read: what is needed to say why, and to show others like it. */
+interface GonePiece {
+  category_id: string | null
+  collection_id: string | null
+  soldOut: boolean
 }
 
 /**
- * Pieces like one that is no longer for sale: its own type first, then its
- * coleção, then simply the newest pieces. Visitors cannot read a sold or
- * withdrawn product, so its type and coleção are read with the service key,
- * here on the server, and nothing else about it leaves this function.
+ * A product switched off the shop, read with the service key since
+ * visitors cannot read it: whether a piece ever had this address, and
+ * whether it sold out. Only its type and coleção leave this function. Null
+ * when there is none (or no service key to ask with).
  */
-async function piecesLikeGone(slug: string): Promise<Product[]> {
-  const supabase = await createClient()
-  const live = () => supabase.from('products').select('*, product_variants(*)').eq('is_active', true)
-
-  let gone: { id: string; category_id: string | null; collection_id: string | null } | null = null
+const getGone = cache(async (slug: string): Promise<GonePiece | null> => {
   try {
     const { data } = await createServiceClient()
       .from('products')
-      .select('id, category_id, collection_id')
+      .select('category_id, collection_id, stock, product_variants(stock, is_active)')
       .eq('slug', slug)
       .maybeSingle()
-    gone = data
+    if (!data) return null
+    const variants = (data.product_variants ?? []) as Pick<ProductVariant, 'stock' | 'is_active'>[]
+    return {
+      category_id: data.category_id,
+      collection_id: data.collection_id,
+      soldOut: isSoldOut({ stock: data.stock, variants: variants as ProductVariant[] }),
+    }
   } catch {
-    // No service key in this environment: the newest pieces will do.
+    return null
   }
+})
 
-  if (gone?.category_id) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const [raw, t, locale] = await Promise.all([getProduct(slug), getT(), getLocale()])
+  // Neither a sold piece's page nor a missing one belongs in search results.
+  if (!raw) {
+    const gone = await getGone(slug)
+    const title = gone?.soldOut ? t.unavailable.title : t.notFound.title
+    return { title: `${title} | ${t.meta.brand}`, robots: { index: false } }
+  }
+  const description = productDescription(raw, locale)
+  return {
+    title: `${productName(raw, locale)} | ${t.meta.brand}`,
+    description: description ? description.slice(0, 160) : undefined,
+  }
+}
+
+/** Pieces like one that sold: its own type first, then its coleção, then simply the newest pieces. */
+async function piecesLikeGone(gone: GonePiece): Promise<Product[]> {
+  const supabase = await createClient()
+  const live = () => supabase.from('products').select('*, product_variants(*)').eq('is_active', true)
+
+  if (gone.category_id) {
     const { data } = await live().eq('category_id', gone.category_id).limit(RELATED)
     if (data?.length) return data as Product[]
   }
-  if (gone?.collection_id) {
+  if (gone.collection_id) {
     const { data } = await live().eq('collection_id', gone.collection_id).limit(RELATED)
     if (data?.length) return data as Product[]
   }
@@ -81,9 +102,15 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
   const [{ slug }, { v }] = await Promise.all([params, searchParams])
   const raw = await getProduct(slug)
 
-  // Sold, withdrawn or never there: say so, rather than sending the visitor
-  // home with no word of why.
-  if (!raw) return <UnavailablePiece pieces={await piecesLikeGone(slug)} />
+  // Not on the shop. A piece that sold out says so, with others like it.
+  // Anything else (an address that never was a piece, or one she took off
+  // the shop with stock left) is a page that does not exist: the site's
+  // own, with a real 404, rather than "this piece was sold".
+  if (!raw) {
+    const gone = await getGone(slug)
+    if (!gone?.soldOut) notFound()
+    return <UnavailablePiece pieces={await piecesLikeGone(gone)} />
+  }
 
   const supabase = await createClient()
 

@@ -104,7 +104,7 @@ const COLUMNS = {
   product_categories: ['name', 'name_en', 'weight_g', 'sort_order'],
   tags: ['name', 'name_en', 'slug', 'type'],
   collections: ['name', 'slug', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'accent_color'],
-  products: ['name', 'name_en', 'slug', 'description', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
+  products: ['name', 'name_en', 'slug', 'description', 'description_en', 'price', 'images', 'is_active', 'stock', 'is_surprise', 'is_featured', 'category_id', 'collection_id', 'created_at'],
   product_variants: ['product_id', 'type', 'label', 'value', 'stock', 'price_modifier', 'image', 'images', 'color', 'category_id', 'is_active'],
   shipping_rates: ['zone', 'max_weight_g', 'price', 'sort_order'],
   store_locations: ['name', 'address', 'maps_query', 'lat', 'lng', 'website'],

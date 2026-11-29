@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { uploadPhoto } from '@/lib/photo-upload'
-import { HERO_PIECES, STATEMENT_SLOTS, type HomePhotoPlace } from '@/lib/home-photos'
+import { HERO_PIECES, type HomePhotoPlace } from '@/lib/home-photos'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -211,7 +211,7 @@ export function ContentForm({
     home: has('inicial-fotos'),
   }
   // A subpage of texts that are the same in both languages has no tabs.
-  const bilingual = has('sobre') || has('como-funciona') || groups.some((g) => !g.scope)
+  const bilingual = has('sobre') || has('como-funciona') || groups.some((g) => g.scope !== 'shared')
 
   /**
    * One interface text. A shared one (the socials, the emails) is the same in
@@ -624,7 +624,7 @@ export function ContentForm({
   const multi = page.blocks.length > 1
 
   function renderGroup(group: TextGroup) {
-    const shared = group.scope !== undefined
+    const shared = group.scope === 'shared'
     const where =
       group.scope === 'shared' && bilingual
         ? `${group.where} Iguais nas duas línguas: o que mudares aqui muda nos dois separadores.`
@@ -659,7 +659,8 @@ export function ContentForm({
       <Section key={group.id} id={group.id} title={multi ? group.title : undefined} where={where}>
         {group.scope === 'email' && (
           <p className="text-xs text-gray-500">
-            Os emails são enviados sempre em português. Em qualquer um destes textos, {'{nome}'} é
+            Cada email vai na língua em que o cliente fez a encomenda: quem comprou no site em
+            inglês recebe os textos do separador Inglês. Em qualquer um destes textos, {'{nome}'} é
             trocado pelo nome do cliente e {'{numero}'} pelo número do pedido.
           </p>
         )}
@@ -681,12 +682,12 @@ export function ContentForm({
   }
 
   const sobreWhere = isEn
-    ? 'Estes ecrãs não têm tradução automática — escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
-    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se — mudas as palavras e as fotografias.`
+    ? 'Estes ecrãs não têm tradução automática. Escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
+    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se: mudas as palavras e as fotografias.`
 
   const hiwWhere = isEn
-    ? 'Os campos vêm preenchidos com o texto português — traduz por cima. Podes acrescentar ou remover passos.'
-    : 'Explica o processo de compra. Podes acrescentar ou remover passos — a linha do tempo ajusta-se sozinha.'
+    ? 'Os campos vêm preenchidos com o texto português. Traduz por cima. Podes acrescentar ou remover passos.'
+    : 'Explica o processo de compra. Podes acrescentar ou remover passos: a linha do tempo ajusta-se sozinha.'
 
   return (
     <div className="max-w-2xl pb-24">
@@ -754,12 +755,10 @@ export function ContentForm({
           <Section
             id="inicial-fotos"
             title={multi ? 'Fotografias' : undefined}
-            where="As imagens da entrada do site: as cinco peças à volta do título grande e as três dentro da frase «Já fui cortina, sofá e lençol». São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página."
+            where="As imagens da entrada do site: as cinco peças à volta do título grande. São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página. Os três desenhos dentro da frase «Já fui cortina, sofá e lençol» (lençol, cortina e sofá) fazem parte do site e não se trocam aqui."
           >
             <p className="text-[13px] font-semibold text-[#0D0D0D] pt-1">À volta do título</p>
             {HERO_PIECES.map((place) => renderHomePlace('hero', place))}
-            <p className="text-[13px] font-semibold text-[#0D0D0D] pt-4">Dentro da frase</p>
-            {STATEMENT_SLOTS.map((place) => renderHomePlace('slots', place))}
             <p className="text-xs text-gray-500">Carrega em Guardar, em cima, para as fotografias aparecerem no site.</p>
           </Section>
         )}
@@ -843,7 +842,7 @@ export function ContentForm({
                     onChange={(v) => setAbout(slide.id, 'cite', v)}
                     original={original.cite}
                     originalLabel={refLabel}
-                    help='Aparece depois de um travessão: "— Atelier Já Fui".'
+                    help='Aparece por baixo do texto, a assiná-lo: «Atelier Já Fui».'
                   />
                 )}
 
@@ -1176,14 +1175,14 @@ export function ContentForm({
           </div>
 
           <Field
-            label="Caixa final — título"
+            label="Caixa final: título"
             value={h.closingTitle}
             onChange={(v) => patchHiw({ closingTitle: v })}
             original={HOW_IT_WORKS_DEFAULTS.closingTitle}
             originalLabel={refLabel}
           />
           <Field
-            label="Caixa final — texto"
+            label="Caixa final: texto"
             value={h.closing}
             onChange={(v) => patchHiw({ closing: v })}
             original={HOW_IT_WORKS_DEFAULTS.closing}

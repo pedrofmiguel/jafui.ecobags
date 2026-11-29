@@ -146,7 +146,7 @@ export function OrderActions({
       return
     }
     if (await call('approve', 'approve', { shippingFee: fee })) {
-      toast.success('Encomenda aprovada — email de pagamento enviado ao cliente')
+      toast.success('Encomenda aprovada: email de pagamento enviado ao cliente')
       router.refresh()
     }
   }
@@ -179,7 +179,7 @@ export function OrderActions({
           : null,
       restock ? `${json.restocked ?? 0} peça(s) de volta à venda.` : null,
     ].filter(Boolean)
-    toast.success(`${status === 'pending_approval' ? 'Encomenda recusada' : 'Encomenda cancelada'} — cliente notificado`, {
+    toast.success(`${status === 'pending_approval' ? 'Encomenda recusada' : 'Encomenda cancelada'}: cliente notificado`, {
       description: notes.length ? notes.join(' ') : undefined,
     })
     router.refresh()
@@ -231,7 +231,7 @@ export function OrderActions({
     if (!confirm('Passar a encomenda a «Em processamento»? O cliente recebe um email a dizer que o pagamento foi recebido e que a encomenda está a ser preparada.'))
       return
     if (await call('process', 'process')) {
-      toast.success('Em processamento — email enviado ao cliente')
+      toast.success('Em processamento: email enviado ao cliente')
       router.refresh()
     }
   }
@@ -261,7 +261,7 @@ export function OrderActions({
       return
     const json = await call('return', 'return', { restock })
     if (json) {
-      toast.success('Encomenda marcada como devolvida — email enviado ao cliente', {
+      toast.success('Encomenda marcada como devolvida: email enviado ao cliente', {
         description: restock ? `${json.restocked ?? 0} peça(s) de volta à venda.` : undefined,
       })
       router.refresh()
@@ -410,16 +410,16 @@ export function OrderActions({
       {isMail && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-sm space-y-2">
           <p className="text-[11px] font-semibold tracking-wide uppercase text-amber-700">
-            Envio por Correio — Custo de Envio
+            Envio por correio: custo de envio
           </p>
           <p className="text-xs text-amber-600">
             {suggestedFee != null
               ? `Sugestão para ${zoneLabel ?? 'esta morada'}, pelo peso da encomenda${weightLabel ? ` (${weightLabel})` : ''}. Ajusta se necessário.`
               : unpriced
                 ? zoneLabel
-                  ? `A zona ${zoneLabel} ainda não tem tarifas (Envios) — introduz o valor manualmente.`
-                  : 'Este país não está em nenhuma zona de envio — introduz o valor manualmente.'
-                : `Peso acima das tarifas de ${zoneLabel ?? 'esta zona'} — introduz o valor manualmente.`}
+                  ? `A zona ${zoneLabel} ainda não tem tarifas (Envios). Introduz o valor manualmente.`
+                  : 'Este país não está em nenhuma zona de envio. Introduz o valor manualmente.'
+                : `Peso acima das tarifas de ${zoneLabel ?? 'esta zona'}. Introduz o valor manualmente.`}
           </p>
           <div className="flex items-center gap-2 mt-2">
             <span className="text-sm text-[#0D0D0D] font-medium">€</span>

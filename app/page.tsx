@@ -22,7 +22,7 @@ export const revalidate = 60
  */
 export default async function HomePage() {
   const [supabase, t, copy] = await Promise.all([createClient(), getT(), getSiteCopy()])
-  // The hero's and the sentence's photographs, chosen in Textos.
+  // The hero's photographs, chosen in Textos.
   const photos = homePhotos(copy)
 
   // The front page shows coleções, not individual products: it is a way in
@@ -82,7 +82,7 @@ export default async function HomePage() {
           scrollLabel={t.home.hero.scroll}
           photos={photos.hero}
         />
-        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} photos={photos.slots} />
+        <HomeStatement text={t.home.statement} cta={t.home.hero.cta} />
 
         {/* ── Coleções ──────────────────────────────────────────
             The ones featured in the backoffice, one row each: the cover,

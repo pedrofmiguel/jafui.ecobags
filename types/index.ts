@@ -100,7 +100,10 @@ export interface Product {
   /** The English name, or empty: the English site then shows `name` (productName()). */
   name_en?: string | null
   slug: string
+  /** The Portuguese description. */
   description: string
+  /** The English description, or empty: the English site then shows `description` (productDescription()). */
+  description_en?: string | null
   price: number
   images: string[]
   is_active: boolean
@@ -246,6 +249,8 @@ export interface Order {
   returned_at?: string | null
   /** Posted orders: typed when marked as sent. Missing before the 2026-11-24 order-tracking migration. */
   tracking_number?: string | null
+  /** The language the customer shopped in; the order's emails go out in it. Absent before migrations/2026-11-29-order-locale.sql. */
+  locale?: 'pt' | 'en' | null
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null

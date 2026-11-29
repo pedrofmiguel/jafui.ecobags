@@ -105,6 +105,13 @@ const pt = {
     terms: 'Termos e condições',
     /* The link to the Livro de Reclamações Eletrónico, which every shop in Portugal must show. */
     complaints: 'Livro de Reclamações',
+    care: 'Instruções de lavagem',
+  },
+  /* The washing instructions page, linked in the footer. In the body a blank
+     line starts a paragraph, and lines starting "1. " are a numbered list. */
+  care: {
+    title: 'Instruções de lavagem',
+    body: 'Como cuidar da tua peça:\n\nFeitas para durar e facilitar a tua rotina, todas as nossas peças são confeccionadas apenas com tecidos laváveis e resistentes, que podem ir à máquina de lavar, para manteres a tua bolsa impecável por muito tempo.\n\nQuando precisar de uma limpeza, podes colocá-la na máquina de lavar seguindo estes cuidados simples:\n\n1. Se possível, vira a peça do avesso para proteger as cores, as texturas e os acabamentos.\n2. Escolhe um programa de água fria ou a baixa temperatura (máximo 30 °C).\n3. Evita a centrifugação (ou opta pela rotação mais suave) para preservar a estrutura original do tecido.\n4. Deixa secar ao natural, à sombra e num local arejado, evitando a máquina de secar.',
   },
   shop: {
     seeCollection: 'Ver toda a coleção',
@@ -136,7 +143,7 @@ const pt = {
       cta: 'Ver a loja',
       scroll: 'Descer',
     },
-    /* [name] is an image slot (cortina, sofa or tua), {words} are set
+    /* [name] is a drawing's slot (cortina, sofa or tua), {words} are set
        muted, and a line break starts a new line. */
     statement: 'Já fui [cortina] cortina,\nsofá [sofa] e lençol.\nAgora sou [tua] tua.',
   },
@@ -225,7 +232,7 @@ const pt = {
     couponEmpty: 'Introduz um código.',
     couponError: 'Não foi possível validar o cupão.',
     /* The coupon check's answers, chosen by the code the server returns. */
-    couponApplied: 'Cupão aplicado — {amount} de desconto.',
+    couponApplied: 'Cupão aplicado: {amount} de desconto.',
     couponInvalid: 'Cupão inválido.',
     couponInactive: 'Este cupão já não está ativo.',
     couponExpired: 'Este cupão expirou.',
@@ -395,31 +402,33 @@ const pt = {
   },
   /* Each page's browser-tab title and the description search engines show. */
   meta: {
-    /* After the name in a piece's or a coleção's tab title: "Necessaire — Já Fui Ecobags". */
+    /* After the name in a piece's or a coleção's tab title: "Necessaire | Já Fui Ecobags". */
     brand: 'Já Fui Ecobags',
-    siteTitle: 'Já Fui Ecobags — Artesanal com tecidos reutilizados',
+    siteTitle: 'Já Fui Ecobags | Artesanal com tecidos reutilizados',
     siteDescription:
       'Malas artesanais únicas feitas de sofás, cortinas e tecidos reutilizados. Feitas com amor no Porto.',
-    shopTitle: 'Loja — Já Fui Ecobags',
+    shopTitle: 'Loja | Já Fui Ecobags',
     shopDescription:
       'Bolsas, mochilas, totebags e acessórios feitos à mão com tecidos reutilizados. Cada peça é única.',
-    aboutTitle: 'Sobre nós — Já Fui Ecobags',
+    aboutTitle: 'Sobre nós | Já Fui Ecobags',
     aboutDescription:
       'Malas artesanais feitas de sofás, cortinas e tecidos reutilizados. Feitas à mão no Porto.',
-    howItWorksTitle: 'Como funciona — Já Fui Ecobags',
+    howItWorksTitle: 'Como funciona | Já Fui Ecobags',
     howItWorksDescription:
       'Como encomendar uma peça Já Fui: escolhes, confirmamos o stock no atelier e enviamos-te os detalhes de pagamento.',
-    whereToFindTitle: 'Onde estamos — Já Fui Ecobags',
+    whereToFindTitle: 'Onde estamos | Já Fui Ecobags',
     whereToFindDescription: 'Os mercados, feiras e lojas onde podes encontrar as peças Já Fui.',
-    contactTitle: 'Contactos — Já Fui Ecobags',
+    contactTitle: 'Contactos | Já Fui Ecobags',
     contactDescription: 'Fala connosco: encomendas, pedidos personalizados ou só uma pergunta.',
-    cartTitle: 'O teu cesto — Já Fui Ecobags',
-    checkoutTitle: 'Checkout — Já Fui Ecobags',
-    wishlistTitle: 'Favoritos — Já Fui Ecobags',
-    orderConfirmedTitle: 'Pagamento confirmado — Já Fui Ecobags',
-    comingSoonTitle: 'Em breve — Já Fui Ecobags',
-    privacyTitle: 'Política de privacidade — Já Fui Ecobags',
-    termsTitle: 'Termos e condições — Já Fui Ecobags',
+    cartTitle: 'O teu cesto | Já Fui Ecobags',
+    checkoutTitle: 'Checkout | Já Fui Ecobags',
+    wishlistTitle: 'Favoritos | Já Fui Ecobags',
+    orderConfirmedTitle: 'Pagamento confirmado | Já Fui Ecobags',
+    comingSoonTitle: 'Em breve | Já Fui Ecobags',
+    privacyTitle: 'Política de privacidade | Já Fui Ecobags',
+    termsTitle: 'Termos e condições | Já Fui Ecobags',
+    careTitle: 'Instruções de lavagem | Já Fui Ecobags',
+    careDescription: 'Como lavar a tua peça Já Fui: na máquina, a 30 °C no máximo, sem centrifugação, e a secar à sombra.',
   },
 }
 
@@ -505,6 +514,11 @@ const en: Dictionary = {
     privacy: 'Privacy',
     terms: 'Terms and conditions',
     complaints: 'Complaints Book',
+    care: 'Washing instructions',
+  },
+  care: {
+    title: 'Washing instructions',
+    body: 'Made to last and simplify your daily routine, all of our pieces are crafted exclusively from durable, washable fabrics that are safe for the washing machine, keeping your bag looking great for years to come.\n\nWhenever it needs a refresh, you can machine wash it by following these simple steps:\n\n1. Turn the piece inside out, if possible, to protect the colors, textures, and finishes.\n2. Choose a cold or low-temperature cycle (maximum 30 °C / 86 °F).\n3. Skip the spin cycle (or choose the gentlest spin setting) to preserve the fabric’s original structure.\n4. Air dry naturally in a shaded, well-ventilated area, avoiding the tumble dryer.',
   },
   shop: {
     seeCollection: 'See the whole collection',
@@ -610,7 +624,7 @@ const en: Dictionary = {
     couponRemove: 'Remove',
     couponEmpty: 'Enter a code.',
     couponError: 'We could not validate that coupon.',
-    couponApplied: 'Coupon applied — {amount} off.',
+    couponApplied: 'Coupon applied: {amount} off.',
     couponInvalid: 'Invalid coupon.',
     couponInactive: 'This coupon is no longer active.',
     couponExpired: 'This coupon has expired.',
@@ -768,28 +782,30 @@ const en: Dictionary = {
   },
   meta: {
     brand: 'Já Fui Ecobags',
-    siteTitle: 'Já Fui Ecobags — Handmade from reclaimed fabrics',
+    siteTitle: 'Já Fui Ecobags | Handmade from reclaimed fabrics',
     siteDescription:
       'One-of-a-kind handmade bags made from reclaimed sofas, curtains and fabrics. Made with love in Porto.',
-    shopTitle: 'Shop — Já Fui Ecobags',
+    shopTitle: 'Shop | Já Fui Ecobags',
     shopDescription:
       'Bags, backpacks, totes and accessories handmade from reclaimed fabrics. Every piece is one of a kind.',
-    aboutTitle: 'About us — Já Fui Ecobags',
+    aboutTitle: 'About us | Já Fui Ecobags',
     aboutDescription: 'Handmade bags made from reclaimed sofas, curtains and fabrics. Made by hand in Porto.',
-    howItWorksTitle: 'How it works — Já Fui Ecobags',
+    howItWorksTitle: 'How it works | Já Fui Ecobags',
     howItWorksDescription:
       'How to order a Já Fui piece: you choose, we check the stock at the atelier and email you the payment details.',
-    whereToFindTitle: 'Where to find us — Já Fui Ecobags',
+    whereToFindTitle: 'Where to find us | Já Fui Ecobags',
     whereToFindDescription: 'The markets, fairs and shops where you can find Já Fui pieces.',
-    contactTitle: 'Contact — Já Fui Ecobags',
+    contactTitle: 'Contact | Já Fui Ecobags',
     contactDescription: 'Get in touch: orders, custom requests or just a question.',
-    cartTitle: 'Your basket — Já Fui Ecobags',
-    checkoutTitle: 'Checkout — Já Fui Ecobags',
-    wishlistTitle: 'Wishlist — Já Fui Ecobags',
-    orderConfirmedTitle: 'Payment confirmed — Já Fui Ecobags',
-    comingSoonTitle: 'Coming soon — Já Fui Ecobags',
-    privacyTitle: 'Privacy policy — Já Fui Ecobags',
-    termsTitle: 'Terms and conditions — Já Fui Ecobags',
+    cartTitle: 'Your basket | Já Fui Ecobags',
+    checkoutTitle: 'Checkout | Já Fui Ecobags',
+    wishlistTitle: 'Wishlist | Já Fui Ecobags',
+    orderConfirmedTitle: 'Payment confirmed | Já Fui Ecobags',
+    comingSoonTitle: 'Coming soon | Já Fui Ecobags',
+    privacyTitle: 'Privacy policy | Já Fui Ecobags',
+    termsTitle: 'Terms and conditions | Já Fui Ecobags',
+    careTitle: 'Washing instructions | Já Fui Ecobags',
+    careDescription: 'How to wash your Já Fui piece: machine wash at 30 °C at most, no spin, and dry in the shade.',
   },
 }
 

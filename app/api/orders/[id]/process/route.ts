@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isAdmin } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/resend'
-import { processingEmail, emailText, emailSubject } from '@/lib/email-templates'
+import { processingEmail, emailText, emailSubject, orderLocale } from '@/lib/email-templates'
+import { linesInLanguage } from '@/lib/order-email'
 import { MIGRATION_NEEDED } from '@/lib/orders'
 
 /**
@@ -40,7 +41,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   // `*`: the older subject and message columns still count (emailText).
   const { data: settings } = await db.from('site_settings').select('*').eq('id', 1).single()
-  const text = emailText(settings)
+  // In the language the customer shopped in (orders.locale).
+  const locale = orderLocale(order)
+  const text = emailText(settings, locale)
 
   try {
     await sendEmail(
@@ -49,7 +52,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       processingEmail({
         customerName: order.customer_name,
         orderId: order.id,
-        items: order.items,
+        items: await linesInLanguage(db, order.items, locale),
+        locale,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
         text,

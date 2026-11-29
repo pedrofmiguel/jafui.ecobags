@@ -3,7 +3,8 @@ import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
-import { declinedEmail, declinedSubject, emailText, emailSubject } from '@/lib/email-templates'
+import { declinedEmail, declinedSubject, emailText, emailSubject, orderLocale } from '@/lib/email-templates'
+import { linesInLanguage } from '@/lib/order-email'
 import { confirmSumUpPayment, putPiecesBackOnSale } from '@/lib/order-payments'
 import { paymentExpired } from '@/lib/orders'
 
@@ -130,7 +131,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // `*`: the older subject and message columns still count (emailText).
   const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
-  const text = emailText(settings)
+  // In the language the customer shopped in (orders.locale).
+  const locale = orderLocale(order)
+  const text = emailText(settings, locale)
 
   try {
     await sendEmail(
@@ -139,7 +142,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       declinedEmail({
         customerName: order.customer_name,
         orderId: order.id,
-        items: order.items,
+        items: await linesInLanguage(supabase, order.items, locale),
+        locale,
         total: Number(order.total),
         expired,
         refund,

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const [collection, t] = await Promise.all([getCollection(slug), getT()])
   if (!collection) return {}
   return {
-    title: `${collection.name} — ${t.meta.brand}`,
+    title: `${collection.name} | ${t.meta.brand}`,
     description: collection.description ? collection.description.slice(0, 160) : undefined,
   }
 }

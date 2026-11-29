@@ -1,5 +1,6 @@
 import { normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import { formatPrice } from '@/lib/format'
+import { isLocale, type Locale } from '@/lib/i18n/dictionaries'
 
 interface OrderItem {
   product_name: string
@@ -10,16 +11,17 @@ interface OrderItem {
 }
 
 /**
- * Every text of the customer emails, editable in Textos → Emails (saved as
- * "email.<key>" on the Portuguese copy; the emails go out in Portuguese):
- * each email's subject, title, message and closing lines, and the parts all
- * of them share. {nome} is the customer's name and {numero} the order
- * number, in any of them.
+ * Every text of the customer emails, editable in Textos → Emails, in both
+ * languages (saved as "email.<key>" on each language's copy): each email's
+ * subject, title, message and closing lines, and the parts all of them
+ * share. {nome} is the customer's name and {numero} the order number, in
+ * any of them. An order's emails go out in the language its customer shopped
+ * in (orders.locale); these are the Portuguese.
  */
 export const EMAIL_TEXT_DEFAULTS = {
   // In every email.
   brand: 'Jafui Ecobags',
-  footer: 'Cada peça é única — feita de tecidos reutilizados.',
+  footer: 'Cada peça é única, feita de tecidos reutilizados.',
   greeting: 'Olá {nome},',
   orderNumber: 'Pedido #{numero}',
   item: 'Artigo',
@@ -29,44 +31,44 @@ export const EMAIL_TEXT_DEFAULTS = {
   discount: 'Desconto',
   shipping: 'Envio',
   total: 'Total',
-  pendingSubject: 'Recebemos o teu pedido — Jafui Ecobags',
+  pendingSubject: 'Recebemos o teu pedido | Jafui Ecobags',
   pendingTitle: 'Pedido Recebido',
   pendingMessage:
     'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
   pendingClosing: 'Entraremos em contacto em breve.',
-  approvedSubject: 'O teu pedido foi aprovado — Jafui Ecobags',
+  approvedSubject: 'O teu pedido foi aprovado | Jafui Ecobags',
   approvedTitle: 'Pedido Aprovado',
   approvedMessage: 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
-  processingSubject: 'Pagamento recebido — Já Fui Ecobags',
+  processingSubject: 'Pagamento recebido | Já Fui Ecobags',
   processingTitle: 'Pagamento Recebido',
   processingMessage:
     'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
   processingClosing: 'Avisamos-te assim que a encomenda seguir.',
-  sentSubject: 'A tua encomenda seguiu viagem — Jafui Ecobags',
+  sentSubject: 'A tua encomenda seguiu viagem | Jafui Ecobags',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
   sentMessage: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
   // Only when she typed the tracking number as she marked it sent.
   sentTracking: 'Número de seguimento: {seguimento}',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
-  declinedSubject: 'Atualização sobre o teu pedido — Jafui Ecobags',
+  declinedSubject: 'Atualização sobre o teu pedido | Jafui Ecobags',
   declinedTitle: 'Atualização do Pedido',
   declinedMessage:
     'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
   // An order cancelled because the time to pay ran out: this replaces the
   // declined email's subject, title and message, which talk of stock.
-  expiredSubject: 'O teu pedido foi cancelado — Jafui Ecobags',
+  expiredSubject: 'O teu pedido foi cancelado | Jafui Ecobags',
   expiredTitle: 'Pedido Cancelado',
   expiredMessage:
     'O prazo de 24 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
   // Added to the declined email when the order had been paid.
   refundedSumUp: 'O valor que pagaste foi reembolsado por inteiro. Pode demorar alguns dias úteis a aparecer na tua conta.',
   refundedManual: 'Vamos devolver-te o valor que pagaste pelo mesmo meio que usaste para pagar.',
-  returnedSubject: 'Recebemos a tua devolução — Já Fui Ecobags',
+  returnedSubject: 'Recebemos a tua devolução | Já Fui Ecobags',
   returnedTitle: 'Devolução Recebida',
   returnedMessage:
     'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
@@ -74,6 +76,70 @@ export const EMAIL_TEXT_DEFAULTS = {
 }
 
 export type EmailText = typeof EMAIL_TEXT_DEFAULTS
+
+/** The same texts for a customer who shopped on the English site. */
+export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
+  brand: 'Jafui Ecobags',
+  footer: 'Every piece is one of a kind, made from reclaimed fabrics.',
+  greeting: 'Hello {nome},',
+  orderNumber: 'Order #{numero}',
+  item: 'Item',
+  quantity: 'Qty',
+  price: 'Price',
+  subtotal: 'Subtotal',
+  discount: 'Discount',
+  shipping: 'Shipping',
+  total: 'Total',
+  pendingSubject: 'We received your order | Jafui Ecobags',
+  pendingTitle: 'Order received',
+  pendingMessage:
+    'Thank you for your order! We will look at it and get back to you soon with the next steps.',
+  pendingClosing: 'We will be in touch soon.',
+  approvedSubject: 'Your order has been approved | Jafui Ecobags',
+  approvedTitle: 'Order approved',
+  approvedMessage: 'Good news! Your order has been approved. Use the button below to complete your payment.',
+  approvedButton: 'Complete payment',
+  approvedMethods: 'You can pay by card, Apple Pay, Google Pay or any method available at checkout.',
+  approvedFallback: 'If the button does not work, copy this link:',
+  processingSubject: 'Payment received | Já Fui Ecobags',
+  processingTitle: 'Payment received',
+  processingMessage:
+    'We have received your payment. Your order is now being prepared at the atelier, and we will let you know as soon as it ships.',
+  processingClosing: 'We will let you know as soon as your order ships.',
+  sentSubject: 'Your order is on its way | Jafui Ecobags',
+  sentTitleMail: 'Order shipped',
+  sentTitlePickup: 'Order delivered',
+  sentMessage: 'Your order has left the atelier! You will receive it soon.',
+  sentTracking: 'Tracking number: {seguimento}',
+  sentClosing: 'Thank you for supporting handmade work and the reuse of fabrics.',
+  declinedSubject: 'An update on your order | Jafui Ecobags',
+  declinedTitle: 'Order update',
+  declinedMessage:
+    'We are sorry, but we are unable to fulfil your order at the moment because the piece is no longer available.',
+  declinedClosing: 'We apologise for the inconvenience. You are welcome to browse our other pieces.',
+  expiredSubject: 'Your order has been cancelled | Jafui Ecobags',
+  expiredTitle: 'Order cancelled',
+  expiredMessage:
+    'The 24 hours to pay ran out before we received your payment, so we have cancelled your order. If you would still like the piece, you can order it again from the shop while it is available.',
+  refundedSumUp: 'The amount you paid has been refunded in full. It may take a few working days to appear in your account.',
+  refundedManual: 'We will refund the amount you paid through the same method you used to pay.',
+  returnedSubject: 'We received your return | Já Fui Ecobags',
+  returnedTitle: 'Return received',
+  returnedMessage:
+    'Your order has been returned and has reached the atelier. We will process your refund and get in touch if we need any more information.',
+  returnedClosing: 'If you have any questions, just reply to this email.',
+}
+
+/** The built-in texts, by language. */
+export const EMAIL_DEFAULTS: Record<Locale, EmailText> = { pt: EMAIL_TEXT_DEFAULTS, en: EMAIL_TEXT_DEFAULTS_EN }
+
+/**
+ * The language an order's emails go out in: the one its customer shopped in.
+ * Portuguese for orders from before it was kept (orders.locale).
+ */
+export function orderLocale(order: { locale?: unknown } | null | undefined): Locale {
+  return isLocale(order?.locale) ? order.locale : 'pt'
+}
 
 /**
  * Where each email's subject and message were kept before they joined the
@@ -102,11 +168,16 @@ type SettingsRow = { copy?: unknown } & Record<string, unknown>
 
 const filled = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
-/** The email texts in effect: hers where she has set one, the defaults elsewhere. */
-export function emailText(settings: SettingsRow | null | undefined): EmailText {
-  const saved = normaliseCopy(settings?.copy).pt?.text ?? {}
-  const out = { ...EMAIL_TEXT_DEFAULTS }
-  for (const [column, key] of Object.entries(LEGACY_EMAIL_COLUMNS)) {
+/**
+ * The email texts in effect, in one language: hers where she has set one,
+ * the defaults elsewhere. English never borrows her Portuguese: an English
+ * email with a Portuguese sentence in it would be worse than the default.
+ */
+export function emailText(settings: SettingsRow | null | undefined, locale: Locale = 'pt'): EmailText {
+  const saved = normaliseCopy(settings?.copy)[locale]?.text ?? {}
+  const out = { ...EMAIL_DEFAULTS[locale] }
+  // The old columns only ever held Portuguese.
+  for (const [column, key] of locale === 'pt' ? Object.entries(LEGACY_EMAIL_COLUMNS) : []) {
     const value = settings?.[column]
     if (filled(value)) out[key] = value
   }
@@ -167,6 +238,8 @@ interface BaseEmailProps {
   total: number
   /** Every text of the email; the defaults when not given. */
   text?: EmailText
+  /** The order's language (orderLocale): the page's language and how prices are written. */
+  locale?: Locale
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
@@ -188,9 +261,9 @@ function esc(value: string): string {
 }
 
 
-function base(title: string, body: string, text: EmailText) {
+function base(title: string, body: string, text: EmailText, locale: Locale = 'pt') {
   return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="${locale}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:${palette.bg};font-family:Georgia,serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:40px 0;">
@@ -225,13 +298,21 @@ function opening(heading: string, message: string, text: EmailText) {
     <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
 }
 
-function itemsTable(items: OrderItem[], total: number, text: EmailText, shippingFee?: number, discount?: number) {
+function itemsTable(
+  items: OrderItem[],
+  total: number,
+  text: EmailText,
+  locale: Locale,
+  shippingFee?: number,
+  discount?: number
+) {
+  const money = (amount: number) => formatPrice(amount, locale)
   const rows = items.map((item) => {
-    const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${item.variant_value})</span>` : ''
+    const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${esc(item.variant_value)})</span>` : ''
     return `<tr>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${item.product_name}${variant}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${esc(item.product_name)}${variant}</td>
       <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.muted};text-align:center;">${item.quantity}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${formatPrice(item.price * item.quantity)}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${money(item.price * item.quantity)}</td>
     </tr>`
   }).join('')
 
@@ -249,9 +330,9 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
   const summaryRows =
     hasDiscount || hasShipping
       ? [
-          line(text.subtotal, formatPrice(subtotal)),
-          hasDiscount ? line(text.discount, `−${formatPrice(discount!)}`, '#2D6A2D') : '',
-          hasShipping ? line(text.shipping, formatPrice(shippingFee!)) : '',
+          line(text.subtotal, money(subtotal)),
+          hasDiscount ? line(text.discount, `−${money(discount!)}`, '#2D6A2D') : '',
+          hasShipping ? line(text.shipping, money(shippingFee!)) : '',
         ].join('')
       : ''
 
@@ -268,7 +349,7 @@ function itemsTable(items: OrderItem[], total: number, text: EmailText, shipping
     ${summaryRows}
     <tr>
       <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${esc(text.total)}</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${formatPrice(total)}</td>
+      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${money(total)}</td>
     </tr>
   </table>`
 }
@@ -277,24 +358,24 @@ const closing = (line: string) =>
   `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${esc(line)}</p>`
 
 export function pendingEmail({
-  customerName, orderId, items, total, discount, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { discount?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.pendingTitle, text.pendingMessage, text)}
-    ${itemsTable(items, total, text, undefined, discount)}
+    ${itemsTable(items, total, text, locale, undefined, discount)}
     ${closing(text.pendingClosing)}
   `
-  return base(`${text.pendingTitle} — ${text.brand}`, body, text)
+  return base(`${text.pendingTitle} | ${text.brand}`, body, text, locale)
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, paymentUrl, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, paymentUrl, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: ApprovedEmailProps) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.approvedTitle, text.approvedMessage, text)}
-    ${itemsTable(items, total, text, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
       <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${esc(text.approvedButton)}</a>
@@ -303,48 +384,48 @@ export function approvedEmail({
     <p style="font-size:12px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
     <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
-  return base(`${text.approvedTitle} — ${text.brand}`, body, text)
+  return base(`${text.approvedTitle} | ${text.brand}`, body, text, locale)
 }
 
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
   const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
   const body = `
     ${opening(heading, text.sentMessage, text)}
     ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.sentTracking)}</p>` : ''}
-    ${itemsTable(items, total, text, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.sentClosing)}
   `
-  return base(`${heading} — ${text.brand}`, body, text)
+  return base(`${heading} | ${text.brand}`, body, text, locale)
 }
 
 /** Her payment is in and the order is being prepared. */
 export function processingEmail({
-  customerName, orderId, items, total, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.processingTitle, text.processingMessage, text)}
-    ${itemsTable(items, total, text, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.processingClosing)}
   `
-  return base(`${text.processingTitle} — ${text.brand}`, body, text)
+  return base(`${text.processingTitle} | ${text.brand}`, body, text, locale)
 }
 
 /** The order came back to the atelier. */
 export function returnedEmail({
-  customerName, orderId, items, total, shippingFee, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.returnedTitle, text.returnedMessage, text)}
-    ${itemsTable(items, total, text, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.returnedClosing)}
   `
-  return base(`${text.returnedTitle} — ${text.brand}`, body, text)
+  return base(`${text.returnedTitle} | ${text.brand}`, body, text, locale)
 }
 
 /** The declined email's subject, or the expired one's (see declinedEmail). */
@@ -358,7 +439,7 @@ export function declinedSubject(text: EmailText, expired: boolean): string {
  * the money went back through SumUp or goes back the way it came.
  */
 export function declinedEmail({
-  customerName, orderId, items, total, expired, refund, text: saved = EMAIL_TEXT_DEFAULTS,
+  customerName, orderId, items, total, expired, refund, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
   const text = forOrder(saved, orderId, customerName)
   const heading = expired ? text.expiredTitle : text.declinedTitle
@@ -367,8 +448,8 @@ export function declinedEmail({
   const body = `
     ${opening(heading, message, text)}
     ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(refundLine)}</p>` : ''}
-    ${itemsTable(items, total, text)}
+    ${itemsTable(items, total, text, locale)}
     ${closing(text.declinedClosing)}
   `
-  return base(`${heading} — ${text.brand}`, body, text)
+  return base(`${heading} | ${text.brand}`, body, text, locale)
 }

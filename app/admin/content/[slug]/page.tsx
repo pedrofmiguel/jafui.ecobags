@@ -6,7 +6,7 @@ import { loadTextos } from '../load'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const page = textPage((await params).slug)
-  return { title: page ? `${page.title} — Textos` : 'Textos' }
+  return { title: page ? `${page.title} | Textos` : 'Textos' }
 }
 
 /** One subpage of Textos: the texts of one page of the site. */

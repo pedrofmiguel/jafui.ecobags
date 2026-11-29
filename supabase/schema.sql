@@ -140,6 +140,10 @@ create table if not exists products (
 -- is empty (migrations/2026-11-28-product-english.sql).
 alter table products add column if not exists name_en text;
 
+-- The English description, the same way: the Portuguese one shows while it
+-- is empty (migrations/2026-11-29-product-description-english.sql).
+alter table products add column if not exists description_en text;
+
 -- Nullable on purpose: a product without a type falls back to a
 -- default weight rather than blocking the order.
 alter table products
@@ -389,6 +393,12 @@ alter table orders
 -- number she types when she marks a posted order as sent.
 alter table orders add column if not exists tracking_number text;
 
+-- The language the customer shopped in; the order's emails go out in it
+-- (migrations/2026-11-29-order-locale.sql).
+alter table orders add column if not exists locale text not null default 'pt';
+alter table orders drop constraint if exists orders_locale_check;
+alter table orders add constraint orders_locale_check check (locale in ('pt', 'en'));
+
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,
@@ -423,17 +433,17 @@ alter table site_settings
   -- Backoffice-editable page copy, shaped { pt: {...}, en: {...} }.
   -- Nullable: absent means "use the built-in text".
   add column if not exists copy jsonb,
-  add column if not exists email_pending_subject text default 'Recebemos o teu pedido — Jafui Ecobags',
+  add column if not exists email_pending_subject text default 'Recebemos o teu pedido | Jafui Ecobags',
   add column if not exists email_pending_body text default 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
-  add column if not exists email_approved_subject text default 'O teu pedido foi aprovado — Jafui Ecobags',
+  add column if not exists email_approved_subject text default 'O teu pedido foi aprovado | Jafui Ecobags',
   add column if not exists email_approved_body text default 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
-  add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido — Jafui Ecobags',
+  add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido | Jafui Ecobags',
   add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
-  add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem — Jafui Ecobags',
+  add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem | Jafui Ecobags',
   add column if not exists email_sent_body text default 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
-  add column if not exists email_processing_subject text default 'Pagamento recebido — Já Fui Ecobags',
+  add column if not exists email_processing_subject text default 'Pagamento recebido | Já Fui Ecobags',
   add column if not exists email_processing_body text default 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
-  add column if not exists email_returned_subject text default 'Recebemos a tua devolução — Já Fui Ecobags',
+  add column if not exists email_returned_subject text default 'Recebemos a tua devolução | Já Fui Ecobags',
   add column if not exists email_returned_body text default 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
   -- Superseded by site_settings.copy, still read as a fallback so anything
   -- written before the move to the copy blob is not lost.
