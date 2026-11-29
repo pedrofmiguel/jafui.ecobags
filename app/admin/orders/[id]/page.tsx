@@ -207,7 +207,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <span className="text-[#0D0D0D]">
             {shippingMethodLabel(order.shipping_method)}
             {Number(order.shipping_fee) > 0 && (
-              <span className="text-gray-600"> — {formatPrice(order.shipping_fee)}</span>
+              <span className="text-gray-600">: {formatPrice(order.shipping_fee)}</span>
             )}
           </span>
           {order.tracking_number && (

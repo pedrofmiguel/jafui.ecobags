@@ -381,14 +381,14 @@ export async function POST(req: NextRequest) {
     if (adminEmail) {
       try {
         const itemLines = validatedItems
-          .map((i) => `${i.product_name}${i.variant_value ? ` — ${i.variant_value}` : ''} ×${i.quantity}`)
+          .map((i) => `${i.product_name}${i.variant_value ? ` (${i.variant_value})` : ''} ×${i.quantity}`)
           .join('<br>')
 
         await sendEmail(
           adminEmail,
-          `Nova encomenda #${order.id.slice(0, 8).toUpperCase()} — ${customer.name}`,
+          `Nova encomenda #${order.id.slice(0, 8).toUpperCase()}: ${customer.name}`,
           `<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;background:#F7F3EE;padding:40px;">
-            <p style="font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#8C7D67;margin-bottom:24px;">Nova Encomenda — Jafui Ecobags</p>
+            <p style="font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#8C7D67;margin-bottom:24px;">Nova Encomenda | Jafui Ecobags</p>
             <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>

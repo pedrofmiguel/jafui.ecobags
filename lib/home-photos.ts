@@ -19,21 +19,21 @@ export interface HomePhotoPlace {
 }
 
 export const HERO_PIECES: HomePhotoPlace[] = [
-  { id: 'rust', name: '1 — Em cima, ao centro', hint: 'Fica melhor mais larga do que alta.', color: '#A12E0A' },
+  { id: 'rust', name: '1. Em cima, ao centro', hint: 'Fica melhor mais larga do que alta.', color: '#A12E0A' },
   {
     id: 'cintura',
-    name: '2 — No meio, a peça com a etiqueta Já Fui',
+    name: '2. No meio, a peça com a etiqueta Já Fui',
     hint: 'A maior das cinco, quase quadrada. A etiqueta preta fica no canto de baixo.',
     color: '#CDBFA5',
   },
-  { id: 'olive', name: '3 — Em cima, à direita', hint: 'Fica melhor mais larga do que alta.', color: '#6B7D37' },
+  { id: 'olive', name: '3. Em cima, à direita', hint: 'Fica melhor mais larga do que alta.', color: '#6B7D37' },
   {
     id: 'ochre',
-    name: '4 — Em baixo, à direita',
+    name: '4. Em baixo, à direita',
     hint: 'Mais larga do que alta. Só aparece em ecrãs largos (computador).',
     color: '#B5651D',
   },
-  { id: 'tiracolo', name: '5 — Na ponta direita', hint: 'Fica melhor mais alta do que larga.', color: '#CDBFA5' },
+  { id: 'tiracolo', name: '5. Na ponta direita', hint: 'Fica melhor mais alta do que larga.', color: '#CDBFA5' },
 ]
 
 export const STATEMENT_SLOTS: HomePhotoPlace[] = [

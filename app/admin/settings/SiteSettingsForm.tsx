@@ -27,12 +27,12 @@ const PRESETS = [
   {
     label: 'No mercado',
     title: 'Estamos no mercado hoje!',
-    message: 'Estamos a vender pessoalmente neste momento e a loja online está temporariamente pausada. Segue-nos no Instagram para actualizações em directo — voltamos brevemente.',
+    message: 'Estamos a vender pessoalmente neste momento e a loja online está temporariamente pausada. Segue-nos no Instagram para actualizações em directo. Voltamos brevemente.',
   },
   {
     label: 'Manutenção',
     title: 'Em manutenção',
-    message: 'Estamos a fazer algumas melhorias na loja. Tudo voltará em breve — obrigado pela paciência!',
+    message: 'Estamos a fazer algumas melhorias na loja. Tudo voltará em breve. Obrigado pela paciência!',
   },
   {
     label: 'De férias',

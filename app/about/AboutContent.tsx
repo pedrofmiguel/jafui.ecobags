@@ -1079,7 +1079,7 @@ function Composition({ s }: { s: SectionDef }) {
           </Rise>
           <Rise d={120} className={`mt-[max(24px,calc(48*var(--s)))] md:max-w-[max(340px,calc(820*var(--s)))] ${P36}`}>
             <Paragraphs text={s.body} />
-            {s.cite && <p className="mt-[0.88em]">— {s.cite}</p>}
+            {s.cite && <p className="mt-[0.88em]">{s.cite}</p>}
           </Rise>
         </>
       )

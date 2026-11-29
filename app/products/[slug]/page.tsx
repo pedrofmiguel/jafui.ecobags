@@ -36,9 +36,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const [raw, t, locale] = await Promise.all([getProduct(slug), getT(), getLocale()])
   // A sold piece's page stays out of search results.
-  if (!raw) return { title: `${t.unavailable.title} — ${t.meta.brand}`, robots: { index: false } }
+  if (!raw) return { title: `${t.unavailable.title} | ${t.meta.brand}`, robots: { index: false } }
   return {
-    title: `${productName(raw, locale)} — ${t.meta.brand}`,
+    title: `${productName(raw, locale)} | ${t.meta.brand}`,
     description: raw.description ? String(raw.description).slice(0, 160) : undefined,
   }
 }

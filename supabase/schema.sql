@@ -423,17 +423,17 @@ alter table site_settings
   -- Backoffice-editable page copy, shaped { pt: {...}, en: {...} }.
   -- Nullable: absent means "use the built-in text".
   add column if not exists copy jsonb,
-  add column if not exists email_pending_subject text default 'Recebemos o teu pedido — Jafui Ecobags',
+  add column if not exists email_pending_subject text default 'Recebemos o teu pedido | Jafui Ecobags',
   add column if not exists email_pending_body text default 'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
-  add column if not exists email_approved_subject text default 'O teu pedido foi aprovado — Jafui Ecobags',
+  add column if not exists email_approved_subject text default 'O teu pedido foi aprovado | Jafui Ecobags',
   add column if not exists email_approved_body text default 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
-  add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido — Jafui Ecobags',
+  add column if not exists email_declined_subject text default 'Atualização sobre o teu pedido | Jafui Ecobags',
   add column if not exists email_declined_body text default 'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
-  add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem — Jafui Ecobags',
+  add column if not exists email_sent_subject text default 'A tua encomenda seguiu viagem | Jafui Ecobags',
   add column if not exists email_sent_body text default 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
-  add column if not exists email_processing_subject text default 'Pagamento recebido — Já Fui Ecobags',
+  add column if not exists email_processing_subject text default 'Pagamento recebido | Já Fui Ecobags',
   add column if not exists email_processing_body text default 'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
-  add column if not exists email_returned_subject text default 'Recebemos a tua devolução — Já Fui Ecobags',
+  add column if not exists email_returned_subject text default 'Recebemos a tua devolução | Já Fui Ecobags',
   add column if not exists email_returned_body text default 'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
   -- Superseded by site_settings.copy, still read as a fallback so anything
   -- written before the move to the copy blob is not lost.

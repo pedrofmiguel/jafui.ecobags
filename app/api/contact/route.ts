@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
 
   const html = `
     <div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;background:#F7F3EE;padding:40px;">
-      <p style="font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#8C7D67;margin-bottom:24px;">Nova Mensagem — Jafui Ecobags</p>
+      <p style="font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#8C7D67;margin-bottom:24px;">Nova Mensagem | Jafui Ecobags</p>
       <table style="width:100%;border-collapse:collapse;">
         <tr>
           <td style="padding:8px 0;font-size:13px;color:#8C7D67;width:80px;">Nome</td>
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
   try {
     console.info(`[contact] delivering message from ${safeEmail}`)
-    await sendEmail(adminEmail, `Contacto de ${name} — Jafui Ecobags`, html)
+    await sendEmail(adminEmail, `Contacto de ${name} | Jafui Ecobags`, html)
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Contact email failed:', err)

@@ -151,7 +151,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     if (onScreen) {
       if (!selectedTags.includes(onScreen.id)) toggleTag(onScreen.id)
       setNewTag('')
-      toast.info(`"${onScreen.name}" já existia — foi selecionada.`)
+      toast.info(`"${onScreen.name}" já existia e foi selecionada.`)
       return
     }
 
@@ -176,7 +176,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           setSelectedTags((prev) => [...prev, (existing as Tag).id])
           setNewTag('')
           setAddingTag(false)
-          toast.info(`"${(existing as Tag).name}" já existia — foi selecionada.`)
+          toast.info(`"${(existing as Tag).name}" já existia e foi selecionada.`)
           return
         }
       }
@@ -427,7 +427,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
             onChange={(e) => setCategoryId(e.target.value)}
             className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
           >
-            <option value="">— Sem tipo —</option>
+            <option value="">Sem tipo</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} ({c.weight_g}g)
@@ -448,7 +448,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
           onChange={(e) => setCollectionId(e.target.value)}
           className="w-full h-10 px-2 text-sm bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
         >
-          <option value="">— Sem coleção —</option>
+          <option value="">Sem coleção</option>
           {collections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -666,7 +666,7 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
                       onChange={(e) => updateVariant(v.id, 'category_id', e.target.value)}
                       className="w-full h-9 px-2 text-xs bg-white border border-gray-300 text-[#0D0D0D] rounded-sm"
                     >
-                      <option value="">— usar o do produto —</option>
+                      <option value="">Usar o do produto</option>
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name} ({c.weight_g}g)

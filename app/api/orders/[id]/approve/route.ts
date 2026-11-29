@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       amount: finalTotal,
       currency: 'EUR',
       merchant_code: merchantCode,
-      description: `Order #${id.slice(0, 8).toUpperCase()} — Jafui Ecobags`,
+      description: `Order #${id.slice(0, 8).toUpperCase()} | Jafui Ecobags`,
       redirect_url: `${siteUrl}/order-confirmed?order=${id}`,
       return_url: `${siteUrl}/api/webhooks/sumup`,
       valid_until: validUntil,

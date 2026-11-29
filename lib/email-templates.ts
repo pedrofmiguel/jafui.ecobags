@@ -19,7 +19,7 @@ interface OrderItem {
 export const EMAIL_TEXT_DEFAULTS = {
   // In every email.
   brand: 'Jafui Ecobags',
-  footer: 'Cada peça é única — feita de tecidos reutilizados.',
+  footer: 'Cada peça é única, feita de tecidos reutilizados.',
   greeting: 'Olá {nome},',
   orderNumber: 'Pedido #{numero}',
   item: 'Artigo',
@@ -29,44 +29,44 @@ export const EMAIL_TEXT_DEFAULTS = {
   discount: 'Desconto',
   shipping: 'Envio',
   total: 'Total',
-  pendingSubject: 'Recebemos o teu pedido — Jafui Ecobags',
+  pendingSubject: 'Recebemos o teu pedido | Jafui Ecobags',
   pendingTitle: 'Pedido Recebido',
   pendingMessage:
     'Obrigada pela tua encomenda! Vamos analisá-la e entraremos em contacto contigo em breve com os próximos passos.',
   pendingClosing: 'Entraremos em contacto em breve.',
-  approvedSubject: 'O teu pedido foi aprovado — Jafui Ecobags',
+  approvedSubject: 'O teu pedido foi aprovado | Jafui Ecobags',
   approvedTitle: 'Pedido Aprovado',
   approvedMessage: 'Boa notícia! O teu pedido foi aprovado. Usa o botão abaixo para concluir o pagamento.',
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
-  processingSubject: 'Pagamento recebido — Já Fui Ecobags',
+  processingSubject: 'Pagamento recebido | Já Fui Ecobags',
   processingTitle: 'Pagamento Recebido',
   processingMessage:
     'Recebemos o teu pagamento. A tua encomenda está agora a ser preparada no atelier e avisamos-te assim que seguir.',
   processingClosing: 'Avisamos-te assim que a encomenda seguir.',
-  sentSubject: 'A tua encomenda seguiu viagem — Jafui Ecobags',
+  sentSubject: 'A tua encomenda seguiu viagem | Jafui Ecobags',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
   sentMessage: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
   // Only when she typed the tracking number as she marked it sent.
   sentTracking: 'Número de seguimento: {seguimento}',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
-  declinedSubject: 'Atualização sobre o teu pedido — Jafui Ecobags',
+  declinedSubject: 'Atualização sobre o teu pedido | Jafui Ecobags',
   declinedTitle: 'Atualização do Pedido',
   declinedMessage:
     'Lamentamos, mas não nos foi possível satisfazer o teu pedido neste momento devido à disponibilidade de stock.',
   declinedClosing: 'Pedimos desculpa pelo incómodo. Podes continuar a ver as nossas outras peças.',
   // An order cancelled because the time to pay ran out: this replaces the
   // declined email's subject, title and message, which talk of stock.
-  expiredSubject: 'O teu pedido foi cancelado — Jafui Ecobags',
+  expiredSubject: 'O teu pedido foi cancelado | Jafui Ecobags',
   expiredTitle: 'Pedido Cancelado',
   expiredMessage:
     'O prazo de 24 horas para o pagamento terminou sem o recebermos, por isso cancelámos o teu pedido. Se ainda quiseres a peça, podes voltar a encomendá-la na loja enquanto estiver disponível.',
   // Added to the declined email when the order had been paid.
   refundedSumUp: 'O valor que pagaste foi reembolsado por inteiro. Pode demorar alguns dias úteis a aparecer na tua conta.',
   refundedManual: 'Vamos devolver-te o valor que pagaste pelo mesmo meio que usaste para pagar.',
-  returnedSubject: 'Recebemos a tua devolução — Já Fui Ecobags',
+  returnedSubject: 'Recebemos a tua devolução | Já Fui Ecobags',
   returnedTitle: 'Devolução Recebida',
   returnedMessage:
     'A tua encomenda foi devolvida e já chegou ao atelier. Vamos tratar do reembolso e entramos em contacto contigo se precisarmos de mais alguma informação.',
@@ -285,7 +285,7 @@ export function pendingEmail({
     ${itemsTable(items, total, text, undefined, discount)}
     ${closing(text.pendingClosing)}
   `
-  return base(`${text.pendingTitle} — ${text.brand}`, body, text)
+  return base(`${text.pendingTitle} | ${text.brand}`, body, text)
 }
 
 export function approvedEmail({
@@ -303,7 +303,7 @@ export function approvedEmail({
     <p style="font-size:12px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
     <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
-  return base(`${text.approvedTitle} — ${text.brand}`, body, text)
+  return base(`${text.approvedTitle} | ${text.brand}`, body, text)
 }
 
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
@@ -318,7 +318,7 @@ export function sentEmail({
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.sentClosing)}
   `
-  return base(`${heading} — ${text.brand}`, body, text)
+  return base(`${heading} | ${text.brand}`, body, text)
 }
 
 /** Her payment is in and the order is being prepared. */
@@ -331,7 +331,7 @@ export function processingEmail({
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.processingClosing)}
   `
-  return base(`${text.processingTitle} — ${text.brand}`, body, text)
+  return base(`${text.processingTitle} | ${text.brand}`, body, text)
 }
 
 /** The order came back to the atelier. */
@@ -344,7 +344,7 @@ export function returnedEmail({
     ${itemsTable(items, total, text, shippingFee)}
     ${closing(text.returnedClosing)}
   `
-  return base(`${text.returnedTitle} — ${text.brand}`, body, text)
+  return base(`${text.returnedTitle} | ${text.brand}`, body, text)
 }
 
 /** The declined email's subject, or the expired one's (see declinedEmail). */
@@ -370,5 +370,5 @@ export function declinedEmail({
     ${itemsTable(items, total, text)}
     ${closing(text.declinedClosing)}
   `
-  return base(`${heading} — ${text.brand}`, body, text)
+  return base(`${heading} | ${text.brand}`, body, text)
 }

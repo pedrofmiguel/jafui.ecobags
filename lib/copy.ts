@@ -458,24 +458,24 @@ export function shareAboutPhotos(copy: LocalisedCopy): LocalisedCopy {
 export const ABOUT_SLIDES: Array<{ id: string; name: string; hint?: string }> = [
   {
     id: 'essencia',
-    name: '1 — A Nossa Essência',
+    name: '1. A Nossa Essência',
     hint: 'As fotografias passam numa galeria com setas. Nos títulos, o que estiver entre asteriscos aparece a negrito. Ex: "A Nossa *Essência*"',
   },
-  { id: 'tecidos', name: '2 — De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
+  { id: 'tecidos', name: '2. De onde vêm os tecidos?', hint: 'Três colunas: título e descrição de cada uma' },
   {
     id: 'unico',
-    name: '3 — Único e Artesanal',
+    name: '3. Único e Artesanal',
     hint: 'O título aparece por baixo do número grande, e o texto ao lado.',
   },
-  { id: 'filosofia', name: '4 — Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
+  { id: 'filosofia', name: '4. Filosofia Desperdício Zero', hint: 'O título da secção e um bloco de texto, sem título próprio.' },
   {
     id: 'nome',
-    name: '5 — Porquê "Já Fui"?',
-    hint: 'O título em cima, o texto por baixo, assinado "— Atelier Já Fui", e uma fotografia ao lado.',
+    name: '5. Porquê "Já Fui"?',
+    hint: 'O título em cima, o texto por baixo, assinado «Atelier Já Fui», e uma fotografia ao lado.',
   },
   {
     id: 'criamos',
-    name: '6 — O Que Criamos',
+    name: '6. O Que Criamos',
     hint: 'O título aparece à esquerda e as 12 peças à direita, quatro por linha.',
   },
 ]

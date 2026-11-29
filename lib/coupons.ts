@@ -79,7 +79,7 @@ export function checkCoupon(
     discount,
     code: 'applied',
     amount,
-    message: `Cupão aplicado — ${amount} de desconto.`,
+    message: `Cupão aplicado: ${amount} de desconto.`,
   }
 }
 

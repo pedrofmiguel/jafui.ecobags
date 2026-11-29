@@ -736,8 +736,8 @@ export function ShippingManager({
                 ) : (
                   <p className="text-xs text-amber-700 mt-1 leading-snug">
                     {simZoneRates.length === 0
-                      ? 'Sem tarifas para este destino — orçamentado à mão.'
-                      : 'Acima das tarifas — a calcular manualmente.'}
+                      ? 'Sem tarifas para este destino: orçamentado à mão.'
+                      : 'Acima das tarifas: a calcular manualmente.'}
                   </p>
                 )}
               </div>

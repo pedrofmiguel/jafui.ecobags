@@ -681,12 +681,12 @@ export function ContentForm({
   }
 
   const sobreWhere = isEn
-    ? 'Estes ecrãs não têm tradução automática — escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
-    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se — mudas as palavras e as fotografias.`
+    ? 'Estes ecrãs não têm tradução automática. Escreve aqui a versão inglesa. O texto português aparece por baixo como referência.'
+    : `As ${ABOUT_SLIDES.length} secções da tua história. A ordem e o desenho mantêm-se: mudas as palavras e as fotografias.`
 
   const hiwWhere = isEn
-    ? 'Os campos vêm preenchidos com o texto português — traduz por cima. Podes acrescentar ou remover passos.'
-    : 'Explica o processo de compra. Podes acrescentar ou remover passos — a linha do tempo ajusta-se sozinha.'
+    ? 'Os campos vêm preenchidos com o texto português. Traduz por cima. Podes acrescentar ou remover passos.'
+    : 'Explica o processo de compra. Podes acrescentar ou remover passos: a linha do tempo ajusta-se sozinha.'
 
   return (
     <div className="max-w-2xl pb-24">
@@ -843,7 +843,7 @@ export function ContentForm({
                     onChange={(v) => setAbout(slide.id, 'cite', v)}
                     original={original.cite}
                     originalLabel={refLabel}
-                    help='Aparece depois de um travessão: "— Atelier Já Fui".'
+                    help='Aparece por baixo do texto, a assiná-lo: «Atelier Já Fui».'
                   />
                 )}
 
@@ -1176,14 +1176,14 @@ export function ContentForm({
           </div>
 
           <Field
-            label="Caixa final — título"
+            label="Caixa final: título"
             value={h.closingTitle}
             onChange={(v) => patchHiw({ closingTitle: v })}
             original={HOW_IT_WORKS_DEFAULTS.closingTitle}
             originalLabel={refLabel}
           />
           <Field
-            label="Caixa final — texto"
+            label="Caixa final: texto"
             value={h.closing}
             onChange={(v) => patchHiw({ closing: v })}
             original={HOW_IT_WORKS_DEFAULTS.closing}
