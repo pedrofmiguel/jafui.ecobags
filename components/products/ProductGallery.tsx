@@ -5,6 +5,13 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 
+/** Where an arrow goes once it has run out of photographs: another option of the piece. */
+export interface GalleryStep {
+  /** Said to a screen reader and shown on hover: "Seguinte: Mostarda". */
+  label: string
+  go: () => void
+}
+
 interface ProductGalleryProps {
   images: string[]
   /** The photograph on show, an index into images. */
@@ -15,6 +22,20 @@ interface ProductGalleryProps {
   onOpen: (index: number) => void
   name: string
   soldOut: boolean
+  /**
+   * The previous and next option, for a piece that comes in several: the
+   * arrows step through this option's photographs and then on to the next
+   * option (or, going back, the previous one's last photograph). Null, or
+   * absent, where there is nowhere to go: the arrow at that end hides.
+   */
+  prevOption?: GalleryStep | null
+  nextOption?: GalleryStep | null
+  /**
+   * The options share the piece's photographs (one photograph of every
+   * numbered piece), so the arrows go straight from option to option rather
+   * than through the same photographs again for each.
+   */
+  optionsShareImages?: boolean
 }
 
 /** A photograph's place in the track, from where the track is scrolled to. */
@@ -27,15 +48,23 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * The product's photographs: one large, swiped sideways on a phone or
- * stepped with the arrows over it, and the thumbnails under it.
+ * The product's photographs: one large, swiped sideways on a phone, and the
+ * thumbnails under it.
  *
  * The track is the browser's own sideways scroll with snapping, not a
  * script moving it, so a swipe on a phone has the feel of every other
  * swipe on that phone (momentum, the edge bounce) and a trackpad scrolls it
  * too. A script only scrolls it for the arrows, the thumbnails, and when
  * the photograph changes from outside (another colour chosen, or the large
- * view paged through).
+ * view paged through). A swipe only ever moves between this option's own
+ * photographs.
+ *
+ * The arrows sit outside the photograph (client, 29 Nov 2026): in the
+ * margins beside it from lg up, at the two ends of the thumbnail row on a
+ * phone, where the photograph runs the full width. They go through this
+ * option's photographs and then on to the next option, which becomes the
+ * chosen one (prevOption, nextOption): the way to look through every colour
+ * of a piece without reaching for the dots.
  *
  * On a phone the frame is 4:3, the shape most of the photographs are, so a
  * landscape photograph fills it instead of sitting between two empty bands
@@ -43,7 +72,17 @@ function prefersReducedMotion(): boolean {
  * it stays square, as the frame draws it. Photographs are contained, never
  * cropped: another shape letterboxes.
  */
-export function ProductGallery({ images, active, onActive, onOpen, name, soldOut }: ProductGalleryProps) {
+export function ProductGallery({
+  images,
+  active,
+  onActive,
+  onOpen,
+  name,
+  soldOut,
+  prevOption = null,
+  nextOption = null,
+  optionsShareImages = false,
+}: ProductGalleryProps) {
   const { t } = useT()
   const track = useRef<HTMLDivElement>(null)
   // The index the track is at, as far as this component knows: set by a
@@ -90,16 +129,51 @@ export function ProductGallery({ images, active, onActive, onOpen, name, soldOut
     }
   }
 
-  // Over the photograph and always there on a phone. With a mouse they
-  // appear when the pointer is over the photograph, so a still page shows
-  // only the photograph.
-  const arrow =
-    'absolute top-1/2 -translate-y-1/2 z-10 grid place-items-center size-11 transition-[opacity,scale] duration-150 active:scale-[0.92] [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100'
-  const arrowFace = 'grid place-items-center size-9 rounded-full bg-paper/85 text-ink shadow-[0_0_0_1px_oklch(0_0_0/0.08)]'
+  // What each arrow does now: the next photograph of this option while
+  // there is one, then the next option. Null where there is nowhere to go.
+  const photoBefore = !optionsShareImages && active > 0
+  const photoAfter = !optionsShareImages && active < n - 1
+  const prevLabel = photoBefore ? t.product.prevImage : (prevOption?.label ?? null)
+  const nextLabel = photoAfter ? t.product.nextImage : (nextOption?.label ?? null)
+
+  function stepBack() {
+    if (photoBefore) go(active - 1)
+    else prevOption?.go()
+  }
+  function stepOn() {
+    if (photoAfter) go(active + 1)
+    else nextOption?.go()
+  }
+
+  // 44px to the finger, the circle inside 32px: the same arrows as Sobre's.
+  const face =
+    'grid place-items-center size-8 rounded-full border border-ink text-ink transition-[background-color] duration-200 group-hover:bg-ink/[0.06]'
+  const arrow = (label: string, dir: 'prev' | 'next', className: string) => (
+    <button
+      type="button"
+      onClick={dir === 'prev' ? stepBack : stepOn}
+      aria-label={label}
+      title={label}
+      className={`group grid place-items-center transition-[opacity,scale] duration-150 active:scale-[0.92] ${className}`}
+    >
+      <span className={face}>
+        {dir === 'prev' ? (
+          <ChevronLeft size={16} strokeWidth={1.5} aria-hidden />
+        ) : (
+          <ChevronRight size={16} strokeWidth={1.5} aria-hidden />
+        )}
+      </span>
+    </button>
+  )
+
+  // The row under the photograph: on a phone it carries the arrows, so it
+  // shows whenever there is an arrow; from lg up only for the thumbnails.
+  const hasArrows = Boolean(prevLabel || nextLabel)
+  const showRow = n > 1 || hasArrows
 
   return (
     <div>
-      <div className="group relative">
+      <div className="relative">
         <div
           ref={track}
           onScroll={onScroll}
@@ -143,30 +217,9 @@ export function ProductGallery({ images, active, onActive, onOpen, name, soldOut
           )}
         </div>
 
-        {n > 1 && active > 0 && (
-          <button
-            type="button"
-            onClick={() => go(active - 1)}
-            aria-label={t.product.prevImage}
-            className={`${arrow} left-1`}
-          >
-            <span className={arrowFace}>
-              <ChevronLeft size={18} strokeWidth={1.5} aria-hidden />
-            </span>
-          </button>
-        )}
-        {n > 1 && active < n - 1 && (
-          <button
-            type="button"
-            onClick={() => go(active + 1)}
-            aria-label={t.product.nextImage}
-            className={`${arrow} right-1`}
-          >
-            <span className={arrowFace}>
-              <ChevronRight size={18} strokeWidth={1.5} aria-hidden />
-            </span>
-          </button>
-        )}
+        {/* From lg up, in the margins either side of the photograph. */}
+        {prevLabel && arrow(prevLabel, 'prev', 'max-lg:hidden absolute top-1/2 -translate-y-1/2 -left-16 size-11')}
+        {nextLabel && arrow(nextLabel, 'next', 'max-lg:hidden absolute top-1/2 -translate-y-1/2 -right-16 size-11')}
 
         {soldOut && (
           <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -177,29 +230,40 @@ export function ProductGallery({ images, active, onActive, onOpen, name, soldOut
         )}
       </div>
 
-      {n > 1 && (
-        <>
+      {showRow && (
+        <div className={n > 1 ? '' : 'lg:hidden'}>
           {/* Rules off the image column only, as in the frame. A thumbnail
               brings its photograph into the large place; it is the large one
-              that opens over the page, on a tap. */}
+              that opens over the page, on a tap. On a phone the arrows stand
+              at the two ends of the row, the thumbnails between them. */}
           <div className="border-t border-ink mt-3 lg:mt-4" />
-          <div className="mt-3 lg:mt-5 grid grid-cols-5 gap-3 lg:gap-5">
-            {images.map((img, i) => (
-              <button
-                key={img}
-                type="button"
-                onClick={() => go(i)}
-                aria-label={`${t.product.showPhoto}: ${name} ${i + 1}`}
-                aria-pressed={i === active}
-                className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
-                  i === active ? 'opacity-100' : 'opacity-55 hover:opacity-85'
-                }`}
-              >
-                <Image src={img} alt="" fill sizes="110px" className="object-cover" />
-              </button>
-            ))}
+          <div className="mt-3 lg:mt-5 flex items-center gap-2 lg:block">
+            {/* Kept in place when there is nowhere to go, so the thumbnails do not shift. */}
+            <span className="lg:hidden shrink-0 w-8 h-11 grid place-items-center">
+              {prevLabel && arrow(prevLabel, 'prev', 'w-8 h-11')}
+            </span>
+            <div className="flex-1 min-w-0 grid grid-cols-5 gap-2 lg:gap-5">
+              {n > 1 &&
+                images.map((img, i) => (
+                  <button
+                    key={img}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-label={`${t.product.showPhoto}: ${name} ${i + 1}`}
+                    aria-pressed={i === active}
+                    className={`relative aspect-square overflow-hidden bg-[#D9D9D9] transition-[opacity,scale] duration-150 active:scale-[0.96] ${
+                      i === active ? 'opacity-100' : 'opacity-55 hover:opacity-85'
+                    }`}
+                  >
+                    <Image src={img} alt="" fill sizes="110px" className="object-cover" />
+                  </button>
+                ))}
+            </div>
+            <span className="lg:hidden shrink-0 w-8 h-11 grid place-items-center">
+              {nextLabel && arrow(nextLabel, 'next', 'w-8 h-11')}
+            </span>
           </div>
-        </>
+        </div>
       )}
     </div>
   )

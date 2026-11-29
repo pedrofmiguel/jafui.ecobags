@@ -80,6 +80,9 @@ const pt = {
     allColours: 'Ver todas as cores ({count})',
     allOptions: 'Ver todas as opções ({count})',
     fewerOptions: 'Ver menos',
+    /* Heard by screen readers, and shown on hover, on the photo arrows once they move on to another colour or option. */
+    prevOption: 'Anterior: {name}',
+    nextOption: 'Seguinte: {name}',
   },
   wishlist: {
     savedLabel: 'Itens guardados',
@@ -481,6 +484,8 @@ const en: Dictionary = {
     allColours: 'See all colours ({count})',
     allOptions: 'See all options ({count})',
     fewerOptions: 'Show fewer',
+    prevOption: 'Previous: {name}',
+    nextOption: 'Next: {name}',
   },
   wishlist: {
     savedLabel: 'Saved items',

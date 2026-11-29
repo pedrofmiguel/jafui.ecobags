@@ -12,7 +12,7 @@ import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { ProductGallery } from '@/components/products/ProductGallery'
 import { toast } from 'sonner'
-import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable } from '@/lib/products'
+import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
@@ -98,14 +98,26 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
     if (viewable[i]) setActiveImage(viewable[i])
   }
 
-  function handleVariantChange(v: ProductVariant) {
+  function handleVariantChange(v: ProductVariant, end: 'first' | 'last' = 'first') {
     setSelectedVariant(v)
     // Options that share the product's photographs (one photograph of all
     // the pieces, numbered) keep the one on screen; an option with photos of
-    // its own opens on its first.
+    // its own opens on its first, or on its last when stepped back into.
     const next = galleryFor(product, v)
-    if (!(activeImage && next.includes(activeImage))) setActiveImage(next[0] ?? fallback)
+    if (activeImage && next.includes(activeImage) && variantImages(v).length === 0) return
+    setActiveImage((end === 'last' ? next[next.length - 1] : next[0]) ?? fallback)
   }
+
+  // The gallery's arrows, once past this option's photographs, step to the
+  // option before or after it in the order the dots show, wrapping round
+  // and skipping any that cannot be bought (client, 29 Nov 2026).
+  const buyable = variants.filter(variantAvailable)
+  const at = selectedVariant ? buyable.findIndex((v) => v.id === selectedVariant.id) : -1
+  const others = buyable.length - (at >= 0 ? 1 : 0)
+  const optionBefore = others > 0 ? buyable[at >= 0 ? (at - 1 + buyable.length) % buyable.length : buyable.length - 1] : null
+  const optionAfter = others > 0 ? buyable[(at + 1) % buyable.length] : null
+  const stepTo = (v: ProductVariant | null, end: 'first' | 'last', word: string) =>
+    v ? { label: interpolate(word, { name: v.value }), go: () => handleVariantChange(v, end) } : null
 
   // Adding opens the cart drawer, so the piece is seen going in and the way
   // to checkout is right there; a corner notice vanished in seconds and
@@ -202,6 +214,9 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
               onOpen={view}
               name={name}
               soldOut={soldOut}
+              prevOption={stepTo(optionBefore, 'last', t.product.prevOption)}
+              nextOption={stepTo(optionAfter, 'first', t.product.nextOption)}
+              optionsShareImages={!!selectedVariant && variantImages(selectedVariant).length === 0}
             />
           </div>
 
