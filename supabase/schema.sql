@@ -140,6 +140,10 @@ create table if not exists products (
 -- is empty (migrations/2026-11-28-product-english.sql).
 alter table products add column if not exists name_en text;
 
+-- The English description, the same way: the Portuguese one shows while it
+-- is empty (migrations/2026-11-29-product-description-english.sql).
+alter table products add column if not exists description_en text;
+
 -- Nullable on purpose: a product without a type falls back to a
 -- default weight rather than blocking the order.
 alter table products

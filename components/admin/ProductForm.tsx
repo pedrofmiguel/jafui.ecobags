@@ -59,6 +59,8 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
   const [nameEn, setNameEn] = useState(product?.name_en ?? '')
   const [slug, setSlug] = useState(product?.slug ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
+  // The same for the description.
+  const [descriptionEn, setDescriptionEn] = useState(product?.description_en ?? '')
   const [price, setPrice] = useState(product?.price?.toString() ?? '')
   const [isActive, setIsActive] = useState(product?.is_active ?? true)
   // FEATURE ON HOLD: the "Item surpresa" checkbox is commented out below, so
@@ -285,12 +287,15 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
     const stockChanged = mode === 'create' ? stock !== 1 : stock !== (product?.stock ?? 1)
     // Written only when she typed or changed it, so a project that has not
     // run migrations/2026-11-28-product-english.sql still saves the rest.
+    // The English description likewise (2026-11-29-product-description-english.sql).
     const nameEnChanged = nameEn.trim() !== (product?.name_en ?? '').trim()
+    const descriptionEnChanged = descriptionEn.trim() !== (product?.description_en ?? '').trim()
     const productData = {
       name,
       ...(nameEnChanged ? { name_en: nameEn.trim() || null } : {}),
       slug,
       description,
+      ...(descriptionEnChanged ? { description_en: descriptionEn.trim() || null } : {}),
       price: parseFloat(price),
       is_active: isActive,
       is_surprise: isSurprise,
@@ -314,6 +319,8 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       toast.error(
         error && /name_en/i.test(error.message)
           ? 'Não foi possível guardar o nome em inglês: falta correr a migração supabase/migrations/2026-11-28-product-english.sql.'
+          : error && /description_en/i.test(error.message)
+            ? 'Não foi possível guardar a descrição em inglês: falta correr a migração supabase/migrations/2026-11-29-product-description-english.sql.'
           : error && /stock/i.test(error.message)
             ? 'Não foi possível guardar o stock: falta correr a migração supabase/migrations/2026-11-19-stock-sells-out.sql.'
             : error?.message ?? 'Erro ao guardar o produto'
@@ -412,6 +419,21 @@ export function ProductForm({ product, tags, categories, collections, mode }: Pr
       <div className="space-y-1.5">
         <Label className={labelClass}>Descrição</Label>
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${inputClass} resize-none`} />
+      </div>
+
+      {/* One under the other rather than side by side: a paragraph needs the width. */}
+      <div className="space-y-1.5">
+        <Label className={labelClass}>Descrição em inglês</Label>
+        <Textarea
+          value={descriptionEn}
+          onChange={(e) => setDescriptionEn(e.target.value)}
+          rows={4}
+          placeholder={description ? undefined : 'ex. Made from a decorative cushion (outside) and a sheet (inside).'}
+          className={`${inputClass} resize-none ${description.trim() && !descriptionEn.trim() ? 'border-amber-400' : ''}`}
+        />
+        <p className="text-[13px] text-gray-600">
+          O que aparece no site em inglês. Vazio, aparece a descrição em português.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

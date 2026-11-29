@@ -7,7 +7,7 @@ import { ProductInteractive } from '@/components/products/ProductInteractive'
 import { ProductCard } from '@/components/products/ProductCard'
 import { UnavailablePiece } from '@/components/products/UnavailablePiece'
 import { getLocale, getT } from '@/lib/i18n/server'
-import { isSoldOut, productName, withVariants } from '@/lib/products'
+import { isSoldOut, productDescription, productName, withVariants } from '@/lib/products'
 import type { Collection, Product, ProductVariant, Tag } from '@/types'
 
 export const revalidate = 60
@@ -74,9 +74,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const title = gone?.soldOut ? t.unavailable.title : t.notFound.title
     return { title: `${title} | ${t.meta.brand}`, robots: { index: false } }
   }
+  const description = productDescription(raw, locale)
   return {
     title: `${productName(raw, locale)} | ${t.meta.brand}`,
-    description: raw.description ? String(raw.description).slice(0, 160) : undefined,
+    description: description ? description.slice(0, 160) : undefined,
   }
 }
 

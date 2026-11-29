@@ -13,6 +13,18 @@ export function productName(item: { name: string; name_en?: string | null }, loc
 }
 
 /**
+ * A product's description in the site's language, by the same rule as its
+ * name: the English one when it has one, the Portuguese otherwise.
+ */
+export function productDescription(
+  product: { description?: string | null; description_en?: string | null },
+  locale: Locale
+): string {
+  const english = product.description_en?.trim()
+  return locale === 'en' && english ? english : (product.description ?? '')
+}
+
+/**
  * A product type's name in the site's language (the Loja's type filter):
  * the same rule as a product's, English when it has one.
  */

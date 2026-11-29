@@ -100,7 +100,10 @@ export interface Product {
   /** The English name, or empty: the English site then shows `name` (productName()). */
   name_en?: string | null
   slug: string
+  /** The Portuguese description. */
   description: string
+  /** The English description, or empty: the English site then shows `description` (productDescription()). */
+  description_en?: string | null
   price: number
   images: string[]
   is_active: boolean

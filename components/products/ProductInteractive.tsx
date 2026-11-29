@@ -12,7 +12,7 @@ import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { ProductGallery } from '@/components/products/ProductGallery'
 import { toast } from 'sonner'
-import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
+import { galleryFor, isSoldOut, productDescription, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
@@ -47,6 +47,7 @@ interface ProductInteractiveProps {
 export function ProductInteractive({ product, openOn }: ProductInteractiveProps) {
   const { t, locale } = useT()
   const name = productName(product, locale)
+  const description = productDescription(product, locale)
   // In a natural order (1, 2 … 10), whatever order the database returned.
   const variants = sortVariants(product.variants ?? [])
   // Opens on the variant asked for, or else on a variant that can still be
@@ -390,17 +391,13 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
               </div>
             )}
 
-            {product.description && (
+            {/* In the site's language: the English description on the
+                English site, or the Portuguese while she has not written one. */}
+            {description && (
               <p className="mt-7 text-[16px] text-ink leading-[1.35] whitespace-pre-line">
-                {product.description}
+                {description}
               </p>
             )}
-
-            {/* The frame prints an English paragraph in grey beneath the
-                Portuguese one. Not built: products carry a single
-                `description`, so showing a second would need a column on
-                products and a second field for her to fill in a language she
-                may not write. Worth deciding rather than assuming. */}
 
             <div className="mt-9 flex items-stretch gap-3">
               {/* Once the piece is in the cart the button says so, in the
