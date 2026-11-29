@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { uploadPhoto } from '@/lib/photo-upload'
-import { HERO_PIECES, STATEMENT_SLOTS, type HomePhotoPlace } from '@/lib/home-photos'
+import { HERO_PIECES, type HomePhotoPlace } from '@/lib/home-photos'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -755,12 +755,10 @@ export function ContentForm({
           <Section
             id="inicial-fotos"
             title={multi ? 'Fotografias' : undefined}
-            where="As imagens da entrada do site: as cinco peças à volta do título grande e as três dentro da frase «Já fui cortina, sofá e lençol». São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página."
+            where="As imagens da entrada do site: as cinco peças à volta do título grande. São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página. Os três desenhos dentro da frase «Já fui cortina, sofá e lençol» (lençol, cortina e sofá) fazem parte do site e não se trocam aqui."
           >
             <p className="text-[13px] font-semibold text-[#0D0D0D] pt-1">À volta do título</p>
             {HERO_PIECES.map((place) => renderHomePlace('hero', place))}
-            <p className="text-[13px] font-semibold text-[#0D0D0D] pt-4">Dentro da frase</p>
-            {STATEMENT_SLOTS.map((place) => renderHomePlace('slots', place))}
             <p className="text-xs text-gray-500">Carrega em Guardar, em cima, para as fotografias aparecerem no site.</p>
           </Section>
         )}

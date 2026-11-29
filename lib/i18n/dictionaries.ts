@@ -143,7 +143,7 @@ const pt = {
       cta: 'Ver a loja',
       scroll: 'Descer',
     },
-    /* [name] is an image slot (cortina, sofa or tua), {words} are set
+    /* [name] is a drawing's slot (cortina, sofa or tua), {words} are set
        muted, and a line break starts a new line. */
     statement: 'Já fui [cortina] cortina,\nsofá [sofa] e lençol.\nAgora sou [tua] tua.',
   },

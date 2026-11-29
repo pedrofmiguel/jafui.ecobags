@@ -2,19 +2,35 @@
 
 import { Fragment, useEffect, useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/gsap'
-import { HomeAsset } from './HomeAsset'
 import { ShopButton } from '@/components/ui/ShopButton'
 
 /**
- * The image slots set inline in the sentence, sized in em so they scale
- * with the type. Their photographs are chosen in the backoffice
- * (lib/home-photos.ts, STATEMENT_SLOTS); without one, a colour block.
+ * The drawings set inline in the sentence, by slot (the dictionary's
+ * [cortina], [sofa] and [tua], named after where they first sat), each in
+ * the colour of the block it replaced: a sheet in rust, curtains drawn
+ * open in olive, a sofa in ochre. Traced from the client's artwork, all on
+ * the same canvas, and sized in em so they scale with the type.
  */
-const SLOTS: Record<string, { width: string; shape: string; color: string }> = {
-  cortina: { width: '1.9em', shape: 'rounded-full', color: 'var(--color-jf-rust)' },
-  sofa: { width: '1.45em', shape: 'rounded-none', color: 'var(--color-jf-olive)' },
-  tua: { width: '1.1em', shape: 'rounded-[50%_50%_10px_10px]', color: 'var(--color-jf-linen)' },
+const ICONS: Record<string, { label: string; width: number; height: number; color: string; d: string }> = {
+  cortina: { label: 'lençol', width: 2780, height: 1496, color: 'var(--color-jf-rust)', d: 'M0 0H2780V1496H0Z' },
+  sofa: {
+    label: 'cortina',
+    width: 2780,
+    height: 1496,
+    color: 'var(--color-jf-olive)',
+    // Two panels with the window between them, wider at the foot.
+    d: 'M0 0H1208L928 1496H0ZM1572 0H2780V1496H1852Z',
+  },
+  tua: {
+    label: 'sofá',
+    width: 2780,
+    height: 1484,
+    color: 'var(--color-jf-ochre)',
+    d: 'M404 1484L344 1477L287 1462L227 1436L179 1407L132 1368L93 1325L58 1274L30 1217L12 1161L2 1101L0 990L2 936L10 860L23 787L42 714L67 640L96 572L131 505L172 440L209 389L258 330L311 276L366 227L424 183L482 145L543 111L609 80L682 52L754 31L824 16L895 6L970 0L1810 0L1885 6L1956 16L2026 31L2098 52L2171 80L2237 111L2298 145L2356 183L2414 227L2469 276L2522 330L2571 389L2608 440L2649 505L2684 572L2713 640L2738 714L2757 787L2770 860L2778 936L2780 990L2778 1101L2768 1161L2750 1217L2722 1274L2687 1325L2648 1368L2601 1407L2553 1436L2493 1462L2436 1477L2376 1484Z',
+  },
 }
+/** The drawings' height, in em of the sentence's type. */
+const ICON_HEIGHT = 0.84
 
 /**
  * How big the sentence may get, as a share of the screen's height for all
@@ -48,7 +64,7 @@ function tokenize(line: string): Token[] {
 }
 
 /**
- * "Já fui [ ] cortina, sofá [ ] e lençol. Agora sou [ ] tua." with an image
+ * "Já fui [ ] cortina, sofá [ ] e lençol. Agora sou [ ] tua." with a drawing
  * in each slot, filling the section: the type is sized so the widest line
  * spans the full width, measured rather than guessed, so it fills in either
  * language and re-fits when the window changes or the font arrives.
@@ -60,16 +76,7 @@ function tokenize(line: string): Token[] {
  * The words stay real text, so a screen reader reads the sentence as it
  * is; the slots are decorative and hidden from it.
  */
-export function HomeStatement({
-  text,
-  cta,
-  photos = {},
-}: {
-  text: string
-  cta: string
-  /** The slots' photographs by slot name. */
-  photos?: Record<string, string>
-}) {
+export function HomeStatement({ text, cta }: { text: string; cta: string }) {
   const root = useRef<HTMLElement>(null)
   const sentence = useRef<HTMLParagraphElement>(null)
 
@@ -135,7 +142,7 @@ export function HomeStatement({
                       {token.kind === 'word' ? (
                         <span className={token.muted ? 'text-jf-ink-muted' : undefined}>{token.text}</span>
                       ) : (
-                        <Slot name={token.name} src={photos[token.name] ?? null} />
+                        <Slot name={token.name} />
                       )}
                     </Fragment>
                   ))}
@@ -153,17 +160,19 @@ export function HomeStatement({
   )
 }
 
-function Slot({ name, src }: { name: string; src: string | null }) {
-  const slot = SLOTS[name]
-  if (!slot) return null
+function Slot({ name }: { name: string }) {
+  const icon = ICONS[name]
+  if (!icon) return null
   return (
-    <span
+    <svg
       aria-hidden
       data-slot={name}
-      className={`relative inline-block h-[0.84em] align-[-0.1em] overflow-hidden ${slot.shape}`}
-      style={{ width: slot.width }}
+      data-icon={icon.label}
+      viewBox={`0 0 ${icon.width} ${icon.height}`}
+      className="inline-block align-[-0.1em]"
+      style={{ height: `${ICON_HEIGHT}em`, width: `${((ICON_HEIGHT * icon.width) / icon.height).toFixed(3)}em` }}
     >
-      <HomeAsset fill src={src} color={slot.color} sizes="(max-width: 1024px) 40vw, 360px" />
-    </span>
+      <path d={icon.d} fill={icon.color} />
+    </svg>
   )
 }

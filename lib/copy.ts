@@ -124,9 +124,9 @@ export interface SiteCopy {
   about?: Record<string, AboutSlideCopy>
   howItWorks?: HowItWorksCopy
   /**
-   * The front page's photographs, by place: the hero collage's pieces and
-   * the pictures inside the "Já fui cortina…" sentence (lib/home-photos.ts
-   * lists them). Shared by both languages, so kept on the Portuguese slice.
+   * The front page's photographs, by place: the hero collage's pieces
+   * (lib/home-photos.ts lists them). Shared by both languages, so kept on
+   * the Portuguese slice.
    */
   home?: HomePhotosCopy
   /**
@@ -144,9 +144,10 @@ export interface MarketsCopy {
   height?: number
 }
 
-/** Photograph addresses keyed by piece id ("rust") and by slot name ("cortina"). */
+/** Photograph addresses keyed by piece id ("rust"). */
 export interface HomePhotosCopy {
   hero?: Record<string, string>
+  /** The sentence's places, by slot name ("cortina"). No longer shown: they hold drawings since 29 Nov 2026. */
   slots?: Record<string, string>
 }
 

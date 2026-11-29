@@ -118,7 +118,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       {
         key: 'home.statement',
         label: 'Frase grande mais abaixo («Já fui cortina…»)',
-        help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são as três fotografias pequenas no meio do texto: mantém-nas e põe-nas onde as queres. O que puseres entre {chavetas} aparece num tom mais claro.',
+        help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são os três desenhos no meio do texto (o lençol, a cortina e o sofá, por esta ordem): mantém-nos e põe-nos onde os queres. O que puseres entre {chavetas} aparece num tom mais claro.',
       },
       { key: 'shop.allProducts', label: 'Botão por baixo das coleções, que leva à Loja' },
     ],
