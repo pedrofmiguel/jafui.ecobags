@@ -103,6 +103,7 @@ export const TEXT_GROUPS: TextGroup[] = [
         label: 'Link para o Livro de Reclamações',
         help: 'Leva ao Livro de Reclamações Eletrónico (livroreclamacoes.pt), que todas as lojas em Portugal têm de mostrar no site.',
       },
+      { key: 'footer.care', label: 'Link para as Instruções de lavagem' },
     ],
   },
   {
@@ -540,6 +541,20 @@ export const TEXT_GROUPS: TextGroup[] = [
     ],
   },
   {
+    id: 'lavagem',
+    title: 'Instruções de lavagem',
+    where: 'A página de como lavar as peças, com link no rodapé.',
+    fields: [
+      { key: 'care.title', label: 'Título' },
+      {
+        key: 'care.body',
+        label: 'Texto',
+        rows: 14,
+        help: 'Uma linha em branco começa um parágrafo novo. As linhas seguidas que começam por «1. », «2. »… formam uma lista numerada; as que começam por «- », uma lista.',
+      },
+    ],
+  },
+  {
     id: 'privacidade',
     title: 'Política de privacidade',
     where:
@@ -615,6 +630,8 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'meta.comingSoonTitle', label: 'Em Breve: título' },
         { key: 'meta.termsTitle', label: 'Termos e condições: título' },
         { key: 'meta.privacyTitle', label: 'Política de privacidade: título' },
+        { key: 'meta.careTitle', label: 'Instruções de lavagem: título' },
+        { key: 'meta.careDescription', label: 'Instruções de lavagem: descrição no Google' },
       ]),
     ],
   },
@@ -829,9 +846,16 @@ export const TEXT_PAGES: TextPage[] = [
     blocks: ['privacidade'],
   },
   {
+    slug: 'instrucoes-de-lavagem',
+    title: 'Instruções de lavagem',
+    summary: 'A página de como lavar e cuidar das peças, com link no rodapé.',
+    area: 'site',
+    blocks: ['lavagem'],
+  },
+  {
     slug: 'menu-e-rodape',
     title: 'Menu e rodapé',
-    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links dos termos e da privacidade.',
+    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links do rodapé.',
     area: 'everywhere',
     blocks: ['menu', 'rodape'],
   },

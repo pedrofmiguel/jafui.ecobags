@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { socialLinks } from '@/lib/social'
-import { COMPLAINTS_BOOK_URL, PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
+import { CARE_PATH, COMPLAINTS_BOOK_URL, PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
 
 /**
  * A footer link. On a phone each one is 44px tall, the size a finger can
@@ -66,13 +66,16 @@ export function Footer() {
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pb-2 sm:pb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between sm:gap-4">
         {/* 12px in the muted ink: at 11px in the faint grey it was barely legible.
-            The small print sits beside the credit: the terms, the privacy
-            policy and the Livro de Reclamações, which the law asks every
-            shop in Portugal to link to. */}
+            The small print sits beside the credit: the washing instructions,
+            the terms, the privacy policy and the Livro de Reclamações, which
+            the law asks every shop in Portugal to link to. */}
         <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5">
           <p className="text-[12px] text-ink-muted tabular-nums">
             © {new Date().getFullYear()} {t.footer.rights}
           </p>
+          <Link href={CARE_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
+            {t.footer.care}
+          </Link>
           <Link href={TERMS_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
             {t.footer.terms}
           </Link>

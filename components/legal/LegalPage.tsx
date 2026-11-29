@@ -49,7 +49,7 @@ export function LegalPage({ title, updated, intro, sections, vars }: LegalPagePr
               {section.title}
             </h2>
             <div className="col-span-12 sm:col-span-8 sm:col-start-5 max-w-[62ch] space-y-4 text-[14px] text-ink-muted leading-[1.65]">
-              <Body text={interpolate(section.body, vars)} />
+              <TextBody text={interpolate(section.body, vars)} />
             </div>
           </section>
         ))}
@@ -58,7 +58,13 @@ export function LegalPage({ title, updated, intro, sections, vars }: LegalPagePr
   )
 }
 
-function Body({ text }: { text: string }) {
+/**
+ * A text written in Textos as plain text: a blank line starts a paragraph, a
+ * block of lines starting "- " is a list, one of lines starting "1. " a
+ * numbered list, and addresses become links. Also sets the washing
+ * instructions page.
+ */
+export function TextBody({ text }: { text: string }) {
   return text
     .split(/\n\s*\n/)
     .map((block) => block.split('\n').map((line) => line.trim()).filter(Boolean))

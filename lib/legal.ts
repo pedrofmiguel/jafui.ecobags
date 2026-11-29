@@ -18,6 +18,8 @@ const TERMS_SECTIONS = [
 
 export const PRIVACY_PATH = '/privacidade'
 export const TERMS_PATH = '/termos'
+/** Not small print, but linked beside it in the footer. */
+export const CARE_PATH = '/instrucoes-de-lavagem'
 /** The Livro de Reclamações Eletrónico, which every shop in Portugal must link to. */
 export const COMPLAINTS_BOOK_URL = 'https://www.livroreclamacoes.pt/'
 

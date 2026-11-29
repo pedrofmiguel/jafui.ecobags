@@ -105,6 +105,13 @@ const pt = {
     terms: 'Termos e condições',
     /* The link to the Livro de Reclamações Eletrónico, which every shop in Portugal must show. */
     complaints: 'Livro de Reclamações',
+    care: 'Instruções de lavagem',
+  },
+  /* The washing instructions page, linked in the footer. In the body a blank
+     line starts a paragraph, and lines starting "1. " are a numbered list. */
+  care: {
+    title: 'Instruções de lavagem',
+    body: 'Como cuidar da tua peça:\n\nFeitas para durar e facilitar a tua rotina, todas as nossas peças são confeccionadas apenas com tecidos laváveis e resistentes, que podem ir à máquina de lavar, para manteres a tua bolsa impecável por muito tempo.\n\nQuando precisar de uma limpeza, podes colocá-la na máquina de lavar seguindo estes cuidados simples:\n\n1. Se possível, vira a peça do avesso para proteger as cores, as texturas e os acabamentos.\n2. Escolhe um programa de água fria ou a baixa temperatura (máximo 30 °C).\n3. Evita a centrifugação (ou opta pela rotação mais suave) para preservar a estrutura original do tecido.\n4. Deixa secar ao natural, à sombra e num local arejado, evitando a máquina de secar.',
   },
   shop: {
     seeCollection: 'Ver toda a coleção',
@@ -395,7 +402,7 @@ const pt = {
   },
   /* Each page's browser-tab title and the description search engines show. */
   meta: {
-    /* After the name in a piece's or a coleção's tab title: "Necessaire — Já Fui Ecobags". */
+    /* After the name in a piece's or a coleção's tab title: "Necessaire | Já Fui Ecobags". */
     brand: 'Já Fui Ecobags',
     siteTitle: 'Já Fui Ecobags | Artesanal com tecidos reutilizados',
     siteDescription:
@@ -420,6 +427,8 @@ const pt = {
     comingSoonTitle: 'Em breve | Já Fui Ecobags',
     privacyTitle: 'Política de privacidade | Já Fui Ecobags',
     termsTitle: 'Termos e condições | Já Fui Ecobags',
+    careTitle: 'Instruções de lavagem | Já Fui Ecobags',
+    careDescription: 'Como lavar a tua peça Já Fui: na máquina, a 30 °C no máximo, sem centrifugação, e a secar à sombra.',
   },
 }
 
@@ -505,6 +514,11 @@ const en: Dictionary = {
     privacy: 'Privacy',
     terms: 'Terms and conditions',
     complaints: 'Complaints Book',
+    care: 'Washing instructions',
+  },
+  care: {
+    title: 'Washing instructions',
+    body: 'Made to last and simplify your daily routine, all of our pieces are crafted exclusively from durable, washable fabrics that are safe for the washing machine, keeping your bag looking great for years to come.\n\nWhenever it needs a refresh, you can machine wash it by following these simple steps:\n\n1. Turn the piece inside out, if possible, to protect the colors, textures, and finishes.\n2. Choose a cold or low-temperature cycle (maximum 30 °C / 86 °F).\n3. Skip the spin cycle (or choose the gentlest spin setting) to preserve the fabric’s original structure.\n4. Air dry naturally in a shaded, well-ventilated area, avoiding the tumble dryer.',
   },
   shop: {
     seeCollection: 'See the whole collection',
@@ -790,6 +804,8 @@ const en: Dictionary = {
     comingSoonTitle: 'Coming soon | Já Fui Ecobags',
     privacyTitle: 'Privacy policy | Já Fui Ecobags',
     termsTitle: 'Terms and conditions | Já Fui Ecobags',
+    careTitle: 'Washing instructions | Já Fui Ecobags',
+    careDescription: 'How to wash your Já Fui piece: machine wash at 30 °C at most, no spin, and dry in the shade.',
   },
 }
 
