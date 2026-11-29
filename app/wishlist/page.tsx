@@ -2,6 +2,8 @@
 
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useCartStore } from '@/lib/stores/cart'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { OpeningSaved } from '@/components/ui/OpeningSaved'
 import { useT } from '@/components/i18n/I18nProvider'
 import { X } from 'lucide-react'
 import Image from 'next/image'
@@ -14,6 +16,9 @@ export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
   const { addItem } = useCartStore()
   const { t, locale } = useT()
+  // The saved favourites are the browser's: until they have been read, say
+  // so rather than call the list empty (components/ui/OpeningSaved).
+  const mounted = useIsMounted()
 
   function moveToCart(item: (typeof items)[number]) {
     addItem({
@@ -28,6 +33,8 @@ export default function WishlistPage() {
     removeItem(item.product_id)
     toast.success(t.wishlist.movedToCart)
   }
+
+  if (!mounted) return <OpeningSaved title={t.wishlist.title} message={t.wishlist.loading} />
 
   if (items.length === 0) {
     return (

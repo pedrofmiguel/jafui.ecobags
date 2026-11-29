@@ -9,6 +9,15 @@
    DECK_QUERY in app/about/AboutContent.tsx. */
 @custom-variant deck (@media (min-width: 48rem) and (min-height: 35rem));
 
+/* A sideways track that scrolls by swipe, arrows or trackpad with no bar
+   under it: the product photographs. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -195,17 +204,46 @@
   }
 }
 
-/* Hero entrance (HomeHero): the starting states, set here rather than by
-   script so the server-rendered page never shows the finished hero for a
-   moment before the entrance runs. The headline lines sit below their
-   clips; the pieces, the logo and the foot line wait invisible. Motion-only,
-   and undone by a <noscript> rule when there is no script to play it. */
+/* Hero entrance (HomeHero). The headline, the short line under it and the
+   way into the shop play here, in CSS, from the first paint: when a script
+   played them, the opening stayed an empty sand screen until the page's
+   JavaScript had loaded, two to five seconds on a phone (client, 27 Nov
+   2026). Each line rises out of its clip in turn (--jf-i is its place),
+   then the short line and the link fade up. Same timings and curves the
+   script used (expo.out, power2.out). `backwards`, as .page-enter, so
+   nothing is held on them once they have arrived.
+
+   The collage still waits for its photographs, in HomeHero, so its pieces
+   start invisible here. Motion-only, and undone by a <noscript> rule when
+   there is no script to play the collage. */
 @media (prefers-reduced-motion: no-preference) {
   [data-hero] .jf-line {
-    transform: translateY(105%);
+    animation: jf-line-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(0.15s + var(--jf-i, 0) * 0.1s);
   }
-  [data-hero] .jf-piece-inner,
   [data-hero] [data-hero-fade] {
+    animation: jf-hero-fade 1.2s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    animation-delay: calc(0.75s + var(--jf-i, 0) * 0.12s);
+  }
+  @keyframes jf-line-in {
+    from {
+      transform: translateY(105%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes jf-hero-fade {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  [data-hero] .jf-piece-inner {
     opacity: 0;
   }
 

@@ -85,8 +85,8 @@ export const TEXT_GROUPS: TextGroup[] = [
     fields: [
       { key: 'nav.shop', label: 'Link para a Loja' },
       { key: 'nav.about', label: 'Link para Sobre nós' },
-      { key: 'nav.howItWorks', label: 'Link para Como Funciona' },
-      { key: 'nav.whereToFind', label: 'Link para Onde Estamos' },
+      { key: 'nav.howItWorks', label: 'Link para Como funciona' },
+      { key: 'nav.whereToFind', label: 'Link para Onde estamos' },
       { key: 'nav.contact', label: 'Link para Contactos' },
     ],
   },
@@ -160,6 +160,18 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.craftNote', label: 'Nota por baixo do botão do cesto' },
       { key: 'product.savedToWishlist', label: 'Mensagem quando o cliente carrega no coração' },
       { key: 'product.removedFromWishlist', label: 'Mensagem quando o cliente tira o coração' },
+      { key: 'product.related', label: 'Título das outras peças, no fim da página' },
+      {
+        key: 'product.allColours',
+        label: 'No telemóvel, por baixo das primeiras 14 cores de uma peça que tem mais («Ver todas as cores (20)»)',
+        help: '{count} é o número de cores. Num computador aparecem todas as cores e este link não aparece.',
+      },
+      {
+        key: 'product.allOptions',
+        label: 'O mesmo, quando as opções não são cores (números, tecidos)',
+        help: '{count} é o número de opções.',
+      },
+      { key: 'product.fewerOptions', label: 'O mesmo link, depois de abertas todas as opções' },
     ],
   },
   {
@@ -194,6 +206,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'wishlist.savedLabel', label: 'Linha pequena por cima do título' },
       { key: 'wishlist.title', label: 'Título' },
       { key: 'wishlist.empty', label: 'Quando ainda não há nada guardado' },
+      { key: 'wishlist.loading', label: 'Por um instante, ao abrir os favoritos, enquanto são lidos' },
       { key: 'wishlist.explore', label: 'Botão para a Loja, quando não há nada guardado' },
       { key: 'wishlist.addToCart', label: 'Botão para passar a peça para o cesto' },
       { key: 'wishlist.movedToCart', label: 'Mensagem depois de passar uma peça para o cesto' },
@@ -207,10 +220,11 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'cart.title', label: 'Título' },
       { key: 'cart.emptyLabel', label: 'Cesto vazio — linha pequena' },
       { key: 'cart.emptyLong', label: 'Cesto vazio — texto' },
+      { key: 'cart.loading', label: 'Por um instante, ao abrir o cesto ou o checkout, enquanto o cesto é lido' },
       { key: 'cart.summary', label: 'Título do resumo (na página do cesto, para quem lá chega por um link antigo)' },
       { key: 'cart.total', label: 'Total' },
       { key: 'cart.processNote', label: 'Nota sobre o pagamento, por cima do botão de finalizar' },
-      { key: 'cart.processLink', label: 'Link para Como Funciona, a seguir à nota' },
+      { key: 'cart.processLink', label: 'Link para Como funciona, a seguir à nota' },
       { key: 'cart.checkout', label: 'Botão de finalizar a compra' },
       { key: 'cart.continueShopping', label: 'Botão de continuar a comprar' },
     ],
@@ -409,7 +423,7 @@ export const TEXT_GROUPS: TextGroup[] = [
   },
   {
     id: 'onde-estamos',
-    title: 'Onde Estamos',
+    title: 'Onde estamos',
     where:
       'A página dos mercados e lojas. A imagem dos mercados do mês e as lojas em si mudam-se em Localizações.',
     fields: [
@@ -581,11 +595,11 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'meta.aboutTitle', label: 'Título' },
         { key: 'meta.aboutDescription', label: 'Descrição no Google' },
       ]),
-      ...inPart({ title: 'Como Funciona' }, [
+      ...inPart({ title: 'Como funciona' }, [
         { key: 'meta.howItWorksTitle', label: 'Título' },
         { key: 'meta.howItWorksDescription', label: 'Descrição no Google' },
       ]),
-      ...inPart({ title: 'Onde Estamos' }, [
+      ...inPart({ title: 'Onde estamos' }, [
         { key: 'meta.whereToFindTitle', label: 'Título' },
         { key: 'meta.whereToFindDescription', label: 'Descrição no Google' },
       ]),
@@ -760,14 +774,14 @@ export const TEXT_PAGES: TextPage[] = [
   },
   {
     slug: 'como-funciona',
-    title: 'Como Funciona',
+    title: 'Como funciona',
     summary: 'Os passos do processo de compra.',
     area: 'site',
     blocks: ['como-funciona'],
   },
   {
     slug: 'onde-estamos',
-    title: 'Onde Estamos',
+    title: 'Onde estamos',
     summary: 'Os títulos da página dos mercados do mês e das lojas de revenda.',
     area: 'site',
     blocks: ['onde-estamos'],

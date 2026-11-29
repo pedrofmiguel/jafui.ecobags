@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ShopButton } from '@/components/ui/ShopButton'
 import { createClient } from '@/lib/supabase/server'
 import { getSiteCopy, getT } from '@/lib/i18n/server'
 import { MarketsPoster } from '@/components/where/MarketsPoster'
@@ -42,8 +42,10 @@ function plainAddress(address: string) {
  * markets, as the image she posts on Instagram. The list is then the shops
  * that resell her pieces, under a title of its own.
  *
- * Coloured as Como Funciona is: the opening (and the month's markets) on the
- * front page's sand, the numerals in its accents, and the way to the Loja
+ * Coloured in the site's palette: the opening and the month's markets on
+ * white (the posters are often white themselves, and on sand they read as a
+ * block), the shops on the front page's sand, the numerals in its accents,
+ * and the way to the Loja
  * as a band of rust to end on.
  */
 export default async function WhereToFindPage() {
@@ -59,10 +61,10 @@ export default async function WhereToFindPage() {
 
   return (
     <div>
-      <div className="bg-jf-sand text-jf-ink">
+      <div className="text-ink">
         <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-16 sm:pb-20">
           <header className="rise max-w-[52ch]">
-            <p className="text-[11px] text-jf-ink-soft mb-4">{t.whereToFind.eyebrow}</p>
+            <p className="text-[11px] text-ink-faint mb-4">{t.whereToFind.eyebrow}</p>
             <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em]">{t.whereToFind.title}</h1>
           </header>
 
@@ -84,64 +86,66 @@ export default async function WhereToFindPage() {
         </div>
       </div>
 
-      <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-14 sm:pt-20 pb-20 sm:pb-28">
-        <h2 className={`rise text-ink ${SECTION_TITLE}`} style={{ animationDelay: '100ms' }}>
-          {t.whereToFind.storesTitle}
-        </h2>
+      <div className="bg-jf-sand">
+        <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-14 sm:pt-20 pb-20 sm:pb-28">
+          <h2 className={`rise text-ink ${SECTION_TITLE}`} style={{ animationDelay: '100ms' }}>
+            {t.whereToFind.storesTitle}
+          </h2>
 
-        {stores.length === 0 ? (
-          <p className="py-24 text-center text-[13px] text-ink-muted">{t.whereToFind.empty}</p>
-        ) : (
-          <div className="rise" style={{ animationDelay: '100ms' }}>
-            {stores.map((store, i) => {
-              const address = plainAddress(store.address ?? '')
-              const map = mapsUrl({ ...store, address })
-              const website = store.website && !isMapsLink(store.website) ? store.website : null
-              return (
-                <article
-                  key={store.id}
-                  className="grid grid-cols-12 gap-x-6 gap-y-2 py-8 border-t border-border"
-                >
-                  <p className={`col-span-12 sm:col-span-2 text-[15px] leading-none tabular-nums ${accent(i)}`}>
-                    {String(i + 1).padStart(2, '0')}.
-                  </p>
+          {stores.length === 0 ? (
+            <p className="py-24 text-center text-[13px] text-ink-muted">{t.whereToFind.empty}</p>
+          ) : (
+            <div className="rise" style={{ animationDelay: '100ms' }}>
+              {stores.map((store, i) => {
+                const address = plainAddress(store.address ?? '')
+                const map = mapsUrl({ ...store, address })
+                const website = store.website && !isMapsLink(store.website) ? store.website : null
+                return (
+                  <article
+                    key={store.id}
+                    className="grid grid-cols-12 gap-x-6 gap-y-2 py-8 border-t border-jf-sand-line"
+                  >
+                    <p className={`col-span-12 sm:col-span-2 text-[15px] leading-none tabular-nums ${accent(i)}`}>
+                      {String(i + 1).padStart(2, '0')}.
+                    </p>
 
-                  <div className="col-span-12 sm:col-span-5 sm:col-start-4">
-                    <h2 className="text-[15px] text-ink tracking-[-0.01em]">{store.name}</h2>
-                    {address && (
-                      <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">{address}</p>
-                    )}
-                    {map && (
-                      <a
-                        href={map}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group mt-2 inline-flex items-center gap-1.5 py-1.5 text-[13px] text-ink underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
-                      >
-                        {t.whereToFind.viewMap}
-                        <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
-                      </a>
-                    )}
-                  </div>
-
-                  {website && (
-                    <div className="col-span-12 sm:col-span-3 sm:col-start-10 sm:text-right">
-                      <a
-                        href={website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[13px] text-ink-muted hover:text-ink transition-colors duration-150 break-words"
-                      >
-                        {website.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')}
-                      </a>
+                    <div className="col-span-12 sm:col-span-5 sm:col-start-4">
+                      <h2 className="text-[15px] text-ink tracking-[-0.01em]">{store.name}</h2>
+                      {address && (
+                        <p className="text-[14px] text-ink-muted leading-[1.6] mt-1 whitespace-pre-line">{address}</p>
+                      )}
+                      {map && (
+                        <a
+                          href={map}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group mt-2 inline-flex items-center gap-1.5 py-1.5 text-[13px] text-ink underline underline-offset-4 hover:text-ink-muted transition-colors duration-150"
+                        >
+                          {t.whereToFind.viewMap}
+                          <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
+                        </a>
+                      )}
                     </div>
-                  )}
-                </article>
-              )
-            })}
-            <div className="border-t border-border" />
-          </div>
-        )}
+
+                    {website && (
+                      <div className="col-span-12 sm:col-span-3 sm:col-start-10 sm:text-right">
+                        <a
+                          href={website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[13px] text-ink-muted hover:text-ink transition-colors duration-150 break-words"
+                        >
+                          {website.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')}
+                        </a>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+              <div className="border-t border-jf-sand-line" />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* For anyone who cannot get to a market: a band of rust, the way
@@ -151,12 +155,9 @@ export default async function WhereToFindPage() {
           <p className="max-w-[30ch] text-[22px] sm:text-[28px] leading-[1.2] tracking-[-0.02em]">
             {t.whereToFind.shopNote}
           </p>
-          <Link
-            href="/products"
-            className="inline-block mt-10 border border-white text-white text-[13px] px-10 py-3.5 transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-jf-rust active:scale-[0.96]"
-          >
+          <ShopButton tone="band" className="mt-10">
             {t.whereToFind.shopLink}
-          </Link>
+          </ShopButton>
         </div>
       </section>
     </div>

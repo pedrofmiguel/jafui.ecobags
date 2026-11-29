@@ -278,7 +278,7 @@ export function mergeOwnedCopy(base: LocalisedCopy, edited: LocalisedCopy, owned
 
 export const HOW_IT_WORKS_DEFAULTS = {
   eyebrow: 'Atelier Já Fui',
-  title: 'Como Funciona',
+  title: 'Como funciona',
   intro:
     'No Atelier Já Fui, cada peça é única e irrepetível. Como trabalhamos com materiais de upcycling e stocks muito limitados, o nosso processo de venda é personalizado.',
   steps: [
@@ -287,11 +287,11 @@ export const HOW_IT_WORKS_DEFAULTS = {
       body: 'Adiciona os teus artigos favoritos ao cesto e finaliza o pedido.',
     },
     {
-      title: 'Estado Pendente',
+      title: 'Estado pendente',
       body: 'Neste momento, a tua encomenda ficará "Pendente". Não será feito qualquer pagamento imediato.',
     },
     {
-      title: 'Validação Manual',
+      title: 'Validação manual',
       body: 'Nós recebemos o teu pedido e verificamos fisicamente se a peça ainda está disponível no atelier, uma vez que também vendemos em mercados, eventos e outros pontos de venda.',
     },
     {
@@ -302,7 +302,7 @@ export const HOW_IT_WORKS_DEFAULTS = {
   closingTitle: 'Porquê este processo?',
   closing:
     'Desta forma, garantimos que cada peça chega às mãos certas sem margem para erro!',
-  cta: 'Ver Loja',
+  cta: 'Ver a loja',
 }
 
 /** The legacy hiw_* columns, before this page moved into the copy blob. */

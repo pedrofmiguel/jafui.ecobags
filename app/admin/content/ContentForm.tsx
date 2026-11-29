@@ -1076,7 +1076,7 @@ export function ContentForm({
         {has('como-funciona') && (
         <Section
           id="como-funciona"
-          title={multi ? 'Como Funciona' : undefined}
+          title={multi ? 'Como funciona' : undefined}
           where={hiwWhere}
         >
           <Field

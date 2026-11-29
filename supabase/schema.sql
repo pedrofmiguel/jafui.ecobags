@@ -120,6 +120,10 @@ create table if not exists product_categories (
   created_at timestamptz not null default now()
 );
 
+-- The English name, shown on the English site's type filter (the
+-- Portuguese one while it is empty; migrations/2026-11-28-category-english.sql).
+alter table product_categories add column if not exists name_en text;
+
 create table if not exists products (
   id uuid primary key default gen_random_uuid(),
   name text not null,

@@ -88,7 +88,10 @@ export function Lightbox({
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
-      opener?.focus()
+      // Without scrolling: the page did not move while this was open, and
+      // the product photographs' track would otherwise slide back to the
+      // photograph that opened this rather than the last one looked at.
+      opener?.focus({ preventScroll: true })
     }
   }, [open])
 

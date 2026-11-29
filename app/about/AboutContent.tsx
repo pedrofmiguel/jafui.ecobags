@@ -246,14 +246,18 @@ const T70 = 'text-[max(30px,calc(70*var(--s)))] leading-[0.95] lg:leading-[0.88]
 const T60 = 'text-[max(30px,calc(60*var(--s)))] leading-[0.95] lg:leading-[0.88]'
 const T50 = 'text-[max(28px,calc(50*var(--s)))] leading-[0.88]'
 const T40 = 'text-[max(22px,calc(40*var(--s)))] leading-[0.95] lg:leading-[0.88]'
-const BODY_LEADING = 'leading-[1.1] md:leading-[1] xl:leading-[0.88]'
+// On a phone (below md, where the page scrolls rather than running as a
+// deck) body copy is set at 1.5: at 1.1 the client's paragraphs read as a
+// block (28 Nov 2026). The deck keeps the frame's tighter lines.
+const BODY_LEADING = 'leading-[1.5] md:leading-[1] xl:leading-[0.88]'
 const B30 = `text-[max(17px,calc(30*var(--s)))] ${BODY_LEADING}`
 const B20 = `text-[max(15px,calc(20*var(--s)))] ${BODY_LEADING}`
 const B17 = `text-[max(14px,calc(17*var(--s)))] ${BODY_LEADING}`
 const STAT = 'text-[max(110px,calc(300*var(--s)))] leading-[0.88] tracking-[-0.02em]'
 // The client's own long paragraphs (Único, Porquê "Já Fui"?) at the frame's
 // 0.88 ran line into line, so they are set more openly (24 Nov 2026).
-const PROSE_LEADING = 'leading-[1.2] lg:leading-[1.15]'
+// 1.5 on a phone, as the body copy above.
+const PROSE_LEADING = 'leading-[1.5] md:leading-[1.2] lg:leading-[1.15]'
 const P30 = `text-[max(17px,calc(30*var(--s)))] ${PROSE_LEADING}`
 // Porquê "Já Fui"?: asked bigger twice by the client (25, then 28).
 const P36 = `text-[max(19px,calc(36*var(--s)))] ${PROSE_LEADING}`
@@ -453,8 +457,12 @@ function OpenablePhoto({ src, ratio, sizes }: { src?: string; ratio: string; siz
   )
 }
 
+// 44px to the finger, the circle drawn inside it still 32px: the extra is
+// the air between the two, so the row looks as it did.
 const ARROW =
-  'grid size-8 place-items-center rounded-full border border-current transition-[opacity,background-color,scale] duration-200 hover:bg-black/[0.06] active:scale-[0.94] disabled:opacity-25 disabled:pointer-events-none'
+  'group grid size-11 place-items-center transition-[opacity,scale] duration-200 active:scale-[0.94] disabled:opacity-25 disabled:pointer-events-none'
+const ARROW_FACE =
+  'grid size-8 place-items-center rounded-full border border-current transition-[background-color] duration-200 group-hover:bg-black/[0.06]'
 
 /**
  * A row of photographs running off the right edge of the screen, one in
@@ -625,8 +633,8 @@ function Slider({
           </div>
 
           {n > 1 && (
-            <div className="flex shrink-0 items-center gap-2">
-              <span aria-live="polite" className="mr-2 font-mono text-[12px] tracking-[1.6px] tabular-nums">
+            <div className="-mr-1.5 flex shrink-0 items-center">
+              <span aria-live="polite" className="mr-0.5 font-mono text-[12px] tracking-[1.6px] tabular-nums">
                 {pad(current + 1)}/{pad(n)}
               </span>
               <button
@@ -636,7 +644,9 @@ function Slider({
                 aria-label={t.about.previousPhoto}
                 className={ARROW}
               >
-                <ArrowLeft size={14} strokeWidth={1.5} />
+                <span className={ARROW_FACE}>
+                  <ArrowLeft size={14} strokeWidth={1.5} />
+                </span>
               </button>
               <button
                 type="button"
@@ -645,7 +655,9 @@ function Slider({
                 aria-label={t.about.nextPhoto}
                 className={ARROW}
               >
-                <ArrowRight size={14} strokeWidth={1.5} />
+                <span className={ARROW_FACE}>
+                  <ArrowRight size={14} strokeWidth={1.5} />
+                </span>
               </button>
             </div>
           )}
@@ -1095,7 +1107,10 @@ function Composition({ s }: { s: SectionDef }) {
               <Rise key={i} d={120 + i * 120} className="font-medium text-[#E4E4E4]">
                 <p className={`tabular-nums ${T50}`}>{pad(i + 1)}.</p>
                 <p className={`mt-[max(16px,calc(44*var(--s)))] ${B30}`}>{card.title}</p>
-                {card.body && <p className={B30}>{card.body}</p>}
+                {/* Run on from the title in the deck, as the frame sets them;
+                    a little apart on a phone, where at 1.5 they read as one
+                    paragraph. */}
+                {card.body && <p className={`mt-1.5 md:mt-0 ${B30}`}>{card.body}</p>}
               </Rise>
             ))}
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 import { ProductCard } from './ProductCard'
@@ -9,7 +9,10 @@ import type { Product } from '@/types'
 
 export interface FilterOption {
   slug: string
+  /** In the site's language. */
   name: string
+  /** The Portuguese name, which the search also finds on the English site. */
+  alsoKnownAs?: string
 }
 
 /** A product as the filter sees it, with every type it is sold as. */
@@ -65,6 +68,22 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
   // has nothing for sale, is simply dropped.
   const raw = (searchParams.get('tipo') ?? '').split(',')
   const chosen = types.filter((o) => raw.includes(o.slug)).map((o) => o.slug)
+  const chosenKey = chosen.join(',')
+
+  // On a phone the types are one sideways line, so a type chosen off screen
+  // (a link from Sobre, or Back from a piece) is brought into view. Only the
+  // line moves, never the page.
+  const typeRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = typeRow.current
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!row || !on || row.scrollWidth <= row.clientWidth) return
+    // Where the type sits along the whole line, whatever it is scrolled to.
+    const left = on.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft
+    if (left < row.scrollLeft || left + on.offsetWidth > row.scrollLeft + row.clientWidth - 48) {
+      row.scrollLeft = Math.max(0, left - 24)
+    }
+  }, [chosenKey])
 
   function writeUrl(next: { tipo?: string | null; q?: string }) {
     const params = new URLSearchParams()
@@ -85,7 +104,8 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
   const choose = (slug: string) => writeUrl({ tipo: chosen.length === 1 && chosen[0] === slug ? null : slug })
 
   const words = fold(query).split(/\s+/).filter(Boolean)
-  const typeNames = new Map(types.map((o) => [o.slug, o.name]))
+  // Both names of each type, so "estojo" finds Pencil cases on the English site too.
+  const typeNames = new Map(types.map((o) => [o.slug, [o.name, o.alsoKnownAs ?? ''].join(' ')]))
   const searching = words.length > 0
   const filtering = searching || chosen.length > 0
 
@@ -101,13 +121,14 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
 
   // Plain type, not chips: selection is carried by ink and a rule under the
   // word, the device the header uses for the current page. Choosing the
-  // selected type again clears it.
+  // selected type again clears it. On a phone each is 44px tall to the
+  // finger; the rule stays under the word.
   const item = (active: boolean) =>
-    `group relative text-[13px] leading-none py-2 transition-[color,scale] duration-150 active:scale-[0.96] ${
+    `group shrink-0 inline-flex items-center min-h-11 sm:min-h-0 sm:py-2 whitespace-nowrap text-[13px] leading-none transition-[color,scale] duration-150 active:scale-[0.96] ${
       active ? 'text-ink' : 'text-ink-muted hover:text-ink'
     }`
   const rule = (active: boolean) =>
-    `pointer-events-none absolute left-0 bottom-1 h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+    `pointer-events-none absolute left-0 -bottom-1 h-px w-full bg-current origin-left transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
       active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
     }`
 
@@ -147,22 +168,31 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
           )}
         </div>
 
+        {/* On a phone the types are one line beside the label, swiped
+            sideways and fading out at the screen's edge to say there are
+            more: wrapped, seventeen of them took six lines, half the screen,
+            before the first piece. From sm up they wrap as before. */}
         {types.length > 0 && (
           <div
             role="group"
             aria-label={t.shop.productTypes}
-            className="pb-3 flex flex-col sm:flex-row sm:items-baseline gap-x-6 gap-y-1"
+            className="pb-1 sm:pb-3 flex flex-row items-center sm:items-baseline gap-x-4 sm:gap-x-6"
           >
             <p className="text-[12px] text-ink-muted sm:w-14 flex-shrink-0 py-2">{t.shop.productTypes}</p>
-            <div className="flex flex-wrap items-baseline gap-x-5">
+            <div
+              ref={typeRow}
+              className="min-w-0 flex-1 flex flex-nowrap sm:flex-wrap items-center sm:items-baseline gap-x-5 overflow-x-auto sm:overflow-visible overscroll-x-contain scrollbar-none -mr-6 pr-14 sm:mr-0 sm:pr-0 [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)] sm:[mask-image:none]"
+            >
               <button
                 type="button"
                 onClick={() => writeUrl({ tipo: null })}
                 aria-pressed={chosen.length === 0}
                 className={item(chosen.length === 0)}
               >
-                {t.shop.all}
-                <span aria-hidden className={rule(chosen.length === 0)} />
+                <span className="relative">
+                  {t.shop.all}
+                  <span aria-hidden className={rule(chosen.length === 0)} />
+                </span>
               </button>
 
               {types.map((o) => (
@@ -173,8 +203,10 @@ export function ShopFilters({ products, types, children }: ShopFiltersProps) {
                   aria-pressed={chosen.includes(o.slug)}
                   className={item(chosen.includes(o.slug))}
                 >
-                  {o.name}
-                  <span aria-hidden className={rule(chosen.includes(o.slug))} />
+                  <span className="relative">
+                    {o.name}
+                    <span aria-hidden className={rule(chosen.includes(o.slug))} />
+                  </span>
                 </button>
               ))}
             </div>

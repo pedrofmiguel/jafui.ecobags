@@ -44,6 +44,15 @@ function destinations(zone: ZoneKey): string {
     .join(', ')
 }
 
+/** Why saving a product type failed, in her words. */
+function categoryError(error: { code?: string; message: string }): string {
+  if (/name_en/.test(error.message)) {
+    return 'Falta correr a migração supabase/migrations/2026-11-28-category-english.sql na base de dados para guardar o nome em inglês.'
+  }
+  if (error.code === '23505') return 'Já existe um tipo com esse nome em português.'
+  return error.message
+}
+
 export function ShippingManager({
   initialCategories,
   initialRates,
@@ -55,10 +64,11 @@ export function ShippingManager({
   const [savedPackaging, setSavedPackaging] = useState(String(initialPackagingWeight))
 
   // Draft edits keyed by row id — a row shows "Guardar" only when it differs.
-  const [catDrafts, setCatDrafts] = useState<Record<string, { name: string; weight_g: string }>>({})
+  const [catDrafts, setCatDrafts] = useState<Record<string, { name: string; name_en: string; weight_g: string }>>({})
   const [rateDrafts, setRateDrafts] = useState<Record<string, { max_weight_g: string; price: string }>>({})
 
   const [newCatName, setNewCatName] = useState('')
+  const [newCatNameEn, setNewCatNameEn] = useState('')
   const [newCatWeight, setNewCatWeight] = useState('')
   const [newRateWeight, setNewRateWeight] = useState('')
   const [newRatePrice, setNewRatePrice] = useState('')
@@ -73,11 +83,13 @@ export function ShippingManager({
   // Before migrations/2026-11-21-shipping-zones.sql the rows have no zone
   // column: they all count as mainland Portugal's, and no other zone can
   // have brackets yet.
+  const withoutEnglish = categories.filter((c) => !c.name_en?.trim()).length
+
   const zonesReady = rates.length === 0 || rates.some((r) => r.zone !== undefined)
   const zoneRates = ratesForZone(rates, zone).sort(byWeight)
 
   function catDraft(c: ProductCategory) {
-    return catDrafts[c.id] ?? { name: c.name, weight_g: String(c.weight_g) }
+    return catDrafts[c.id] ?? { name: c.name, name_en: c.name_en ?? '', weight_g: String(c.weight_g) }
   }
 
   function rateDraft(r: ShippingRate) {
@@ -86,7 +98,7 @@ export function ShippingManager({
 
   function catDirty(c: ProductCategory) {
     const d = catDraft(c)
-    return d.name !== c.name || d.weight_g !== String(c.weight_g)
+    return d.name !== c.name || d.name_en.trim() !== (c.name_en ?? '').trim() || d.weight_g !== String(c.weight_g)
   }
 
   function rateDirty(r: ShippingRate) {
@@ -102,17 +114,19 @@ export function ShippingManager({
     if (!d.name.trim()) return toast.error('O nome não pode ficar vazio.')
     if (!Number.isFinite(weight) || weight <= 0) return toast.error('Peso inválido.')
 
+    const nameEn = d.name_en.trim()
+    const changes = {
+      name: d.name.trim(),
+      weight_g: weight,
+      // Only when it changed, so the rest saves before the migration.
+      ...(nameEn !== (c.name_en ?? '').trim() ? { name_en: nameEn || null } : {}),
+    }
     const supabase = createClient()
-    const { error } = await supabase
-      .from('product_categories')
-      .update({ name: d.name.trim(), weight_g: weight })
-      .eq('id', c.id)
+    const { error } = await supabase.from('product_categories').update(changes).eq('id', c.id)
 
-    if (error) return toast.error(error.message)
+    if (error) return toast.error(categoryError(error))
 
-    setCategories((prev) =>
-      prev.map((x) => (x.id === c.id ? { ...x, name: d.name.trim(), weight_g: weight } : x))
-    )
+    setCategories((prev) => prev.map((x) => (x.id === c.id ? { ...x, ...changes } : x)))
     setCatDrafts((prev) => {
       const next = { ...prev }
       delete next[c.id]
@@ -129,16 +143,19 @@ export function ShippingManager({
 
     const supabase = createClient()
     const maxOrder = categories.reduce((m, c) => Math.max(m, c.sort_order), 0)
+    const nameEn = newCatNameEn.trim()
     const { data, error } = await supabase
       .from('product_categories')
-      .insert({ name: newCatName.trim(), weight_g: weight, sort_order: maxOrder + 1 })
+      // The English name only when given, so adding works before the migration.
+      .insert({ name: newCatName.trim(), weight_g: weight, sort_order: maxOrder + 1, ...(nameEn ? { name_en: nameEn } : {}) })
       .select()
       .single()
 
-    if (error) return toast.error(error.message)
+    if (error) return toast.error(categoryError(error))
 
     setCategories((prev) => [...prev, data as ProductCategory])
     setNewCatName('')
+    setNewCatNameEn('')
     setNewCatWeight('')
     toast.success('Tipo de produto adicionado')
   }
@@ -256,13 +273,15 @@ export function ShippingManager({
         <div>
           <p className="text-sm font-semibold text-[#0D0D0D] mb-1">Tipos de Produto</p>
           <p className="text-[13px] text-gray-600">
-            O peso de cada tipo é usado para calcular automaticamente o custo de envio.
+            O peso de cada tipo é usado para calcular automaticamente o custo de envio. O nome aparece no
+            filtro da Loja: no site em inglês, o nome em inglês; enquanto estiver vazio, o português.
           </p>
         </div>
 
         <div className="border border-gray-200 rounded-sm overflow-hidden">
-          <div className="grid grid-cols-[1fr_110px_auto] gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+          <div className="grid grid-cols-[1fr_1fr_90px_auto] gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
             <span className={labelClass}>Nome</span>
+            <span className={labelClass}>Nome em inglês</span>
             <span className={labelClass}>Peso (g)</span>
             <span className="w-[104px]" />
           </div>
@@ -279,18 +298,30 @@ export function ShippingManager({
             return (
               <div
                 key={c.id}
-                className="grid grid-cols-[1fr_110px_auto] gap-3 px-4 py-2.5 border-b border-gray-100 last:border-0 items-center bg-white"
+                className="grid grid-cols-[1fr_1fr_90px_auto] gap-3 px-4 py-2.5 border-b border-gray-100 last:border-0 items-center bg-white"
               >
                 <Input
                   value={d.name}
+                  aria-label="Nome"
                   onChange={(e) =>
                     setCatDrafts((prev) => ({ ...prev, [c.id]: { ...d, name: e.target.value } }))
                   }
                   className={`${inputClass} h-9`}
                 />
+                {/* Outlined while empty, as on Tags, so a missing one is seen. */}
+                <Input
+                  value={d.name_en}
+                  aria-label="Nome em inglês"
+                  placeholder={c.name}
+                  onChange={(e) =>
+                    setCatDrafts((prev) => ({ ...prev, [c.id]: { ...d, name_en: e.target.value } }))
+                  }
+                  className={`${inputClass} h-9 ${d.name_en.trim() ? '' : 'border-amber-300'}`}
+                />
                 <Input
                   type="number"
                   min="1"
+                  aria-label="Peso (g)"
                   value={d.weight_g}
                   onChange={(e) =>
                     setCatDrafts((prev) => ({ ...prev, [c.id]: { ...d, weight_g: e.target.value } }))
@@ -319,13 +350,29 @@ export function ShippingManager({
           })}
         </div>
 
+        {withoutEnglish > 0 && (
+          <p className="text-xs text-amber-700">
+            {withoutEnglish === 1 ? '1 tipo ainda não tem' : `${withoutEnglish} tipos ainda não têm`} nome em inglês
+            (no site em inglês aparece o nome em português).
+          </p>
+        )}
+
         <form onSubmit={addCategory} className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1.5 flex-1 min-w-[180px]">
+          <div className="space-y-1.5 flex-1 min-w-[160px]">
             <Label className={labelClass}>Novo tipo</Label>
             <Input
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
               placeholder="ex. Chapéu"
+              className={`${inputClass} h-9`}
+            />
+          </div>
+          <div className="space-y-1.5 flex-1 min-w-[160px]">
+            <Label className={labelClass}>Em inglês (opcional)</Label>
+            <Input
+              value={newCatNameEn}
+              onChange={(e) => setNewCatNameEn(e.target.value)}
+              placeholder="ex. Hat"
               className={`${inputClass} h-9`}
             />
           </div>

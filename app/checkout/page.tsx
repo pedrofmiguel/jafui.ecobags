@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useCartStore } from '@/lib/stores/cart'
+import { useIsMounted } from '@/lib/hooks/useIsMounted'
+import { OpeningSaved } from '@/components/ui/OpeningSaved'
 import { countryOptions, HOME_COUNTRY } from '@/lib/countries'
 import { addressFormat, normalizePostcode, postcodeFits } from '@/lib/address'
 import { crossesCustoms, zoneFor } from '@/lib/shipping-zones'
@@ -27,6 +29,9 @@ type ShippingMethod = 'mail' | 'pickup'
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore()
+  // The saved cart is the browser's: until it has been read, the page says
+  // it is opening rather than that the cart is empty (components/ui/OpeningSaved).
+  const mounted = useIsMounted()
   const { t, locale } = useT()
   const [submitted, setSubmitted] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
@@ -318,6 +323,8 @@ export default function CheckoutPage() {
   const fieldMark = (required: boolean) =>
     required ? ' *' : <span className="text-ink-muted"> {t.checkout.optional}</span>
 
+  if (!mounted) return <OpeningSaved title={t.checkout.title} message={t.cart.loading} />
+
   if (items.length === 0 && !submitted) {
     return (
       <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
@@ -493,7 +500,7 @@ export default function CheckoutPage() {
                         {price}
                       </p>
                     </div>
-                    <p className="text-[12px] leading-[1.5] text-ink-faint">{desc}</p>
+                    <p className="text-[12px] leading-[1.5] text-ink-muted">{desc}</p>
                   </label>
                 )
               })}
@@ -676,8 +683,8 @@ export default function CheckoutPage() {
             </p>
           </section>
 
-          {/* Phones: the summary comes after the form, far below this
-              button, so the total is repeated here, where the order is placed. */}
+          {/* Phones: the summary is above the form, far from this button,
+              so the total is repeated here, where the order is placed. */}
           <div className="lg:hidden flex items-baseline justify-between gap-4 border-t border-ink pt-5">
             <span className="text-[14px] text-ink">{t.checkout.total}</span>
             <div className="text-right">
@@ -716,8 +723,12 @@ export default function CheckoutPage() {
           </div>
         </form>
 
-        {/* ── Order summary ── */}
-        <aside className="lg:col-span-4 lg:col-start-9">
+        {/* ── Order summary ──
+            On a phone it comes first, above the form, so what is being
+            ordered is seen before "Fazer pedido"; after the form it sat far
+            below the button. Only the look moves: a screen reader and the
+            Tab key still go through the form first, as before. */}
+        <aside className="order-first lg:order-none lg:col-span-4 lg:col-start-9">
           <div className="border-t border-ink pt-10">
             <p className={section}>{t.checkout.orderSummary}</p>
 
@@ -748,7 +759,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-8 pt-6 border-t border-border">
-              <p className="text-[11px] text-ink-faint mb-3">{t.checkout.coupon}</p>
+              <p className="text-[12px] text-ink-muted mb-3">{t.checkout.coupon}</p>
               {appliedCoupon ? (
                 <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
                   <span className="text-[14px] text-ink uppercase truncate">{appliedCoupon.code}</span>

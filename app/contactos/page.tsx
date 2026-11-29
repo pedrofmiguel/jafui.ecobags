@@ -78,9 +78,13 @@ export default function ContactosPage() {
     toast.success(t.contact.sentToast)
   }
 
+  // 16px text: under 16px, Safari on iPhone zooms the page in on every
+  // field it focuses (the checkout's fields are 16px for the same reason).
+  // The labels as the checkout's, 13px in ink: at 11px in grey they were
+  // hard to read.
   const field =
-    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[14px] text-ink outline-none transition-colors duration-150'
-  const label = 'block text-[11px] text-ink-muted mb-2'
+    'w-full bg-transparent border-0 border-b border-border focus:border-ink pb-2 text-[16px] text-ink outline-none transition-colors duration-150'
+  const label = 'block text-[13px] text-ink mb-2'
 
   return (
     <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-28">
@@ -179,12 +183,12 @@ export default function ContactosPage() {
 
         <aside className="lg:col-span-4 lg:col-start-9">
           <div className="border-t border-border pt-10">
-            <p className="text-[11px] text-ink-faint mb-6">{t.contact.findUs}</p>
+            <p className="text-[12px] text-ink-muted mb-6">{t.contact.findUs}</p>
 
             <ul className="space-y-5">
               {socialLinks(t).map(({ label: name, handle, href, mail }) => (
                 <li key={href}>
-                  <p className="text-[11px] text-ink-faint mb-1">{name}</p>
+                  <p className="text-[12px] text-ink-muted mb-1">{name}</p>
                   <a
                     href={href}
                     target={mail ? undefined : '_blank'}

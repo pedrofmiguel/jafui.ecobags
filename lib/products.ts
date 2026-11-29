@@ -13,6 +13,14 @@ export function productName(item: { name: string; name_en?: string | null }, loc
 }
 
 /**
+ * A product type's name in the site's language (the Loja's type filter):
+ * the same rule as a product's, English when it has one.
+ */
+export function categoryName(category: { name: string; name_en?: string | null }, locale: Locale): string {
+  return productName(category, locale)
+}
+
+/**
  * A variant's gallery, tolerating rows written before galleries existed.
  *
  * `images` is authoritative; the singular `image` is only consulted when it
