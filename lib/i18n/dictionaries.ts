@@ -76,6 +76,10 @@ const pt = {
     collectionProducts: 'Produtos desta coleção',
     /* Over the row of other pieces at the foot of a piece's page. */
     related: 'Também podes gostar',
+    /* On a phone, under the first 14 colours or options of a piece that has more. {count} is how many in all. */
+    allColours: 'Ver todas as cores ({count})',
+    allOptions: 'Ver todas as opções ({count})',
+    fewerOptions: 'Ver menos',
   },
   wishlist: {
     savedLabel: 'Itens guardados',
@@ -474,6 +478,9 @@ const en: Dictionary = {
     nextImage: 'Next image',
     collectionProducts: 'Products in this collection',
     related: 'You may also like',
+    allColours: 'See all colours ({count})',
+    allOptions: 'See all options ({count})',
+    fewerOptions: 'Show fewer',
   },
   wishlist: {
     savedLabel: 'Saved items',

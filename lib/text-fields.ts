@@ -161,6 +161,17 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.savedToWishlist', label: 'Mensagem quando o cliente carrega no coração' },
       { key: 'product.removedFromWishlist', label: 'Mensagem quando o cliente tira o coração' },
       { key: 'product.related', label: 'Título das outras peças, no fim da página' },
+      {
+        key: 'product.allColours',
+        label: 'No telemóvel, por baixo das primeiras 14 cores de uma peça que tem mais («Ver todas as cores (20)»)',
+        help: '{count} é o número de cores. Num computador aparecem todas as cores e este link não aparece.',
+      },
+      {
+        key: 'product.allOptions',
+        label: 'O mesmo, quando as opções não são cores (números, tecidos)',
+        help: '{count} é o número de opções.',
+      },
+      { key: 'product.fewerOptions', label: 'O mesmo link, depois de abertas todas as opções' },
     ],
   },
   {

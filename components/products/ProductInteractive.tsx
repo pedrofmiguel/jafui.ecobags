@@ -7,6 +7,7 @@ import { useCartDrawer } from '@/lib/stores/ui'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { useT } from '@/components/i18n/I18nProvider'
+import { interpolate } from '@/lib/i18n/dictionaries'
 import { Heart, ArrowLeft, Check } from 'lucide-react'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { ProductGallery } from '@/components/products/ProductGallery'
@@ -15,6 +16,14 @@ import { galleryFor, isSoldOut, productName, sortVariants, variantAvailable } fr
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
+
+/**
+ * The most options a phone shows before "Ver todas as cores (20)": two rows
+ * of seven, what fits across a phone at 44px each. More than that and the
+ * colours pushed the photograph off the screen before the name of the one
+ * chosen. With a mouse, beside the photograph, every option shows.
+ */
+const PHONE_MAX_OPTIONS = 14
 
 interface ProductInteractiveProps {
   product: Product
@@ -58,6 +67,8 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
   )
   // Which photograph is open large, or null when none is.
   const [viewing, setViewing] = useState<number | null>(null)
+  // Option groups opened past PHONE_MAX_OPTIONS on a phone, by type.
+  const [allShown, setAllShown] = useState<Record<string, boolean>>({})
 
   const { addItem: addToCart } = useCartStore()
   const openCart = useCartDrawer((s) => s.setOpen)
@@ -230,6 +241,13 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                   // choice. Longer names keep wrapping as they fit.
                   const rows = Math.ceil(items.length / 7)
                   const asGrid = !asSwatches && rows > 1 && items.every((v) => v.value.trim().length <= 3)
+                  // On a phone, past PHONE_MAX_OPTIONS the rest wait behind
+                  // "Ver todas…" until opened. The chosen one always shows.
+                  const overflow = items.length > PHONE_MAX_OPTIONS
+                  const open = Boolean(allShown[type])
+                  const groupId = `options-${type.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+                  const tucked = (i: number, isSelected: boolean) =>
+                    overflow && !open && i >= PHONE_MAX_OPTIONS && !isSelected ? 'max-lg:hidden' : ''
 
                   return (
                     <div key={type}>
@@ -250,6 +268,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                           round the first dot, so the dot lines up with the
                           name above. */}
                       <div
+                        id={groupId}
                         role="group"
                         aria-label={items[0]?.label || type}
                         className={
@@ -261,7 +280,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                         }
                         style={asGrid ? { gridTemplateColumns: `repeat(${Math.ceil(items.length / rows)}, 2.75rem)` } : undefined}
                       >
-                        {items.map((v) => {
+                        {items.map((v, i) => {
                           const isSelected = selectedVariant?.id === v.id
                           const outOfStock = !variantAvailable(v)
 
@@ -277,7 +296,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                                 title={v.value}
                                 className={`group grid place-items-center size-11 transition-[scale] duration-150 active:scale-[0.92] ${
                                   outOfStock ? 'cursor-not-allowed' : ''
-                                }`}
+                                } ${tucked(i, isSelected)}`}
                               >
                                 {/* 32px on a phone, 28px with a mouse. */}
                                 <span
@@ -301,7 +320,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                               onClick={() => !outOfStock && handleVariantChange(v)}
                               disabled={outOfStock}
                               aria-pressed={isSelected}
-                              className={`group inline-flex items-center min-h-11 text-[14px] leading-none transition-[color,scale] duration-150 active:scale-[0.96] ${
+                              className={`group inline-flex items-center min-h-11 text-[14px] leading-none transition-[color,scale] duration-150 active:scale-[0.96] ${tucked(i, isSelected)} ${
                                 asGrid ? 'w-11' : ''
                               } ${
                                 outOfStock
@@ -328,6 +347,21 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                           )
                         })}
                       </div>
+
+                      {/* Phones only: the way to the rest, and back. */}
+                      {overflow && (
+                        <button
+                          type="button"
+                          onClick={() => setAllShown((s) => ({ ...s, [type]: !open }))}
+                          aria-expanded={open}
+                          aria-controls={groupId}
+                          className="lg:hidden inline-flex items-center min-h-11 text-[13px] text-ink underline underline-offset-4 hover:text-ink-muted active:opacity-50 transition-[color,opacity] duration-150"
+                        >
+                          {open
+                            ? t.product.fewerOptions
+                            : interpolate(asSwatches ? t.product.allColours : t.product.allOptions, { count: items.length })}
+                        </button>
+                      )}
 
                       {chosen && chosen.price_modifier !== 0 && (
                         <p className="text-[12px] text-ink-muted mt-2.5 tabular-nums">
