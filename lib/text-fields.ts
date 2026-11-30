@@ -133,6 +133,8 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'shop.all', label: 'Opção do filtro que mostra todas as peças' },
       { key: 'shop.clearFilters', label: 'Botão para tirar o filtro' },
       { key: 'shop.seeCollection', label: 'Link para ver a coleção inteira' },
+      { key: 'shop.readMore', label: 'Botão por baixo de uma descrição de coleção comprida, para a ler toda («Ver mais»)' },
+      { key: 'shop.readLess', label: 'O mesmo botão com a descrição aberta, para a encolher («Ver menos»)' },
       { key: 'shop.looseTitle', label: 'Título das peças que não estão em nenhuma coleção' },
       { key: 'shop.oneProduct', label: 'Número de peças, quando é só uma («1 produto»)' },
       { key: 'shop.manyProducts', label: 'Número de peças, quando são várias («3 produtos»)' },

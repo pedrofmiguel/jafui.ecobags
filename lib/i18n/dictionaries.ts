@@ -115,6 +115,9 @@ const pt = {
   },
   shop: {
     seeCollection: 'Ver toda a coleção',
+    /* Under a coleção's description on the Loja and the front page, when it runs long. */
+    readMore: 'Ver mais',
+    readLess: 'Ver menos',
     looseTitle: 'Outras peças',
     all: 'Todos',
     productTypes: 'Tipo',
@@ -522,6 +525,8 @@ const en: Dictionary = {
   },
   shop: {
     seeCollection: 'See the whole collection',
+    readMore: 'See more',
+    readLess: 'See less',
     looseTitle: 'Other pieces',
     all: 'All',
     productTypes: 'Type',

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { ProductCard } from './ProductCard'
+import { CollectionDescription } from './CollectionDescription'
 import { collectionDescription } from '@/lib/products'
 import type { Locale } from '@/lib/i18n/dictionaries'
 import type { Collection, Product } from '@/types'
@@ -60,9 +61,11 @@ export function CollectionRow({
         // Read as body text, not a caption: at 14px in a 34ch column her
         // descriptions were small and ran long. Wider as it grows, so a long
         // one does not get much taller. A step larger again on a computer.
-        <p className={`mt-6 text-[16px] sm:text-[18px] lg:text-[20px] leading-[1.55] max-w-[52ch] whitespace-pre-line ${s.text}`}>
-          {description}
-        </p>
+        // A long one is cut to its first lines, with "Ver mais".
+        // The size is set here, so the measure (in ch) is of the text's type.
+        <div className="mt-6 max-w-[62ch] text-[16px] sm:text-[18px] lg:text-[20px] leading-[1.55]">
+          <CollectionDescription text={description} className={s.text} buttonClassName={s.link} />
+        </div>
       )}
 
       <div className={`mt-12 grid ${COLUMNS[preview] ?? COLUMNS[4]} gap-x-5 gap-y-10 items-start`}>
