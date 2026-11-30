@@ -717,7 +717,8 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'email.sentSubject', label: EMAIL_SUBJECT },
           { key: 'email.sentTitleMail', label: 'Título, quando foi enviada por correio' },
           { key: 'email.sentTitlePickup', label: 'Título, quando foi entregue em mãos' },
-          { key: 'email.sentMessage', label: EMAIL_MESSAGE },
+          { key: 'email.sentMessageMail', label: 'Mensagem, quando foi enviada por correio (logo a seguir ao «Olá …»)' },
+          { key: 'email.sentMessage', label: 'Mensagem, quando foi entregue em mãos (logo a seguir ao «Olá …»)' },
           {
             key: 'email.sentTracking',
             label: 'Frase com o número de seguimento (por baixo da mensagem)',
