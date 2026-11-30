@@ -6,14 +6,13 @@ import { ShopButton } from '@/components/ui/ShopButton'
 
 /**
  * The drawings set inline in the sentence, by slot (the dictionary's
- * [cortina], [sofa] and [tua], named after where they first sat), each in
- * the colour of the block it replaced: a sheet in rust, curtains drawn
- * open in olive, a sofa in ochre. Traced from the client's artwork, all on
- * the same canvas, and sized in em so they scale with the type.
+ * [cortina], [sofa] and [tua]), in the order the client set (30 Nov 2026):
+ * curtains drawn open in olive, a sofa in ochre, then a sheet in rust.
+ * Traced from her artwork, all on the same canvas, and sized in em so they
+ * scale with the type.
  */
 const ICONS: Record<string, { label: string; width: number; height: number; color: string; d: string }> = {
-  cortina: { label: 'lençol', width: 2780, height: 1496, color: 'var(--color-jf-rust)', d: 'M0 0H2780V1496H0Z' },
-  sofa: {
+  cortina: {
     label: 'cortina',
     width: 2780,
     height: 1496,
@@ -21,13 +20,14 @@ const ICONS: Record<string, { label: string; width: number; height: number; colo
     // Two panels with the window between them, wider at the foot.
     d: 'M0 0H1208L928 1496H0ZM1572 0H2780V1496H1852Z',
   },
-  tua: {
+  sofa: {
     label: 'sofá',
     width: 2780,
     height: 1484,
     color: 'var(--color-jf-ochre)',
     d: 'M404 1484L344 1477L287 1462L227 1436L179 1407L132 1368L93 1325L58 1274L30 1217L12 1161L2 1101L0 990L2 936L10 860L23 787L42 714L67 640L96 572L131 505L172 440L209 389L258 330L311 276L366 227L424 183L482 145L543 111L609 80L682 52L754 31L824 16L895 6L970 0L1810 0L1885 6L1956 16L2026 31L2098 52L2171 80L2237 111L2298 145L2356 183L2414 227L2469 276L2522 330L2571 389L2608 440L2649 505L2684 572L2713 640L2738 714L2757 787L2770 860L2778 936L2780 990L2778 1101L2768 1161L2750 1217L2722 1274L2687 1325L2648 1368L2601 1407L2553 1436L2493 1462L2436 1477L2376 1484Z',
   },
+  tua: { label: 'lençol', width: 2780, height: 1496, color: 'var(--color-jf-rust)', d: 'M0 0H2780V1496H0Z' },
 }
 /** The drawings' height, in em of the sentence's type. */
 const ICON_HEIGHT = 0.84
@@ -40,13 +40,15 @@ const ICON_HEIGHT = 0.84
 const MAX_HEIGHT_SHARE = 0.72
 const MAX_SIZE = 240
 
-type Token = { kind: 'word'; text: string; muted: boolean } | { kind: 'slot'; name: string }
+/** `glued`: written straight after what comes before it, with no space between ("[cortina],"). */
+type Token = ({ kind: 'word'; text: string; muted: boolean } | { kind: 'slot'; name: string }) & { glued?: boolean }
 
 /**
  * Reads the statement as the dictionary writes it: `[name]` is a slot,
  * `{words}` are muted, everything else is words. Kept as one string per
  * language so the sentence can be translated without the code knowing its
- * grammar.
+ * grammar. A comma or full stop typed right after a slot stays against it,
+ * as she wrote it, instead of standing a space away ("curtain ▮ ,").
  */
 function tokenize(line: string): Token[] {
   return line
@@ -59,7 +61,7 @@ function tokenize(line: string): Token[] {
       return text
         .trim()
         .split(/\s+/)
-        .map((word) => ({ kind: 'word', text: word, muted }))
+        .map((word, i) => ({ kind: 'word', text: word, muted, glued: i === 0 && !muted && /^\S/.test(part) }))
     })
 }
 
@@ -138,7 +140,7 @@ export function HomeStatement({ text, cta }: { text: string; cta: string }) {
                 <span key={l} className="jf-statement-line block w-max whitespace-nowrap">
                   {tokenize(line).map((token, i) => (
                     <Fragment key={i}>
-                      {i > 0 && ' '}
+                      {i > 0 && !token.glued && ' '}
                       {token.kind === 'word' ? (
                         <span className={token.muted ? 'text-jf-ink-muted' : undefined}>{token.text}</span>
                       ) : (
