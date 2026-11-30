@@ -11,6 +11,7 @@
     "migrate:prod": "tsx scripts/migrate-dev-to-prod.ts",
     "photos:recompress": "tsx scripts/recompress-photos.ts",
     "photos:cleanup": "tsx scripts/storage-cleanup.ts",
+    "snapshot": "tsx scripts/snapshot-catalogue.ts",
     "address-formats": "tsx scripts/fetch-address-formats.ts"
   },
   "dependencies": {

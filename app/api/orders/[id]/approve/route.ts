@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/resend'
 import { approvedEmail, emailText, emailSubject, orderLocale } from '@/lib/email-templates'
 import { linesInLanguage } from '@/lib/order-email'
 import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
+import { reachableSiteUrl } from '@/lib/order-payments'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -38,8 +39,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // site's public address. NEXT_PUBLIC_SITE_URL when set; otherwise the
   // address the order was approved from, which is the live site (it used to
   // fall back to localhost, where SumUp can reach nothing and the customer
-  // lands on a page that does not exist).
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).replace(/\/$/, '')
+  // lands on a page that does not exist). Taken past the site's own
+  // redirects, which SumUp does not follow (jafui.store → www.jafui.store).
+  const siteUrl = await reachableSiteUrl((process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).replace(/\/$/, ''))
   if (/localhost|127\.0\.0\.1/.test(siteUrl)) {
     console.warn(`Approving with site address ${siteUrl}: SumUp cannot report this payment back.`)
   }

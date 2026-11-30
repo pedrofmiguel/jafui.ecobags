@@ -87,6 +87,33 @@ export async function confirmSumUpPayment(
 }
 
 /**
+ * The site's address as SumUp must call it: after the site's own redirects.
+ *
+ * SumUp posts its notification to the checkout's return_url and does not
+ * follow redirects. jafui.store answers with a 308 to www.jafui.store, so
+ * every notification sent to the bare domain was lost and no payment was
+ * ever marked paid on its own (found 30 Nov 2026). This asks the webhook
+ * address once (a GET with nothing in it, which the webhook ignores) and
+ * follows any redirect to where it ends. If the site cannot be reached, the
+ * address is used as given.
+ */
+export async function reachableSiteUrl(siteUrl: string): Promise<string> {
+  let url = `${siteUrl}/api/webhooks/sumup`
+  for (let hop = 0; hop < 3; hop++) {
+    try {
+      const res = await fetch(url, { method: 'GET', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(4000) })
+      const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null
+      if (!location) break
+      url = new URL(location, url).toString()
+    } catch {
+      break
+    }
+  }
+  const final = new URL(url)
+  return final.pathname.endsWith('/api/webhooks/sumup') ? final.origin : siteUrl
+}
+
+/**
  * Puts a returned or cancelled order's pieces back on sale: one more of each variant (or
  * of the product, when it has none), the variant switched back on. Returns
  * how many pieces went back.
