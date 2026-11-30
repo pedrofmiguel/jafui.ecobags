@@ -128,7 +128,7 @@ export function Navbar() {
     }
   }, [menuOpen])
 
-  if (pathname === '/paused' || pathname === '/coming-soon') return null
+  if (pathname === '/paused' || pathname === '/coming-soon' || pathname === '/entrar') return null
 
   const cartCount = mounted ? cartTotal : 0
   const wishCount = mounted ? wishlistTotal : 0

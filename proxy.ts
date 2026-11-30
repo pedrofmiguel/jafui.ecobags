@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { canOpen, roleFor } from '@/lib/staff'
+import { hasPreview, PREVIEW_COOKIE, PREVIEW_MARK } from '@/lib/preview'
 
 function makeSupabase(request: NextRequest, response: NextResponse) {
   return createServerClient(
@@ -60,6 +61,7 @@ export async function proxy(request: NextRequest) {
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/paused') &&
     !pathname.startsWith('/coming-soon') &&
+    !pathname.startsWith('/entrar') &&
     !pathname.startsWith('/api')
 
   if (isPublic) {
@@ -74,6 +76,18 @@ export async function proxy(request: NextRequest) {
     // A failed query leaves settings null, which keeps the site live rather
     // than locking everyone out.
     const mode = settings?.site_mode ?? (settings?.is_paused ? 'paused' : 'active')
+
+    // Test mode (lib/preview.ts): whoever typed the password at /entrar
+    // sees the shop as if it were open.
+    if (mode !== 'active' && (await hasPreview(request.cookies.get(PREVIEW_COOKIE)?.value))) {
+      return response
+    }
+    // Open to everyone: test mode has nothing left to open, so it ends,
+    // and its badge with it. Only on a real answer, never a failed query.
+    if (settings && mode === 'active' && request.cookies.has(PREVIEW_MARK)) {
+      response.cookies.delete(PREVIEW_COOKIE)
+      response.cookies.delete(PREVIEW_MARK)
+    }
 
     if (mode === 'coming_soon') {
       return NextResponse.redirect(new URL('/coming-soon', request.url))

@@ -4,6 +4,7 @@ import { Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { ConditionalShell } from '@/components/layout/ConditionalShell'
 import { PauseWatcher } from '@/components/layout/PauseWatcher'
+import { PreviewBadge } from '@/components/layout/PreviewBadge'
 import { Toaster } from '@/components/ui/sonner'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 import { I18nProvider } from '@/components/i18n/I18nProvider'
@@ -71,6 +72,7 @@ export default async function RootLayout({
           <Toaster />
           <CookieBanner />
           <PauseWatcher />
+          <PreviewBadge />
         </I18nProvider>
       </body>
     </html>
