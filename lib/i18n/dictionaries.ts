@@ -551,7 +551,7 @@ const en: Dictionary = {
       cta: 'Visit the shop',
       scroll: 'Scroll down',
     },
-    statement: "I've been a sofa [sofa],\na set of sheets [lencol] and a curtain [cortina].\nNow I can be yours.",
+    statement: "I've been a sofa [sofa],\na set of sheets [lencol]\nand a curtain [cortina].\nNow I can be yours.",
   },
   checkout: {
     eyebrow: 'Almost there',
