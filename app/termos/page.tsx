@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { getT } from '@/lib/i18n/server'
 import { LegalPage } from '@/components/legal/LegalPage'
-import { legalVars, termsSections } from '@/lib/legal'
+import { legalVars, termsSections, TERMS_LIVE } from '@/lib/legal'
 
 export const revalidate = 60
 
@@ -11,6 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TermsPage() {
+  // Hidden until its text is ready (lib/legal.ts).
+  if (!TERMS_LIVE) notFound()
   const t = await getT()
   return (
     <LegalPage

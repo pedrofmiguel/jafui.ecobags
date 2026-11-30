@@ -507,7 +507,8 @@ export const TEXT_GROUPS: TextGroup[] = [
   {
     id: 'termos',
     title: 'Termos e condições',
-    where: 'A página dos Termos e condições, com link no rodapé e por baixo do botão de fazer o pedido.',
+    where:
+      'A página dos Termos e condições, com link no rodapé e por baixo do botão de fazer o pedido. Está escondida por agora: o texto guarda-se, mas a página e os links não aparecem no site.',
     fields: [
       ...inPart({ title: 'Topo da página' }, [
         { key: 'terms.title', label: 'Título' },

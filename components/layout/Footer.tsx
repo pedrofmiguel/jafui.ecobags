@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { socialLinks } from '@/lib/social'
-import { CARE_PATH, COMPLAINTS_BOOK_URL, PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
+import { CARE_PATH, COMPLAINTS_BOOK_URL, PRIVACY_PATH, TERMS_LIVE, TERMS_PATH } from '@/lib/legal'
 
 /**
  * A footer link. On a phone each one is 44px tall, the size a finger can
@@ -76,9 +76,11 @@ export function Footer() {
           <Link href={CARE_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
             {t.footer.care}
           </Link>
-          <Link href={TERMS_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
-            {t.footer.terms}
-          </Link>
+          {TERMS_LIVE && (
+            <Link href={TERMS_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
+              {t.footer.terms}
+            </Link>
+          )}
           <Link href={PRIVACY_PATH} className={`${LINK} sm:py-2 text-[12px]`}>
             {t.footer.privacy}
           </Link>

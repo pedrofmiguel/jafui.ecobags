@@ -23,7 +23,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatPrice } from '@/lib/format'
 import { productName } from '@/lib/products'
-import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal'
+import { consentText, PRIVACY_PATH, TERMS_LIVE, TERMS_PATH } from '@/lib/legal'
 
 type ShippingMethod = 'mail' | 'pickup'
 
@@ -703,10 +703,14 @@ export default function CheckoutPage() {
             </button>
 
             {/* The terms the order is placed under, one click away. [termos]
-                and [privacidade] in her text are where the links go. */}
+                and [privacidade] in her text are where the links go. While
+                the terms are hidden, consentText takes their part out; a
+                wording it does not recognise keeps the name, unlinked. */}
             <p className="text-[12px] text-ink-muted leading-[1.6]">
-              {t.checkout.consent.split(/(\[termos\]|\[privacidade\])/).map((part, i) =>
-                part === '[termos]' || part === '[privacidade]' ? (
+              {consentText(t.checkout.consent).split(/(\[termos\]|\[privacidade\])/).map((part, i) =>
+                part === '[termos]' && !TERMS_LIVE ? (
+                  t.checkout.consentTerms
+                ) : part === '[termos]' || part === '[privacidade]' ? (
                   <Link
                     key={i}
                     href={part === '[termos]' ? TERMS_PATH : PRIVACY_PATH}

@@ -18,6 +18,22 @@ const TERMS_SECTIONS = [
 
 export const PRIVACY_PATH = '/privacidade'
 export const TERMS_PATH = '/termos'
+/**
+ * Whether the Termos e condições page is on the site. Off since 30 Nov 2026,
+ * at the client's request, until its text is ready: /termos answers "not
+ * found", the footer leaves its link out, and the line under the order
+ * button names only the privacy policy. The text stays editable in Textos.
+ */
+export const TERMS_LIVE = false
+
+/**
+ * The line under the order button. While the terms are hidden, the part
+ * that names them goes: "aceitas os [termos] e a [privacidade]" becomes
+ * "aceitas a [privacidade]", in either language.
+ */
+export function consentText(text: string): string {
+  return TERMS_LIVE ? text : text.replace(/\b(?:os|the)\s+\[termos\]\s+(?:e|and)\s+/i, '')
+}
 /** Not small print, but linked beside it in the footer. */
 export const CARE_PATH = '/instrucoes-de-lavagem'
 /** The Livro de Reclamações Eletrónico, which every shop in Portugal must link to. */
