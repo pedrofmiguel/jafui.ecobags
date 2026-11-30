@@ -50,7 +50,11 @@ export const EMAIL_TEXT_DEFAULTS = {
   sentSubject: 'A tua encomenda seguiu viagem | Jafui Ecobags',
   sentTitleMail: 'Encomenda Enviada',
   sentTitlePickup: 'Encomenda Entregue',
-  sentMessage: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
+  // Two messages: sentMessage for an order handed over in person (the one
+  // email there was, kept under its old key so her saved text stays put),
+  // sentMessageMail for one sent by post (since 30 Nov 2026).
+  sentMessage: 'A tua encomenda está pronta para ser recolhida no local acordado por e-mail! Estamos à tua espera!',
+  sentMessageMail: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
   // Only when she typed the tracking number as she marked it sent.
   sentTracking: 'Número de seguimento: {seguimento}',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
@@ -109,7 +113,8 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   sentSubject: 'Your order is on its way | Jafui Ecobags',
   sentTitleMail: 'Order shipped',
   sentTitlePickup: 'Order delivered',
-  sentMessage: 'Your order has left the atelier! You will receive it soon.',
+  sentMessage: 'Your order is ready to be collected from the location agreed by email! We’re looking forward to seeing you!',
+  sentMessageMail: 'Your order has already left the studio! You’ll be receiving it soon.',
   sentTracking: 'Tracking number: {seguimento}',
   sentClosing: 'Thank you for supporting handmade work and the reuse of fabrics.',
   declinedSubject: 'An update on your order | Jafui Ecobags',
@@ -393,8 +398,9 @@ export function sentEmail({
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
   const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
+  const message = isMail ? text.sentMessageMail : text.sentMessage
   const body = `
-    ${opening(heading, text.sentMessage, text)}
+    ${opening(heading, message, text)}
     ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.sentTracking)}</p>` : ''}
     ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.sentClosing)}
