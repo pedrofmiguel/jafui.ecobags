@@ -145,11 +145,17 @@ const variantKey = (v: Row) => `${v.type ?? ''}\u0000${String(v.value ?? '').tri
  * Pairs a product's dev variants with its prod ones: same group and option,
  * each prod variant used once, since two one-of-a-kind pieces can both be
  * "Azul". What prod has left over is no longer on dev.
+ *
+ * One that is on comes first: prod can hold the same option twice, an old
+ * one switched off and the one for sale, and pairing with the old one would
+ * keep that off and switch the one for sale off too. Rows come back in no
+ * set order, so this must not be left to chance.
  */
 function pairVariants(ours: Row[], theirs: Row[]) {
   const free = [...theirs]
   const pairs = ours.map((v) => {
-    const i = free.findIndex((t) => variantKey(t) === variantKey(v))
+    const on = free.findIndex((t) => variantKey(t) === variantKey(v) && t.is_active !== false)
+    const i = on >= 0 ? on : free.findIndex((t) => variantKey(t) === variantKey(v))
     return { v, match: i >= 0 ? free.splice(i, 1)[0] : undefined }
   })
   return { pairs, leftover: free }
