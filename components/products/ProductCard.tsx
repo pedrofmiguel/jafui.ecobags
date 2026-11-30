@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Heart } from 'lucide-react'
@@ -42,6 +42,19 @@ const MAX_DOTS = 5
  * A second photograph for the hover: the product's next one, or else the
  * first photograph of a variant that is not the one already showing.
  */
+/** The most photographs a card swipes through on a phone. */
+const MAX_SWIPE = 5
+
+/**
+ * The photographs a card swipes through on a phone: the piece's own, then
+ * the first of each colour in the dots' order, without repeats, at most
+ * MAX_SWIPE.
+ */
+function swipePhotos(product: Product, first: string | null, variants: ProductVariant[]): string[] {
+  const all = [first, ...product.images.slice(1), ...variants.map((v) => variantImages(v)[0])]
+  return [...new Set(all.filter((src): src is string => Boolean(src)))].slice(0, MAX_SWIPE)
+}
+
 function secondPhoto(product: Product, first: string | null): string | null {
   const candidates = [...product.images.slice(1), ...(product.variants ?? []).map((v) => variantImages(v)[0])]
   return candidates.find((src) => src && src !== first) ?? null
@@ -75,6 +88,16 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
   // A piece with one option has nothing to choose, so no lone dot.
   const dots = variants.length > 1 && variants.some((v) => v.color) ? variants : []
   const second = soldOut ? null : secondPhoto(product, image)
+  // On a phone, which has no pointer to come over the card, the photograph
+  // swipes sideways instead (client, 30 Nov 2026). A sold piece keeps its one.
+  const photos = soldOut || !image ? [] : swipePhotos(product, image, variants)
+  const swipes = photos.length > 1
+  // The other photographs are only fetched once a finger first touches the
+  // card, as a mouse arms the second one: their frames are there from the
+  // start, so the track can be swiped at once.
+  const [touched, setTouched] = useState(false)
+  const [shown, setShown] = useState(0)
+  const track = useRef<HTMLDivElement>(null)
 
   // The second photograph is only fetched once a pointer first comes over
   // the card, so a page of cards does not download every piece twice.
@@ -110,7 +133,36 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
     >
       <Link href={href} className="block">
         <div className={`relative aspect-[4/3] overflow-hidden ${s.well}`}>
-          {image ? (
+          {image && swipes ? (
+            // The browser's own sideways scroll, snapping a photograph at a
+            // time; a tap that does not swipe still opens the piece. With a
+            // mouse it cannot scroll, and the hover shows the second one.
+            <div
+              ref={track}
+              onTouchStart={() => setTouched(true)}
+              onScroll={() => {
+                const el = track.current
+                if (el?.clientWidth) setShown(Math.round(el.scrollLeft / el.clientWidth))
+              }}
+              className="absolute inset-0 flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory scrollbar-none [@media(hover:hover)]:overflow-hidden"
+            >
+              {photos.map((src, i) => (
+                <div key={src} aria-hidden={i > 0 ? true : undefined} className="relative w-full h-full shrink-0 snap-center snap-always">
+                  {(i === 0 || touched) && (
+                    <Image
+                      src={src}
+                      alt={i === 0 ? name : ''}
+                      fill
+                      loading={i === 0 ? undefined : 'eager'}
+                      sizes="(max-width: 768px) 50vw, 25vw"
+                      draggable={false}
+                      className="object-cover select-none transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.03]"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : image ? (
             <Image
               src={image}
               alt={name}
@@ -148,6 +200,21 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
               sizes="(max-width: 768px) 50vw, 25vw"
               className="object-cover scale-[1.03]"
             />
+          )}
+
+          {/* Where the swipe is: one small dot per photograph, phones only,
+              on a pale pill so they read on a dark photograph as on a light one. */}
+          {swipes && (
+            <span aria-hidden className="[@media(hover:hover)]:hidden absolute bottom-2 inset-x-0 flex justify-center pointer-events-none">
+              <span className="flex gap-1 rounded-full bg-paper/85 px-1.5 py-1">
+                {photos.map((src, i) => (
+                  <span
+                    key={src}
+                    className={`size-[5px] rounded-full transition-colors duration-200 ${i === shown ? 'bg-ink' : 'bg-ink/30'}`}
+                  />
+                ))}
+              </span>
+            </span>
           )}
 
           {soldOut && (
