@@ -226,8 +226,11 @@
     animation-delay: calc(0.75s + var(--jf-i, 0) * 0.12s);
   }
   @keyframes jf-line-in {
+    /* Below the clip's foot, which hangs 0.28em under the line for the
+       descenders (HomeHero), with room for an accent riding above its
+       line, so nothing of a letter shows before it rises. */
     from {
-      transform: translateY(105%);
+      transform: translateY(calc(105% + 0.4em));
     }
     to {
       transform: none;

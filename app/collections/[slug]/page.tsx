@@ -2,9 +2,8 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { ZoomablePhoto } from '@/components/ui/Lightbox'
-import { ChevronLeft } from 'lucide-react'
+import { BackLink } from '@/components/ui/BackLink'
 import { ProductCard } from '@/components/products/ProductCard'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { collectionDescription } from '@/lib/products'
@@ -72,7 +71,12 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <>
-      <section className="grid grid-cols-1 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_460px] lg:min-h-[44dvh]">
+      {/* The way back where a piece's page has it, and as large (BackLink). */}
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-28">
+        <BackLink href="/products">{t.product.backToShop}</BackLink>
+      </div>
+
+      <section className="mt-6 sm:mt-14 grid grid-cols-1 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_460px] lg:min-h-[44dvh]">
 
         <div className="relative min-h-[30dvh] lg:min-h-0 bg-[#EFEFEF]">
           {/* Opens large, so the cover can be seen whole and uncropped. */}
@@ -88,24 +92,16 @@ export default async function CollectionPage({ params }: PageProps) {
 
         </div>
 
-        <div className="flex flex-col justify-between gap-8 px-6 sm:px-8 pt-10 pb-10 lg:pt-24">
-          <div className="rise">
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-1 text-[12px] text-ink-muted hover:text-ink transition-colors duration-150"
-            >
-              <ChevronLeft size={14} strokeWidth={1.5} aria-hidden />
-              {t.product.backToShop}
-            </Link>
-          </div>
-
+        {/* Its name and words at the foot of the column, level with the
+            bottom of the cover. */}
+        <div className="flex flex-col justify-end px-6 sm:px-8 pt-10 pb-10">
           <div className="rise" style={{ animationDelay: '100ms' }}>
             <h1 className="text-[30px] sm:text-[38px] leading-[1.05] tracking-[-0.02em] text-ink text-balance">
               {collection.name}
             </h1>
 
             {description && (
-              <p className="mt-5 text-[14px] text-ink-muted leading-[1.6] max-w-[40ch] whitespace-pre-line">
+              <p className="mt-5 text-[15px] lg:text-[17px] text-ink-muted leading-[1.6] max-w-[40ch] whitespace-pre-line">
                 {description}
               </p>
             )}

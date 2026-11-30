@@ -59,8 +59,8 @@ export function CollectionRow({
       {description && (
         // Read as body text, not a caption: at 14px in a 34ch column her
         // descriptions were small and ran long. Wider as it grows, so a long
-        // one does not get much taller.
-        <p className={`mt-6 text-[16px] sm:text-[18px] leading-[1.55] max-w-[52ch] whitespace-pre-line ${s.text}`}>
+        // one does not get much taller. A step larger again on a computer.
+        <p className={`mt-6 text-[16px] sm:text-[18px] lg:text-[20px] leading-[1.55] max-w-[52ch] whitespace-pre-line ${s.text}`}>
           {description}
         </p>
       )}
