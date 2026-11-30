@@ -57,11 +57,16 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── Site mode guard (public routes only) ───────────────────────────────
+  // /order-confirmed is where SumUp sends a customer after paying, and
+  // arriving there is one of the ways a payment is found (lib/order-payments.ts).
+  // It shows only a thank-you, so it stays open while the shop is closed:
+  // otherwise a payment made then is only found by SumUp's notification.
   const isPublic =
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/paused') &&
     !pathname.startsWith('/coming-soon') &&
     !pathname.startsWith('/entrar') &&
+    !pathname.startsWith('/order-confirmed') &&
     !pathname.startsWith('/api')
 
   if (isPublic) {
