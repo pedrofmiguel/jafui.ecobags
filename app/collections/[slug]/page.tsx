@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { ZoomablePhoto } from '@/components/ui/Lightbox'
 import { ChevronLeft } from 'lucide-react'
 import { ProductCard } from '@/components/products/ProductCard'
-import { getT } from '@/lib/i18n/server'
+import { getLocale, getT } from '@/lib/i18n/server'
+import { collectionDescription } from '@/lib/products'
 import type { Collection, Product } from '@/types'
 
 export const revalidate = 60
@@ -24,11 +25,12 @@ const getCollection = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [collection, t] = await Promise.all([getCollection(slug), getT()])
+  const [collection, t, locale] = await Promise.all([getCollection(slug), getT(), getLocale()])
   if (!collection) return {}
+  const description = collectionDescription(collection, locale)
   return {
     title: `${collection.name} | ${t.meta.brand}`,
-    description: collection.description ? collection.description.slice(0, 160) : undefined,
+    description: description ? description.slice(0, 160) : undefined,
   }
 }
 
@@ -44,10 +46,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CollectionPage({ params }: PageProps) {
   const { slug } = await params
   const supabase = await createClient()
-  const t = await getT()
+  const [t, locale] = await Promise.all([getT(), getLocale()])
 
   const collection = await getCollection(slug)
   if (!collection) notFound()
+  const description = collectionDescription(collection, locale)
 
   const { data: rows } = await supabase
     .from('products')
@@ -101,9 +104,9 @@ export default async function CollectionPage({ params }: PageProps) {
               {collection.name}
             </h1>
 
-            {collection.description && (
+            {description && (
               <p className="mt-5 text-[14px] text-ink-muted leading-[1.6] max-w-[40ch] whitespace-pre-line">
-                {collection.description}
+                {description}
               </p>
             )}
 

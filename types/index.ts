@@ -139,7 +139,10 @@ export interface Collection {
   id: string
   name: string
   slug: string
+  /** The Portuguese description. */
   description?: string | null
+  /** The English description, or empty: the English site then shows `description` (collectionDescription()). */
+  description_en?: string | null
   image?: string | null
   is_active: boolean
   is_featured: boolean

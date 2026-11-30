@@ -5,7 +5,7 @@ import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
-import { getSiteCopy, getT } from '@/lib/i18n/server'
+import { getLocale, getSiteCopy, getT } from '@/lib/i18n/server'
 import { homePhotos } from '@/lib/home-photos'
 import { withVariants } from '@/lib/products'
 import type { Collection, Product } from '@/types'
@@ -21,7 +21,7 @@ export const revalidate = 60
  * used to run on made the wheel feel delayed here and nowhere else.
  */
 export default async function HomePage() {
-  const [supabase, t, copy] = await Promise.all([createClient(), getT(), getSiteCopy()])
+  const [supabase, t, locale, copy] = await Promise.all([createClient(), getT(), getLocale(), getSiteCopy()])
   // The hero's photographs, chosen in Textos.
   const photos = homePhotos(copy)
 
@@ -92,6 +92,7 @@ export default async function HomePage() {
             <ScrollReveal key={collection.id} className="mb-16 sm:mb-24">
               <CollectionRow
                 collection={collection}
+                locale={locale}
                 preview={3}
                 seeLabel={t.shop.seeCollection}
                 headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"

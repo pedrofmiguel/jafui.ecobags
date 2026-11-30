@@ -24,6 +24,14 @@ export function productDescription(
   return locale === 'en' && english ? english : (product.description ?? '')
 }
 
+/** A coleção's description in the site's language, by the same rule as a product's. */
+export function collectionDescription(
+  collection: { description?: string | null; description_en?: string | null },
+  locale: Locale
+): string {
+  return productDescription(collection, locale)
+}
+
 /**
  * A product type's name in the site's language (the Loja's type filter):
  * the same rule as a product's, English when it has one.

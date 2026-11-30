@@ -184,6 +184,10 @@ create table if not exists collections (
   created_at timestamptz not null default now()
 );
 
+-- The English description; the English site shows the Portuguese one while
+-- it is empty (migrations/2026-11-30-collection-description-english.sql).
+alter table collections add column if not exists description_en text;
+
 -- Distinct from products.category_id, which is the shipping WEIGHT bracket.
 alter table products
   add column if not exists collection_id uuid references collections(id) on delete set null;
