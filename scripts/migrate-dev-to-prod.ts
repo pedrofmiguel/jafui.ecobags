@@ -132,7 +132,7 @@ const SETTINGS_TEXT = [
   'hiw_step3_title', 'hiw_step3_body', 'hiw_step4_title', 'hiw_step4_body',
 ] as const
 
-/** A test entry, left on dev: "Mercado Teste". */
+/** A test entry, left on dev: "Mercado Teste", "Produto teste 1", "test product in English". */
 const isTest = (name: unknown) => /\bteste?s?\b/i.test(String(name ?? ''))
 const storeKey = (r: Row) => String(r.name ?? '').trim().toLowerCase()
 
@@ -237,7 +237,7 @@ async function main() {
     return (data ?? {}) as Row
   }
 
-  const [dCats, dTags, dCols, dProducts, dVariants, dLinks, dRates, dStoresAll, dSettings] = await Promise.all([
+  const [dCats, dTags, dCols, dProductsAll, dVariantsAll, dLinks, dRates, dStoresAll, dSettings] = await Promise.all([
     all(dev, 'product_categories'),
     all(dev, 'tags'),
     all(dev, 'collections'),
@@ -261,6 +261,13 @@ async function main() {
         settingsOf(prod),
       ])
     : [[], [], [], [], [], [], [], {} as Row]
+
+  // Test products stay on dev, with their variants (and so their tag links,
+  // which are carried by the product).
+  const testProducts = dProductsAll.filter((r) => isTest(r.name))
+  const testIds = new Set(testProducts.map((r) => r.id))
+  const dProducts = dProductsAll.filter((r) => !testIds.has(r.id))
+  const dVariants = dVariantsAll.filter((v) => !testIds.has(v.product_id))
 
   // ── The plan ──
   const byKey = (rows: Row[], key: string) => new Map(rows.map((r) => [r[key], r]))
@@ -394,7 +401,7 @@ ${prod ? `Prod holds ${pProducts.length} products, ${pVariants.length} variants,
 Product types   new ${cats.added.length}, changed ${cats.changed.length}, same ${cats.unchanged}${names(cats.added, 'name')}
 Tags            new ${tags.added.length}, changed ${tags.changed.length}, same ${tags.unchanged}
 Coleções        new ${cols.added.length}, changed ${cols.changed.length}, same ${cols.unchanged}${names(cols.added, 'name')}
-Products        new ${products.added.length}, changed ${products.changed.length}, same ${products.unchanged}${names(products.added, 'name')}
+Products        new ${products.added.length}, changed ${products.changed.length}, same ${products.unchanged}${names(products.added, 'name')}${testProducts.length ? `; left out as tests: ${testProducts.map((r) => r.name).join(', ')}` : ''}
 Variants        new ${variantsAdded}, updated ${variantsChanged}, switched off on prod (no longer on dev) ${variantsOff}
 Photographs     ${fileList.length} used, ${toCopy.length} to copy to prod${elsewhere.size ? `; also links to ${[...elsewhere].join(', ')}, left as they are` : ''}
 Shipping        brackets new ${rates.added.length}, changed ${rates.changed.length}, same ${rates.unchanged}; packaging weight ${packaging.dev ?? '—'} g${hasProd ? (packaging.dev === packaging.prod ? ' (same)' : ` (prod has ${packaging.prod ?? '—'} g)`) : ''}
