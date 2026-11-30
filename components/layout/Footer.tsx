@@ -28,7 +28,7 @@ const LINK =
 export function Footer() {
   const { t } = useT()
   const pathname = usePathname()
-  if (pathname === '/paused' || pathname === '/coming-soon') return null
+  if (pathname === '/paused' || pathname === '/coming-soon' || pathname === '/entrar') return null
 
   // The email is listed by its address, the others by name.
   const socials = socialLinks(t).map((s) => ({ ...s, label: s.mail ? s.handle : s.label }))

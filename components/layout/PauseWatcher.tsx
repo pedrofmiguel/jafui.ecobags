@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { previewMarked } from '@/lib/preview'
 
 export function PauseWatcher() {
   useEffect(() => {
@@ -16,8 +17,8 @@ export function PauseWatcher() {
           const { is_paused } = payload.new as { is_paused: boolean }
           const path = window.location.pathname
 
-          // Never redirect admins
-          if (path.startsWith('/admin')) return
+          // Never redirect admins, nor anyone in test mode (lib/preview.ts)
+          if (path.startsWith('/admin') || previewMarked()) return
 
           if (is_paused) {
             window.location.href = '/paused'
