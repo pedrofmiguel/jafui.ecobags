@@ -15,7 +15,7 @@ export const revalidate = 60
 /**
  * The front page, on one sand surface from top to bottom: the hero
  * (headline, the two lines from the old green opening, the atelier collage),
- * the statement ("Já fui cortina, sofá e lençol. Agora sou tua.") fading in
+ * the statement ("Já fui sofá, lençol e cortina. Agora sou tua.") fading in
  * as it arrives, then the coleções chosen in the backoffice, one row each.
  * It scrolls natively, like every other page: the eased Lenis scrolling it
  * used to run on made the wheel feel delayed here and nowhere else.

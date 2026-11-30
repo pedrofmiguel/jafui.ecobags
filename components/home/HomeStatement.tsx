@@ -5,11 +5,11 @@ import { gsap, useGSAP } from '@/lib/gsap'
 import { ShopButton } from '@/components/ui/ShopButton'
 
 /**
- * The drawings set inline in the sentence, by slot (the dictionary's
- * [cortina], [sofa] and [tua]), in the order the client set (30 Nov 2026):
- * curtains drawn open in olive, a sofa in ochre, then a sheet in rust.
- * Traced from her artwork, all on the same canvas, and sized in em so they
- * scale with the type.
+ * The drawings set inline in the sentence, each named for what it draws and
+ * written after that word in the dictionary (client, 30 Nov 2026): [sofa]
+ * the sofa in ochre, [lencol] the sheet in rust, [cortina] the curtains
+ * drawn open in olive. Traced from her artwork, all on the same canvas, and
+ * sized in em so they scale with the type.
  */
 const ICONS: Record<string, { label: string; width: number; height: number; color: string; d: string }> = {
   cortina: {
@@ -27,7 +27,7 @@ const ICONS: Record<string, { label: string; width: number; height: number; colo
     color: 'var(--color-jf-ochre)',
     d: 'M404 1484L344 1477L287 1462L227 1436L179 1407L132 1368L93 1325L58 1274L30 1217L12 1161L2 1101L0 990L2 936L10 860L23 787L42 714L67 640L96 572L131 505L172 440L209 389L258 330L311 276L366 227L424 183L482 145L543 111L609 80L682 52L754 31L824 16L895 6L970 0L1810 0L1885 6L1956 16L2026 31L2098 52L2171 80L2237 111L2298 145L2356 183L2414 227L2469 276L2522 330L2571 389L2608 440L2649 505L2684 572L2713 640L2738 714L2757 787L2770 860L2778 936L2780 990L2778 1101L2768 1161L2750 1217L2722 1274L2687 1325L2648 1368L2601 1407L2553 1436L2493 1462L2436 1477L2376 1484Z',
   },
-  tua: { label: 'lençol', width: 2780, height: 1496, color: 'var(--color-jf-rust)', d: 'M0 0H2780V1496H0Z' },
+  lencol: { label: 'lençol', width: 2780, height: 1496, color: 'var(--color-jf-rust)', d: 'M0 0H2780V1496H0Z' },
 }
 /** The drawings' height, in em of the sentence's type. */
 const ICON_HEIGHT = 0.84
@@ -48,14 +48,19 @@ type Token = ({ kind: 'word'; text: string; muted: boolean } | { kind: 'slot'; n
  * `{words}` are muted, everything else is words. Kept as one string per
  * language so the sentence can be translated without the code knowing its
  * grammar. A comma or full stop typed right after a slot stays against it,
- * as she wrote it, instead of standing a space away ("curtain ▮ ,").
+ * as she wrote it, instead of standing a space away ("curtain ▮ ,"). A slot
+ * with no drawing (the old [tua], in a text saved before 30 Nov 2026) is
+ * left out, with its space.
  */
 function tokenize(line: string): Token[] {
   return line
     .split(/(\[[a-z]+\]|\{[^}]+\})/)
     .filter((part) => part.trim())
     .flatMap<Token>((part) => {
-      if (part.startsWith('[')) return [{ kind: 'slot', name: part.slice(1, -1) }]
+      if (part.startsWith('[')) {
+        const name = part.slice(1, -1)
+        return ICONS[name] ? [{ kind: 'slot', name }] : []
+      }
       const muted = part.startsWith('{')
       const text = muted ? part.slice(1, -1) : part
       return text
@@ -66,7 +71,7 @@ function tokenize(line: string): Token[] {
 }
 
 /**
- * "Já fui [ ] cortina, sofá [ ] e lençol. Agora sou [ ] tua." with a drawing
+ * "Já fui sofá [ ], lençol [ ] e cortina [ ]. Agora sou tua." with a drawing
  * in each slot, filling the section: the type is sized so the widest line
  * spans the full width, measured rather than guessed, so it fills in either
  * language and re-fits when the window changes or the font arrives.

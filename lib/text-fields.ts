@@ -117,8 +117,8 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'home.hero.cta', label: 'Botão que leva à Loja' },
       {
         key: 'home.statement',
-        label: 'Frase grande mais abaixo («Já fui cortina…»)',
-        help: 'Cada linha aqui é uma linha da frase. [cortina], [sofa] e [tua] são os três desenhos no meio do texto (a cortina, o sofá e o lençol, por esta ordem): mantém-nos e põe-nos onde os queres. O que puseres entre {chavetas} aparece num tom mais claro.',
+        label: 'Frase grande mais abaixo («Já fui sofá…»)',
+        help: 'Cada linha aqui é uma linha da frase. [sofa], [lencol] e [cortina] são os três desenhos no meio do texto (o sofá laranja, o lençol vermelho e a cortina verde): põe cada um onde o queres, normalmente logo a seguir à palavra. O que puseres entre {chavetas} aparece num tom mais claro.',
       },
       { key: 'shop.allProducts', label: 'Botão por baixo das coleções, que leva à Loja' },
     ],
