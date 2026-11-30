@@ -5,7 +5,7 @@ import { FeaturedGrid } from '@/components/products/FeaturedGrid'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeStatement } from '@/components/home/HomeStatement'
 import { ScrollReveal } from '@/components/home/ScrollReveal'
-import { getSiteCopy, getT } from '@/lib/i18n/server'
+import { getLocale, getSiteCopy, getT } from '@/lib/i18n/server'
 import { homePhotos } from '@/lib/home-photos'
 import { withVariants } from '@/lib/products'
 import type { Collection, Product } from '@/types'
@@ -15,13 +15,13 @@ export const revalidate = 60
 /**
  * The front page, on one sand surface from top to bottom: the hero
  * (headline, the two lines from the old green opening, the atelier collage),
- * the statement ("Já fui cortina, sofá e lençol. Agora sou tua.") fading in
+ * the statement ("Já fui sofá, lençol e cortina. Agora sou tua.") fading in
  * as it arrives, then the coleções chosen in the backoffice, one row each.
  * It scrolls natively, like every other page: the eased Lenis scrolling it
  * used to run on made the wheel feel delayed here and nowhere else.
  */
 export default async function HomePage() {
-  const [supabase, t, copy] = await Promise.all([createClient(), getT(), getSiteCopy()])
+  const [supabase, t, locale, copy] = await Promise.all([createClient(), getT(), getLocale(), getSiteCopy()])
   // The hero's photographs, chosen in Textos.
   const photos = homePhotos(copy)
 
@@ -92,6 +92,7 @@ export default async function HomePage() {
             <ScrollReveal key={collection.id} className="mb-16 sm:mb-24">
               <CollectionRow
                 collection={collection}
+                locale={locale}
                 preview={3}
                 seeLabel={t.shop.seeCollection}
                 headingClassName="text-[clamp(1.6rem,2.8vw,2.25rem)]"

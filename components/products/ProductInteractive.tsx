@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useCartStore, pieceKey } from '@/lib/stores/cart'
 import { useCartDrawer } from '@/lib/stores/ui'
 import { useWishlistStore } from '@/lib/stores/wishlist'
 import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
-import { Heart, ArrowLeft, Check } from 'lucide-react'
+import { Heart, Check } from 'lucide-react'
+import { BackLink } from '@/components/ui/BackLink'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { ProductGallery } from '@/components/products/ProductGallery'
 import { toast } from 'sonner'
@@ -180,27 +180,14 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
   )
 
   const finalPrice = product.price + (selectedVariant?.price_modifier ?? 0)
-  const backHref = product.collection ? `/collections/${product.collection.slug}` : '/products'
-  const backLabel = product.collection ? product.collection.name : t.product.backToShop
-
   return (
     <>
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 pt-24 sm:pt-28">
 
-        {/* Set large, and at the page's own margin rather than on the content
-            grid, exactly as the frame places it. */}
-        <Link
-          href={backHref}
-          className="group inline-flex items-center gap-3 text-[18px] sm:text-[21px] tracking-[-0.01em] text-ink hover:text-ink-muted transition-colors duration-150"
-        >
-          <ArrowLeft
-            size={22}
-            strokeWidth={1.5}
-            aria-hidden
-            className="transition-transform duration-200 ease-out group-hover:-translate-x-1 motion-reduce:transition-none"
-          />
-          {backLabel}
-        </Link>
+        {/* Always the Loja, a piece in a coleção included: she wants people
+            back among all the pieces, not only the coleção's (client, 30 Nov
+            2026). */}
+        <BackLink href="/products">{t.product.backToShop}</BackLink>
 
         {/* Closer on a phone, so the photograph and the colours under it
             share the screen. */}

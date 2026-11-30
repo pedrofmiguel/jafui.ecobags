@@ -27,7 +27,7 @@ function subscribeScroll(onChange: () => void) {
  * At the top of a page it is clear, as the designer drew it, over the
  * photograph or ground beneath. Once the page scrolls it takes a solid
  * ground and a hairline, so it never sits on top of photographs, prices or
- * buttons. The ground is --header-ground (globals.css): the page white,
+ * buttons. A coleção's page has it solid from the start. The ground is --header-ground (globals.css): the page white,
  * or the front page's sand there.
  *
  * On desktop the pages are listed in the header; the ☰ menu is for phones
@@ -133,7 +133,11 @@ export function Navbar() {
   const cartCount = mounted ? cartTotal : 0
   const wishCount = mounted ? wishlistTotal : 0
 
-  const solid = mounted && scrolled && !menuOpen
+  // A coleção's page opens on its cover photograph, under the header, where
+  // the clear header's grey links got lost in the photo. There it is solid
+  // from the start (known from the path, so from the first paint).
+  const solidPage = pathname.startsWith('/collections/')
+  const solid = !menuOpen && (solidPage || (mounted && scrolled))
   // The open menu is white whatever is behind it, and so is a solid header.
   const light = tone.path === pathname && tone.dark && !menuOpen && !solid
 

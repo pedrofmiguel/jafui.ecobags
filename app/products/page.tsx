@@ -112,7 +112,7 @@ export default async function ProductsPage() {
           className="rise mb-24 sm:mb-32"
           style={{ animationDelay: `${Math.min(i, 4) * 70}ms` }}
         >
-          <CollectionRow collection={collection} preview={PREVIEW} seeLabel={t.shop.seeCollection} />
+          <CollectionRow collection={collection} locale={locale} preview={PREVIEW} seeLabel={t.shop.seeCollection} />
         </div>
       ))}
 

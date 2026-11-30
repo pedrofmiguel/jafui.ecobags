@@ -42,11 +42,9 @@ function plainAddress(address: string) {
  * markets, as the image she posts on Instagram. The list is then the shops
  * that resell her pieces, under a title of its own.
  *
- * Coloured in the site's palette: the opening and the month's markets on
- * white (the posters are often white themselves, and on sand they read as a
- * block), the shops on the front page's sand, the numerals in its accents,
- * and the way to the Loja
- * as a band of rust to end on.
+ * Coloured in the site's palette: the whole page on the front page's sand
+ * (client, 30 Nov 2026), the numerals in its accents, and the way to the
+ * Loja as a band of rust to end on.
  */
 export default async function WhereToFindPage() {
   const supabase = await createClient()
@@ -60,11 +58,13 @@ export default async function WhereToFindPage() {
   const markets = copy?.pt?.markets
 
   return (
-    <div>
+    // Marked as a sand page, so the header turns sand too once it is solid.
+    <div data-page-ground="sand" className="bg-jf-sand">
       <div className="text-ink">
         <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-32 pb-16 sm:pb-20">
           <header className="rise max-w-[52ch]">
-            <p className="text-[11px] text-ink-faint mb-4">{t.whereToFind.eyebrow}</p>
+            {/* The white page's faint grey all but vanishes on sand. */}
+            <p className="text-[11px] text-jf-ink-soft mb-4">{t.whereToFind.eyebrow}</p>
             <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em]">{t.whereToFind.title}</h1>
           </header>
 
@@ -86,7 +86,7 @@ export default async function WhereToFindPage() {
         </div>
       </div>
 
-      <div className="bg-jf-sand">
+      <div>
         <div className="max-w-[1100px] mx-auto px-6 sm:px-8 pt-14 sm:pt-20 pb-20 sm:pb-28">
           <h2 className={`rise text-ink ${SECTION_TITLE}`} style={{ animationDelay: '100ms' }}>
             {t.whereToFind.storesTitle}

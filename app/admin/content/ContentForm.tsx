@@ -755,7 +755,7 @@ export function ContentForm({
           <Section
             id="inicial-fotos"
             title={multi ? 'Fotografias' : undefined}
-            where="As imagens da entrada do site: as cinco peças à volta do título grande. São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página. Os três desenhos dentro da frase «Já fui cortina, sofá e lençol» (lençol, cortina e sofá) fazem parte do site e não se trocam aqui."
+            where="As imagens da entrada do site: as cinco peças à volta do título grande. São as mesmas nas duas línguas. Fotografias recortadas, com o fundo transparente (PNG), ficam como peças soltas pousadas na página. Os três desenhos dentro da frase «Já fui sofá, lençol e cortina» fazem parte do site e não se trocam aqui."
           >
             <p className="text-[13px] font-semibold text-[#0D0D0D] pt-1">À volta do título</p>
             {HERO_PIECES.map((place) => renderHomePlace('hero', place))}

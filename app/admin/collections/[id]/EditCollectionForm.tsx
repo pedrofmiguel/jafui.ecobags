@@ -18,6 +18,8 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
   const router = useRouter()
   const [name, setName] = useState(collection.name)
   const [description, setDescription] = useState(collection.description ?? '')
+  // The English site shows this, or the Portuguese description while it is empty.
+  const [descriptionEn, setDescriptionEn] = useState(collection.description_en ?? '')
   const [image, setImage] = useState<string | null>(collection.image ?? null)
   const [isFeatured, setIsFeatured] = useState(collection.is_featured)
   const [isActive, setIsActive] = useState(collection.is_active)
@@ -44,11 +46,16 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
     if (!name.trim()) return
     setSaving(true)
     const supabase = createClient()
+    // Written only when she typed or changed it, so a project that has not
+    // run migrations/2026-11-30-collection-description-english.sql still
+    // saves the rest.
+    const descriptionEnChanged = descriptionEn.trim() !== (collection.description_en ?? '').trim()
     const { error } = await supabase
       .from('collections')
       .update({
         name: name.trim(),
         description: description.trim() || null,
+        ...(descriptionEnChanged ? { description_en: descriptionEn.trim() || null } : {}),
         image,
         is_featured: isFeatured,
         is_active: isActive,
@@ -57,7 +64,11 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
 
     setSaving(false)
     if (error) {
-      toast.error(error.message)
+      toast.error(
+        /description_en/i.test(error.message)
+          ? 'Não foi possível guardar a descrição em inglês: falta correr a migração supabase/migrations/2026-11-30-collection-description-english.sql.'
+          : error.message
+      )
       return
     }
     toast.success('Guardado!')
@@ -127,7 +138,20 @@ export function EditCollectionForm({ collection }: { collection: Collection }) {
             className={`${inputClass} resize-none`}
           />
           <p className="text-[13px] text-gray-600">
-            Aparece na página da coleção, por baixo do nome.
+            Aparece por baixo do nome, na Loja, na página inicial e na página da coleção.
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className={labelClass}>Descrição em inglês</Label>
+          <Textarea
+            value={descriptionEn}
+            onChange={(e) => setDescriptionEn(e.target.value)}
+            rows={3}
+            className={`${inputClass} resize-none ${description.trim() && !descriptionEn.trim() ? 'border-amber-400' : ''}`}
+          />
+          <p className="text-[13px] text-gray-600">
+            O que aparece no site em inglês. Vazio, aparece a descrição em português.
           </p>
         </div>
 

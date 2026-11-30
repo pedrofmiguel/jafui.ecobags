@@ -270,12 +270,15 @@ export function HomeHero({
           {title.split('\n').map((line, i) => (
             // Each line in its own clip, so it rises out of nothing. The
             // padding and matching negative margin widen the clip past the
-            // tight line height, so accents and descenders are not cut. The
-            // nudges are the optical corrections (opticalLines).
+            // tight line height, so accents and descenders are not cut: more
+            // below, where a y or a g hangs (the English "a Story." lost the
+            // tail of its y at 0.08em). The entrance starts each line below
+            // that (globals.css, jf-line-in). The nudges are the optical
+            // corrections (opticalLines).
             <span
               key={i}
               data-line
-              className="block overflow-hidden py-[0.08em] mb-[-0.08em] mt-[calc(var(--jf-nudge-y,0em)_-_0.08em)] ml-[var(--jf-nudge-x,0em)]"
+              className="block overflow-hidden pt-[0.08em] pb-[0.28em] mb-[-0.28em] mt-[calc(var(--jf-nudge-y,0em)_-_0.08em)] ml-[var(--jf-nudge-x,0em)]"
             >
               <span className="jf-line block" style={{ '--jf-i': i } as React.CSSProperties}>
                 {line}

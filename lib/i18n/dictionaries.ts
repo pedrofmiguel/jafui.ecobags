@@ -115,6 +115,9 @@ const pt = {
   },
   shop: {
     seeCollection: 'Ver toda a coleção',
+    /* Under a coleção's description on the Loja and the front page, when it runs long. */
+    readMore: 'Ver mais',
+    readLess: 'Ver menos',
     looseTitle: 'Outras peças',
     all: 'Todos',
     productTypes: 'Tipo',
@@ -143,9 +146,9 @@ const pt = {
       cta: 'Ver a loja',
       scroll: 'Descer',
     },
-    /* [name] is a drawing's slot (cortina, sofa or tua), {words} are set
-       muted, and a line break starts a new line. */
-    statement: 'Já fui [cortina] cortina,\nsofá [sofa] e lençol.\nAgora sou [tua] tua.',
+    /* [name] is a drawing, after the word it draws ([sofa], [lencol] or
+       [cortina]), {words} are set muted, and a line break starts a new line. */
+    statement: 'Já fui sofá [sofa],\nlençol [lencol] e cortina [cortina].\nAgora sou tua.',
   },
   checkout: {
     eyebrow: 'Quase lá',
@@ -522,6 +525,8 @@ const en: Dictionary = {
   },
   shop: {
     seeCollection: 'See the whole collection',
+    readMore: 'See more',
+    readLess: 'See less',
     looseTitle: 'Other pieces',
     all: 'All',
     productTypes: 'Type',
@@ -546,7 +551,7 @@ const en: Dictionary = {
       cta: 'Visit the shop',
       scroll: 'Scroll down',
     },
-    statement: 'I was a [cortina] curtain,\na sofa [sofa] and a sheet.\nNow I am [tua] yours.',
+    statement: "I've been a sofa [sofa],\na set of sheets [lencol] and a curtain [cortina].\nNow I can be yours.",
   },
   checkout: {
     eyebrow: 'Almost there',

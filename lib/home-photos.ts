@@ -36,9 +36,9 @@ export const HERO_PIECES: HomePhotoPlace[] = [
   { id: 'tiracolo', name: '5. Na ponta direita', hint: 'Fica melhor mais alta do que larga.', color: '#CDBFA5' },
 ]
 
-// The three places inside the "Já fui cortina…" sentence took photographs
-// too, until 29 Nov 2026: they now hold the client's drawings of a sheet,
-// curtains and a sofa (HomeStatement's ICONS), which a photograph would hide.
+// The three places inside the "Já fui sofá…" sentence took photographs
+// too, until 29 Nov 2026: they now hold the client's drawings of a sofa, a
+// sheet and curtains (HomeStatement's ICONS), which a photograph would hide.
 
 /** The chosen photographs, read from the Portuguese slice whatever the language. */
 export function homePhotos(all: LocalisedCopy | null | undefined): { hero: Record<string, string> } {
