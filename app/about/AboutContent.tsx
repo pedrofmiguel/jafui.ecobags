@@ -966,7 +966,7 @@ export function AboutContent({
   }, [deck])
 
   return (
-    <div className="[--s:min(1px,calc(100vw/1440),calc(100svh/900))]">
+    <div className="[--s:min(1px,calc(100vw/1440),calc((100svh_-_var(--jf-bar,0px))/900))]">
       <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT }} />
       <Counter
         index={index}

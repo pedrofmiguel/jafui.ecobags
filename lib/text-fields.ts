@@ -91,6 +91,18 @@ export const TEXT_GROUPS: TextGroup[] = [
     ],
   },
   {
+    id: 'aviso',
+    title: 'Faixa no topo',
+    where: 'A faixa escura por cima do menu, em todas as páginas da loja.',
+    fields: [
+      {
+        key: 'announcement.text',
+        label: 'Texto da faixa',
+        help: 'Uma frase curta: num telemóvel cabem cerca de 35 letras numa linha, e o que passar é cortado com «…». Aparece em maiúsculas. Para esconder a faixa, escreve só um traço (-), em português e em inglês.',
+      },
+    ],
+  },
+  {
     id: 'rodape',
     title: 'Rodapé',
     where: 'O fundo de todas as páginas.',
@@ -859,9 +871,9 @@ export const TEXT_PAGES: TextPage[] = [
   {
     slug: 'menu-e-rodape',
     title: 'Menu e rodapé',
-    summary: 'Os nomes das páginas no menu, a frase no fundo de todas as páginas e os links do rodapé.',
+    summary: 'A faixa no topo, os nomes das páginas no menu, a frase no fundo de todas as páginas e os links do rodapé.',
     area: 'everywhere',
-    blocks: ['menu', 'rodape'],
+    blocks: ['aviso', 'menu', 'rodape'],
   },
   {
     slug: 'redes',

@@ -293,7 +293,8 @@
 @media (min-width: 48rem) and (min-height: 35rem) {
   .jf-deck {
     position: relative;
-    height: 100svh;
+    /* Less the bar above the menu, when it shows (ConditionalShell). */
+    height: calc(100svh - var(--jf-bar, 0px));
     overflow: hidden;
     /* Swipes are read by script, one section per swipe; the page itself
        must not pan under the finger. Pinch zoom stays. */

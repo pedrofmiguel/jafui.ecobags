@@ -40,7 +40,10 @@ function subscribeScroll(onChange: () => void) {
  *
  * Every glyph is a 44px target; the icons keep their size inside it.
  */
-export function Navbar() {
+/** Pages shown without the header (and so without the bar above it). */
+export const BARE_PATHS = ['/paused', '/coming-soon', '/entrar']
+
+export function Navbar({ announcement = null }: { announcement?: string | null }) {
   const { t } = useT()
   const pathname = usePathname()
   const cartOpen = useCartDrawer((s) => s.open)
@@ -128,7 +131,7 @@ export function Navbar() {
     }
   }, [menuOpen])
 
-  if (pathname === '/paused' || pathname === '/coming-soon' || pathname === '/entrar') return null
+  if (BARE_PATHS.includes(pathname)) return null
 
   const cartCount = mounted ? cartTotal : 0
   const wishCount = mounted ? wishlistTotal : 0
@@ -178,6 +181,15 @@ export function Navbar() {
             : 'bg-transparent border-transparent pointer-events-none'
         }`}
       >
+        {/* The bar above the menu (Textos → Menu e rodapé → Faixa no topo):
+            the ink of the front page's button on its sand, in small capitals,
+            on one line whatever the screen. Its height is --jf-bar. */}
+        {announcement && (
+          <p className="h-[var(--jf-bar)] flex items-center justify-center px-4 bg-jf-ink text-jf-sand text-[11px] font-medium tracking-[0.16em] uppercase pointer-events-auto">
+            <span className="truncate">{announcement}</span>
+          </p>
+        )}
+
         {/* The pages' own column (1440 wide, 40px in), so the mark and the
             glyphs share the left and right edges of the content under them.
             Tighter once solid, so the bar takes less of the screen. */}
