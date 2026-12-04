@@ -255,7 +255,7 @@ export function HomeHero({
   )
 
   return (
-    <section ref={root} data-hero className="relative flex flex-col overflow-hidden lg:min-h-svh">
+    <section ref={root} data-hero className="relative flex flex-col overflow-hidden lg:min-h-[calc(100svh-var(--jf-bar,0px))]">
       {/* Without JavaScript the entrance never runs, so its hidden starting
           states must not apply. */}
       <noscript

@@ -20,6 +20,11 @@ export function isLocale(value: unknown): value is Locale {
  * Funciona) has editors of its own.
  */
 const pt = {
+  /* The dark bar above the menu on every page of the shop. Set in capitals.
+     A single "-" hides it (lib/announcement.ts). */
+  announcement: {
+    text: 'Enviamos para todo o mundo',
+  },
   nav: {
     shop: 'Loja',
     about: 'Sobre nós',
@@ -443,6 +448,9 @@ const pt = {
 export type Dictionary = typeof pt
 
 const en: Dictionary = {
+  announcement: {
+    text: 'We ship worldwide',
+  },
   nav: {
     shop: 'Shop',
     about: 'About us',
