@@ -55,8 +55,12 @@ export const EMAIL_TEXT_DEFAULTS = {
   // sentMessageMail for one sent by post (since 30 Nov 2026).
   sentMessage: 'A tua encomenda está pronta para ser recolhida no local acordado por e-mail! Estamos à tua espera!',
   sentMessageMail: 'A tua encomenda já saiu do atelier! Vais recebê-la em breve.',
-  // Only when she typed the tracking number as she marked it sent.
-  sentTracking: 'Número de seguimento: {seguimento}',
+  // Only when she typed the tracking number as she marked it sent. {site} is
+  // a link to the carrier's tracking page: its words and its address are the
+  // next two texts (client, 7 Dec 2026).
+  sentTracking: 'Podes seguir o teu envio no {site}, usando o código {seguimento}.',
+  sentTrackingSite: 'site dos CTT',
+  sentTrackingUrl: 'https://www.ctt.pt/feapl_2/app/open/objectSearch/objectSearch.jspx?request_locale=pt',
   sentClosing: 'Obrigada por apoiares o trabalho artesanal e a reutilização de tecidos.',
   declinedSubject: 'Atualização sobre o teu pedido | Jafui Ecobags',
   declinedTitle: 'Atualização do Pedido',
@@ -115,7 +119,9 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   sentTitlePickup: 'Order delivered',
   sentMessage: 'Your order is ready to be collected from the location agreed by email! We’re looking forward to seeing you!',
   sentMessageMail: 'Your order has already left the studio! You’ll be receiving it soon.',
-  sentTracking: 'Tracking number: {seguimento}',
+  sentTracking: 'You can track your parcel on the {site} using the code {seguimento}.',
+  sentTrackingSite: 'CTT website',
+  sentTrackingUrl: 'https://www.ctt.pt/feapl_2/app/open/objectSearch/objectSearch.jspx?request_locale=en',
   sentClosing: 'Thank you for supporting handmade work and the reuse of fabrics.',
   declinedSubject: 'An update on your order | Jafui Ecobags',
   declinedTitle: 'Order update',
@@ -392,6 +398,21 @@ export function approvedEmail({
   return base(`${text.approvedTitle} | ${text.brand}`, body, text, locale)
 }
 
+/**
+ * The tracking sentence: {site} becomes a link to the carrier's tracking page
+ * (sentTrackingSite's words, sentTrackingUrl's address, only an http(s) one),
+ * and the code is set in bold, so it is easy to copy into that page.
+ */
+function trackingSentence(text: EmailText, code: string): string {
+  const url = text.sentTrackingUrl.trim()
+  const words = esc(text.sentTrackingSite.trim() || url)
+  const site = /^https?:\/\//i.test(url)
+    ? `<a href="${esc(url)}" style="color:${palette.ink};text-decoration:underline;">${words}</a>`
+    : words
+  const bold = esc(code)
+  return esc(text.sentTracking).split('{site}').join(site).split(bold).join(`<strong>${bold}</strong>`)
+}
+
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
   customerName, orderId, items, total, shippingFee, isMail, trackingNumber, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
@@ -401,7 +422,7 @@ export function sentEmail({
   const message = isMail ? text.sentMessageMail : text.sentMessage
   const body = `
     ${opening(heading, message, text)}
-    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.sentTracking)}</p>` : ''}
+    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${trackingSentence(text, trackingNumber)}</p>` : ''}
     ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.sentClosing)}
   `
