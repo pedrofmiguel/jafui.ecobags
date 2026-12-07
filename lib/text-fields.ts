@@ -64,6 +64,7 @@ export const PLACEHOLDERS: Record<string, string> = {
   numero: 'o número do pedido',
   example: 'um código postal verdadeiro desse país',
   seguimento: 'o número de seguimento que escreves ao marcar a encomenda como enviada',
+  site: 'o link para seguir o envio (as palavras e o endereço estão nas duas caixas seguintes)',
   empresa: 'o nome ou a empresa, em Termos e condições → Dados da loja',
   nif: 'o NIF, em Termos e condições → Dados da loja',
   morada: 'a morada, em Termos e condições → Dados da loja',
@@ -734,7 +735,13 @@ export const TEXT_GROUPS: TextGroup[] = [
           {
             key: 'email.sentTracking',
             label: 'Frase com o número de seguimento (por baixo da mensagem)',
-            help: 'Só vai no email quando escreves o número de seguimento ao marcar a encomenda como enviada.',
+            help: 'Só vai no email quando escreves o número de seguimento ao marcar a encomenda como enviada. O número aparece a negrito.',
+          },
+          { key: 'email.sentTrackingSite', label: 'Palavras do link para seguir o envio (o {site} da frase de cima)' },
+          {
+            key: 'email.sentTrackingUrl',
+            label: 'Endereço do link para seguir o envio',
+            help: 'A página que o link abre. Tem de começar por https://',
           },
           { key: 'email.sentClosing', label: EMAIL_CLOSING },
         ]
