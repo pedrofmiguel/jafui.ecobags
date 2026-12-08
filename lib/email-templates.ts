@@ -258,12 +258,30 @@ interface ApprovedEmailProps extends BaseEmailProps {
   shippingFee?: number
 }
 
+/**
+ * The site's own colours (app/globals.css: the front page's sand, its ink
+ * and hairline), so an email looks like the shop it comes from. They were
+ * the old cream, brown and Georgia until 8 Dec 2026.
+ */
 const palette = {
-  bg: '#F7F3EE',
-  ink: '#2C2416',
-  muted: '#8C7D67',
-  border: '#D5C5B0',
-  accent: '#C4B49C',
+  bg: '#EDE4D6',
+  card: '#FFFFFF',
+  ink: '#2B2A26',
+  muted: '#5C574D',
+  faint: '#8A8170',
+  border: '#CFC5B4',
+  green: '#6B7D37',
+}
+
+/** The site's face is Satoshi, which email apps do not load: the nearest sans they all have. */
+const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+
+/** Where the shop lives, for when NEXT_PUBLIC_SITE_URL is not set where the email is sent from. */
+const SHOP_URL = 'https://www.jafui.store'
+
+/** The shop's address, without a trailing slash: the mark's image and the link at the foot of every email. */
+function siteAddress(): string {
+  return ((process.env.NEXT_PUBLIC_SITE_URL ?? '').trim() || SHOP_URL).replace(/\/$/, '')
 }
 
 /** Her text is written into HTML, so a "<" or "&" in it must not break the email. */
@@ -272,23 +290,36 @@ function esc(value: string): string {
 }
 
 
+/**
+ * Every email's frame: the JÁ FUI mark on the sand, as the site's header
+ * sets it; the email itself on a white sheet; and under it the footer line
+ * and the shop's address, a link back to it (client, 8 Dec 2026).
+ *
+ * The mark is the site's own image, so it needs the site's address; without
+ * one (a local test) the brand name stands in, as it does where an email
+ * app holds images back.
+ */
 function base(title: string, body: string, text: EmailText, locale: Locale = 'pt') {
+  const site = siteAddress()
+  const host = site.replace(/^https?:\/\//, '')
+  const mark = site
+    ? `<a href="${esc(site)}" style="text-decoration:none;"><img src="${esc(site)}/brand/jafui-mark-black.png" width="48" height="48" alt="${esc(text.brand)}" style="display:block;border:0;width:48px;height:auto;color:${palette.ink};font-family:${FONT};font-size:13px;"></a>`
+    : `<p style="margin:0;color:${palette.ink};font-size:13px;letter-spacing:2px;text-transform:uppercase;">${esc(text.brand)}</p>`
   return `<!DOCTYPE html>
 <html lang="${locale}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:0;background:${palette.bg};font-family:Georgia,serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:40px 0;">
+<body style="margin:0;padding:0;background:${palette.bg};font-family:${FONT};color:${palette.ink};">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:32px 12px 40px;">
     <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border:1px solid ${palette.border};">
-        <!-- Header -->
-        <tr><td style="background:${palette.ink};padding:32px 40px;">
-          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">${esc(text.brand)}</p>
-        </td></tr>
-        <!-- Body -->
-        <tr><td style="padding:40px;">${body}</td></tr>
-        <!-- Footer -->
-        <tr><td style="padding:24px 40px;border-top:1px solid ${palette.border};">
-          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">${esc(text.footer)}</p>
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+        <!-- Header: the mark on the sand -->
+        <tr><td style="padding:0 0 24px;">${mark}</td></tr>
+        <!-- Body: a white sheet -->
+        <tr><td style="background:${palette.card};border:1px solid ${palette.border};padding:40px 36px;">${body}</td></tr>
+        <!-- Footer: the line and the way back to the shop -->
+        <tr><td style="padding:24px 4px 0;">
+          <p style="margin:0;color:${palette.muted};font-size:12px;line-height:1.6;">${esc(text.footer)}</p>
+          ${site ? `<p style="margin:8px 0 0;font-size:12px;line-height:1.6;"><a href="${esc(site)}" style="color:${palette.ink};text-decoration:underline;">${esc(host)}</a></p>` : ''}
         </td></tr>
       </table>
     </td></tr>
@@ -303,10 +334,10 @@ function base(title: string, body: string, text: EmailText, locale: Locale = 'pt
  */
 function opening(heading: string, message: string, text: EmailText) {
   return `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${esc(heading)}</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">${esc(text.orderNumber)}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.greeting)}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
+    <h1 style="margin:0 0 6px;font-family:${FONT};font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-0.3px;color:${palette.ink};">${esc(heading)}</h1>
+    <p style="margin:0 0 28px;font-size:12px;color:${palette.faint};">${esc(text.orderNumber)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(text.greeting)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
 }
 
 function itemsTable(
@@ -319,11 +350,11 @@ function itemsTable(
 ) {
   const money = (amount: number) => formatPrice(amount, locale)
   const rows = items.map((item) => {
-    const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${esc(item.variant_value)})</span>` : ''
+    const variant = item.variant_value ? ` <span style="color:${palette.faint};font-size:13px;">(${esc(item.variant_value)})</span>` : ''
     return `<tr>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${esc(item.product_name)}${variant}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.muted};text-align:center;">${item.quantity}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${money(item.price * item.quantity)}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${esc(item.product_name)}${variant}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.faint};text-align:center;">${item.quantity}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;white-space:nowrap;">${money(item.price * item.quantity)}</td>
     </tr>`
   }).join('')
 
@@ -333,8 +364,8 @@ function itemsTable(
 
   const line = (label: string, value: string, colour = palette.ink) => `
     <tr>
-      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${esc(label)}</td>
-      <td style="padding-top:6px;font-size:14px;color:${colour};text-align:right;">${value}</td>
+      <td colspan="2" style="padding-top:8px;font-size:13px;color:${palette.muted};">${esc(label)}</td>
+      <td style="padding-top:8px;font-size:14px;color:${colour};text-align:right;white-space:nowrap;">${value}</td>
     </tr>`
 
   // Only worth breaking the total down when something modifies it.
@@ -342,13 +373,13 @@ function itemsTable(
     hasDiscount || hasShipping
       ? [
           line(text.subtotal, money(subtotal)),
-          hasDiscount ? line(text.discount, `−${money(discount!)}`, '#2D6A2D') : '',
+          hasDiscount ? line(text.discount, `−${money(discount!)}`, palette.green) : '',
           hasShipping ? line(text.shipping, money(shippingFee!)) : '',
         ].join('')
       : ''
 
   const th = (align: string) =>
-    `text-align:${align};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};`
+    `text-align:${align};font-size:12px;font-weight:normal;color:${palette.faint};padding-bottom:8px;border-bottom:1px solid ${palette.ink};`
 
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
@@ -359,14 +390,14 @@ function itemsTable(
     ${rows}
     ${summaryRows}
     <tr>
-      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${esc(text.total)}</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${money(total)}</td>
+      <td colspan="2" style="padding-top:14px;font-size:14px;color:${palette.ink};border-top:1px solid ${palette.ink};">${esc(text.total)}</td>
+      <td style="padding-top:14px;font-size:18px;color:${palette.ink};text-align:right;font-weight:500;white-space:nowrap;border-top:1px solid ${palette.ink};">${money(total)}</td>
     </tr>
   </table>`
 }
 
 const closing = (line: string) =>
-  `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${esc(line)}</p>`
+  `<p style="font-size:14px;color:${palette.muted};line-height:1.65;margin-top:28px;">${esc(line)}</p>`
 
 export function pendingEmail({
   customerName, orderId, items, total, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
@@ -389,11 +420,11 @@ export function approvedEmail({
     ${itemsTable(items, total, text, locale, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
-      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${esc(text.approvedButton)}</a>
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:${palette.bg};text-decoration:none;font-family:${FONT};font-size:13px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;padding:16px 32px;">${esc(text.approvedButton)} &rarr;</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
-    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
+    <p style="font-size:13px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
+    <p style="font-size:12px;color:${palette.faint};text-align:center;margin-top:8px;word-break:break-all;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
   return base(`${text.approvedTitle} | ${text.brand}`, body, text, locale)
 }
@@ -422,7 +453,7 @@ export function sentEmail({
   const message = isMail ? text.sentMessageMail : text.sentMessage
   const body = `
     ${opening(heading, message, text)}
-    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${trackingSentence(text, trackingNumber)}</p>` : ''}
+    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${trackingSentence(text, trackingNumber)}</p>` : ''}
     ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.sentClosing)}
   `
@@ -474,7 +505,7 @@ export function declinedEmail({
   const refundLine = refund === 'sumup' ? text.refundedSumUp : refund === 'manual' ? text.refundedManual : null
   const body = `
     ${opening(heading, message, text)}
-    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(refundLine)}</p>` : ''}
+    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(refundLine)}</p>` : ''}
     ${itemsTable(items, total, text, locale)}
     ${closing(text.declinedClosing)}
   `
