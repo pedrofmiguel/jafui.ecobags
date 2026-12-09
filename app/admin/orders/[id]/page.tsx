@@ -9,6 +9,7 @@ import { statusLabel, STATUS_COLORS, shippingMethodLabel, paymentDeadline, payme
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { addressLine } from '@/lib/address'
+import { isArranged, marketLink, marketWhen, pickupChoiceFrom } from '@/lib/market-days'
 
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +26,9 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
   const status = order.status as OrderStatus
   const items = (order.items ?? []) as OrderItem[]
+  // The market a hand-delivered order is collected at, chosen in the checkout.
+  const pickup = order.address === '-' ? pickupChoiceFrom(order.pickup_market) : null
+  const pickupLink = pickup && !isArranged(pickup) ? marketLink(pickup) : null
   const isPaid = status === 'paid' || status === 'processing' || status === 'sent' || status === 'returned'
 
   // When each step happened. The later dates only exist once the
@@ -224,10 +228,34 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <span className="text-[#0D0D0D] font-mono break-all">{order.tracking_number}</span>
             </>
           )}
-          <span className="text-gray-600">Morada</span>
-          <span className="text-[#0D0D0D]">
-            {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}
-          </span>
+          {pickup ? (
+            <>
+              <span className="text-gray-600">Levantamento</span>
+              {isArranged(pickup) ? (
+                <span className="text-[#0D0D0D]">A combinar por email: nenhuma das datas dava jeito ao cliente</span>
+              ) : (
+                <span className="text-[#0D0D0D]">
+                  {pickupLink ? (
+                    <a href={pickupLink} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2 hover:text-gray-500">
+                      {pickup.name}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{pickup.name}</span>
+                  )}
+                  <span className="block text-gray-600">
+                    {[marketWhen(pickup, 'pt'), pickup.place].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="text-gray-600">Morada</span>
+              <span className="text-[#0D0D0D]">
+                {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}
+              </span>
+            </>
+          )}
           {order.notes && (
             <>
               <span className="text-gray-600">Notas</span>

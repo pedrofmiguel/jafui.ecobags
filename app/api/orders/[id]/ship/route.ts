@@ -3,6 +3,7 @@ import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendEmail } from '@/lib/resend'
 import { sentEmail, emailText, emailSubject, orderLocale } from '@/lib/email-templates'
+import { pickupChoiceFrom } from '@/lib/market-days'
 import { linesInLanguage } from '@/lib/order-email'
 
 /**
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         customerName: order.customer_name,
         orderId: order.id,
         items: await linesInLanguage(supabase, order.items, locale),
+        pickup: pickupChoiceFrom(order.pickup_market),
         locale,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,

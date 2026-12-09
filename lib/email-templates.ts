@@ -1,6 +1,7 @@
 import { normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import { formatPrice } from '@/lib/format'
 import { isLocale, type Locale } from '@/lib/i18n/dictionaries'
+import { isArranged, marketLink, marketWhen, type PickupChoice } from '@/lib/market-days'
 
 interface OrderItem {
   product_name: string
@@ -31,6 +32,10 @@ export const EMAIL_TEXT_DEFAULTS = {
   discount: 'Desconto',
   shipping: 'Envio',
   total: 'Total',
+  // A hand-delivered order's market, chosen in the checkout (9 Dec 2026):
+  // the words over it, and what goes there when none of the dates suited.
+  pickupPlace: 'Levantamento',
+  pickupArranged: 'Combinamos contigo o dia e o local por email.',
   pendingSubject: 'Recebemos o teu pedido | Jafui Ecobags',
   pendingTitle: 'Pedido Recebido',
   pendingMessage:
@@ -98,6 +103,8 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   discount: 'Discount',
   shipping: 'Shipping',
   total: 'Total',
+  pickupPlace: 'Collection',
+  pickupArranged: 'We will arrange the day and place with you by email.',
   pendingSubject: 'We received your order | Jafui Ecobags',
   pendingTitle: 'Order received',
   pendingMessage:
@@ -251,6 +258,8 @@ interface BaseEmailProps {
   text?: EmailText
   /** The order's language (orderLocale): the page's language and how prices are written. */
   locale?: Locale
+  /** A hand-delivered order's market (orders.pickup_market, read with pickupChoiceFrom). */
+  pickup?: PickupChoice | null
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
@@ -396,15 +405,43 @@ function itemsTable(
   </table>`
 }
 
+/**
+ * Where a hand-delivered order is collected: the market the customer chose
+ * in the checkout (client, 9 Dec 2026), on the sand under the message. Its
+ * name links to its page when it has one. Nothing for a posted order, nor
+ * for one from before the markets were listed.
+ */
+function pickupBlock(choice: PickupChoice | null | undefined, text: EmailText, locale: Locale): string {
+  if (!choice) return ''
+  let detail: string
+  if (isArranged(choice)) {
+    detail = `<p style="margin:0;font-size:15px;color:${palette.ink};line-height:1.55;">${esc(text.pickupArranged)}</p>`
+  } else {
+    const link = marketLink(choice)
+    const name = link
+      ? `<a href="${esc(link)}" style="color:${palette.ink};text-decoration:underline;">${esc(choice.name)}</a>`
+      : esc(choice.name)
+    const rest = [marketWhen(choice, locale), choice.place?.trim()].filter(Boolean).map((line) => esc(line!)).join('<br>')
+    detail = `<p style="margin:0;font-size:15px;font-weight:500;color:${palette.ink};line-height:1.55;">${name}</p>${
+      rest ? `<p style="margin:2px 0 0;font-size:14px;color:${palette.muted};line-height:1.55;">${rest}</p>` : ''
+    }`
+  }
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:${palette.bg};padding:16px 18px;">
+      <p style="margin:0 0 6px;font-size:12px;color:${palette.faint};">${esc(text.pickupPlace)}</p>
+      ${detail}
+    </td></tr></table>`
+}
+
 const closing = (line: string) =>
   `<p style="font-size:14px;color:${palette.muted};line-height:1.65;margin-top:28px;">${esc(line)}</p>`
 
 export function pendingEmail({
-  customerName, orderId, items, total, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, discount, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { discount?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.pendingTitle, text.pendingMessage, text)}
+    ${pickupBlock(pickup, text, locale)}
     ${itemsTable(items, total, text, locale, undefined, discount)}
     ${closing(text.pendingClosing)}
   `
@@ -412,11 +449,12 @@ export function pendingEmail({
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, paymentUrl, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, paymentUrl, shippingFee, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: ApprovedEmailProps) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.approvedTitle, text.approvedMessage, text)}
+    ${pickupBlock(pickup, text, locale)}
     ${itemsTable(items, total, text, locale, shippingFee)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
@@ -446,7 +484,7 @@ function trackingSentence(text: EmailText, code: string): string {
 
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
   const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
@@ -454,6 +492,7 @@ export function sentEmail({
   const body = `
     ${opening(heading, message, text)}
     ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${trackingSentence(text, trackingNumber)}</p>` : ''}
+    ${isMail ? '' : pickupBlock(pickup, text, locale)}
     ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.sentClosing)}
   `
@@ -462,11 +501,12 @@ export function sentEmail({
 
 /** Her payment is in and the order is being prepared. */
 export function processingEmail({
-  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.processingTitle, text.processingMessage, text)}
+    ${pickupBlock(pickup, text, locale)}
     ${itemsTable(items, total, text, locale, shippingFee)}
     ${closing(text.processingClosing)}
   `
