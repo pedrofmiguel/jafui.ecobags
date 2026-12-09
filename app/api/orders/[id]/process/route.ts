@@ -58,6 +58,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
         locale,
         total: Number(order.total),
         shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
+        discount: Number(order.discount_amount) > 0 ? Number(order.discount_amount) : undefined,
         text,
       })
     )

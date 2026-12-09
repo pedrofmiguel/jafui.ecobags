@@ -65,13 +65,7 @@ export function checkCoupon(
     }
   }
 
-  const raw =
-    coupon.discount_type === 'percent'
-      ? (subtotal * Number(coupon.discount_value)) / 100
-      : Number(coupon.discount_value)
-
-  // Never discount below zero — a 20 € fixed coupon on a 15 € cart gives 15 € off.
-  const discount = Math.min(Math.round(raw * 100) / 100, subtotal)
+  const discount = couponDiscount(coupon, subtotal)
 
   const amount = formatDiscount(coupon, locale)
   return {
@@ -81,6 +75,19 @@ export function checkCoupon(
     amount,
     message: `Cupão aplicado: ${amount} de desconto.`,
   }
+}
+
+/**
+ * What a coupon takes off a subtotal: its percentage of it, or its amount.
+ * Never below zero: a 20 € fixed coupon on a 15 € cart gives 15 € off. Also
+ * used when she changes a pending order's pieces (lib/order-changes.ts).
+ */
+export function couponDiscount(coupon: Pick<Coupon, 'discount_type' | 'discount_value'>, subtotal: number): number {
+  const raw =
+    coupon.discount_type === 'percent'
+      ? (subtotal * Number(coupon.discount_value)) / 100
+      : Number(coupon.discount_value)
+  return Math.min(Math.round(raw * 100) / 100, subtotal)
 }
 
 /** "20%" / "5,00 €" — for admin listings and the checkout's coupon answer. */

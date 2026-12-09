@@ -5,7 +5,8 @@ import { getSumUp } from '@/lib/sumup'
 import { sendEmail } from '@/lib/resend'
 import { approvedEmail, emailText, emailSubject, orderLocale } from '@/lib/email-templates'
 import { pickupChoiceFrom } from '@/lib/market-days'
-import { linesInLanguage } from '@/lib/order-email'
+import { changesInLanguage, linesInLanguage } from '@/lib/order-email'
+import { itemChangesFrom } from '@/lib/order-changes'
 import { PAYMENT_WINDOW_HOURS } from '@/lib/orders'
 import { reachableSiteUrl } from '@/lib/order-payments'
 
@@ -99,9 +100,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           orderId: order.id,
           items: await linesInLanguage(supabase, order.items, locale),
           pickup: pickupChoiceFrom(order.pickup_market),
+          changes: await changesInLanguage(supabase, itemChangesFrom(order.item_changes), locale),
           locale,
           total: finalTotal,
           shippingFee: shippingFee > 0 ? shippingFee : undefined,
+          discount: Number(order.discount_amount) > 0 ? Number(order.discount_amount) : undefined,
           text,
           paymentUrl: checkout.hosted_checkout_url,
         })

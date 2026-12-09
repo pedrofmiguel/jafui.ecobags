@@ -256,6 +256,8 @@ export interface Order {
   locale?: 'pt' | 'en' | null
   /** Hand delivery: the market chosen in the checkout, as it was then (read with pickupChoiceFrom). Absent before migrations/2026-12-09-order-pickup-market.sql. */
   pickup_market?: unknown
+  /** Pieces she took off or swapped before approving (read with itemChangesFrom). Absent before migrations/2026-12-09-order-item-changes.sql. */
+  item_changes?: unknown
   sumup_checkout_id: string | null
   sumup_checkout_url: string | null
   sumup_transaction_id: string | null

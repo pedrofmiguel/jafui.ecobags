@@ -145,6 +145,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         items: await linesInLanguage(supabase, order.items, locale),
         locale,
         total: Number(order.total),
+        shippingFee: Number(order.shipping_fee) > 0 ? Number(order.shipping_fee) : undefined,
+        discount: Number(order.discount_amount) > 0 ? Number(order.discount_amount) : undefined,
         expired,
         refund,
         text,

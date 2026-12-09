@@ -2,6 +2,7 @@ import { normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import { formatPrice } from '@/lib/format'
 import { isLocale, type Locale } from '@/lib/i18n/dictionaries'
 import { isArranged, marketLink, marketWhen, type PickupChoice } from '@/lib/market-days'
+import { pieceName, type ItemChange } from '@/lib/order-changes'
 
 interface OrderItem {
   product_name: string
@@ -47,6 +48,11 @@ export const EMAIL_TEXT_DEFAULTS = {
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
+  // When she took pieces off the order or swapped them before approving it
+  // (9 Dec 2026): {peca} is the piece that left, {nova} the one that came in.
+  changesTitle: 'O que mudou no teu pedido',
+  changeRemoved: '{peca} já não está disponível, por isso saiu do pedido.',
+  changeReplaced: 'Trocámos {peca} por {nova}.',
   processingSubject: 'Pagamento recebido | Já Fui Ecobags',
   processingTitle: 'Pagamento Recebido',
   processingMessage:
@@ -116,6 +122,9 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   approvedButton: 'Complete payment',
   approvedMethods: 'You can pay by card, Apple Pay, Google Pay or any method available at checkout.',
   approvedFallback: 'If the button does not work, copy this link:',
+  changesTitle: 'What changed in your order',
+  changeRemoved: '{peca} is no longer available, so it has been taken off your order.',
+  changeReplaced: 'We replaced {peca} with {nova}.',
   processingSubject: 'Payment received | Já Fui Ecobags',
   processingTitle: 'Payment received',
   processingMessage:
@@ -260,11 +269,19 @@ interface BaseEmailProps {
   locale?: Locale
   /** A hand-delivered order's market (orders.pickup_market, read with pickupChoiceFrom). */
   pickup?: PickupChoice | null
+  /**
+   * The coupon's discount (orders.discount_amount), so the pieces, the
+   * discount and the shipping add up to the total. Only the first email had
+   * it until 9 Dec 2026; the others showed the discounted subtotal.
+   */
+  discount?: number
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
   paymentUrl: string
   shippingFee?: number
+  /** The pieces she took off or swapped before approving (orders.item_changes). */
+  changes?: ItemChange[]
 }
 
 /**
@@ -432,6 +449,27 @@ function pickupBlock(choice: PickupChoice | null | undefined, text: EmailText, l
     </td></tr></table>`
 }
 
+/**
+ * What she changed before approving: a line per piece that left or was
+ * swapped, the pieces in bold. Under the message, before the pieces as they
+ * now are and the new total.
+ */
+function changesBlock(changes: ItemChange[] | undefined, text: EmailText): string {
+  if (!changes?.length) return ''
+  const bold = (name: string) => `<strong style="font-weight:600;">${esc(name)}</strong>`
+  const lines = changes
+    .map((c) => {
+      let line = esc(c.kind === 'removed' ? text.changeRemoved : text.changeReplaced).split('{peca}').join(bold(pieceName(c.item)))
+      if (c.kind === 'replaced') line = line.split('{nova}').join(bold(pieceName(c.by)))
+      return `<li style="margin:0 0 6px;">${line}</li>`
+    })
+    .join('')
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="border-left:2px solid ${palette.ink};padding:2px 0 2px 16px;">
+      <p style="margin:0 0 8px;font-size:12px;color:${palette.faint};">${esc(text.changesTitle)}</p>
+      <ul style="margin:0;padding:0 0 0 18px;font-size:15px;color:${palette.ink};line-height:1.55;">${lines}</ul>
+    </td></tr></table>`
+}
+
 const closing = (line: string) =>
   `<p style="font-size:14px;color:${palette.muted};line-height:1.65;margin-top:28px;">${esc(line)}</p>`
 
@@ -449,13 +487,14 @@ export function pendingEmail({
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, paymentUrl, shippingFee, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, paymentUrl, shippingFee, discount, pickup, changes, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: ApprovedEmailProps) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.approvedTitle, text.approvedMessage, text)}
+    ${changesBlock(changes, text)}
     ${pickupBlock(pickup, text, locale)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
       <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:${palette.bg};text-decoration:none;font-family:${FONT};font-size:13px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;padding:16px 32px;">${esc(text.approvedButton)} &rarr;</a>
@@ -484,7 +523,7 @@ function trackingSentence(text: EmailText, code: string): string {
 
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, isMail, trackingNumber, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
   const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
@@ -493,7 +532,7 @@ export function sentEmail({
     ${opening(heading, message, text)}
     ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${trackingSentence(text, trackingNumber)}</p>` : ''}
     ${isMail ? '' : pickupBlock(pickup, text, locale)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.sentClosing)}
   `
   return base(`${heading} | ${text.brand}`, body, text, locale)
@@ -501,13 +540,13 @@ export function sentEmail({
 
 /** Her payment is in and the order is being prepared. */
 export function processingEmail({
-  customerName, orderId, items, total, shippingFee, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.processingTitle, text.processingMessage, text)}
     ${pickupBlock(pickup, text, locale)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.processingClosing)}
   `
   return base(`${text.processingTitle} | ${text.brand}`, body, text, locale)
@@ -515,12 +554,12 @@ export function processingEmail({
 
 /** The order came back to the atelier. */
 export function returnedEmail({
-  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.returnedTitle, text.returnedMessage, text)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.returnedClosing)}
   `
   return base(`${text.returnedTitle} | ${text.brand}`, body, text, locale)
@@ -537,8 +576,8 @@ export function declinedSubject(text: EmailText, expired: boolean): string {
  * the money went back through SumUp or goes back the way it came.
  */
 export function declinedEmail({
-  customerName, orderId, items, total, expired, refund, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
-}: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
+  customerName, orderId, items, total, shippingFee, discount, expired, refund, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+}: BaseEmailProps & { shippingFee?: number; expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
   const text = forOrder(saved, orderId, customerName)
   const heading = expired ? text.expiredTitle : text.declinedTitle
   const message = expired ? text.expiredMessage : text.declinedMessage
@@ -546,7 +585,7 @@ export function declinedEmail({
   const body = `
     ${opening(heading, message, text)}
     ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(refundLine)}</p>` : ''}
-    ${itemsTable(items, total, text, locale)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.declinedClosing)}
   `
   return base(`${heading} | ${text.brand}`, body, text, locale)

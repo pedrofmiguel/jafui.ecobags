@@ -70,6 +70,8 @@ export const PLACEHOLDERS: Record<string, string> = {
   morada: 'a morada, em Termos e condições → Dados da loja',
   email: 'o email da loja (Redes sociais e email)',
   horas: `as ${PAYMENT_WINDOW_HOURS} horas que o cliente tem para pagar`,
+  peca: 'a peça que saiu do pedido',
+  nova: 'a peça que entrou no lugar dela',
 }
 
 /** The labels every email box shares. */
@@ -721,6 +723,13 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'email.approvedButton', label: 'Botão de pagar' },
         { key: 'email.approvedMethods', label: 'Frase por baixo do botão (as formas de pagamento)' },
         { key: 'email.approvedFallback', label: 'Frase antes do link de pagamento (para quando o botão não funciona)' },
+        {
+          key: 'email.changesTitle',
+          label: 'Título das alterações ao pedido',
+          help: 'Só aparece quando tiras ou trocas peças de uma encomenda antes de a aprovares: uma frase por peça, por baixo da mensagem.',
+        },
+        { key: 'email.changeRemoved', label: 'Frase de uma peça que tiraste do pedido' },
+        { key: 'email.changeReplaced', label: 'Frase de uma peça que trocaste por outra' },
       ]),
       ...inPart(
         {

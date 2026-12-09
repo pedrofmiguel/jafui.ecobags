@@ -407,6 +407,10 @@ alter table orders add constraint orders_locale_check check (locale in ('pt', 'e
 -- (migrations/2026-12-09-order-pickup-market.sql).
 alter table orders add column if not exists pickup_market jsonb;
 
+-- What she changed in a pending order's pieces before approving it
+-- (migrations/2026-12-09-order-item-changes.sql).
+alter table orders add column if not exists item_changes jsonb not null default '[]'::jsonb;
+
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,
