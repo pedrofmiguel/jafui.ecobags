@@ -1,3 +1,4 @@
+import type { MarketDay } from '@/lib/market-days'
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n/dictionaries'
 
 /** One card inside a Sobre slide. Matched by position; icon stays in code. */
@@ -135,6 +136,12 @@ export interface SiteCopy {
    * the Portuguese slice.
    */
   markets?: MarketsCopy
+  /**
+   * The markets a customer can collect an order at, chosen in the checkout
+   * (lib/market-days.ts). Portuguese slice only, beside the month's image,
+   * but saved on its own so changing the image never touches the list.
+   */
+  marketDays?: MarketDay[]
 }
 
 /** The month's markets image, with its size so the page keeps its place while it loads. */
@@ -248,6 +255,8 @@ export interface CopyOwnership {
   home?: boolean
   /** Onde Estamos' markets of the month image (Portuguese slice only). */
   markets?: boolean
+  /** The markets to collect at, Localizações (Portuguese slice only). */
+  marketDays?: boolean
 }
 
 /**
@@ -273,6 +282,7 @@ export function mergeOwnedCopy(base: LocalisedCopy, edited: LocalisedCopy, owned
     if (owned.howItWorks) slice.howItWorks = from.howItWorks
     if (owned.home && locale === 'pt') slice.home = from.home
     if (owned.markets && locale === 'pt') slice.markets = from.markets
+    if (owned.marketDays && locale === 'pt') slice.marketDays = from.marketDays
     out[locale] = slice
   }
   return out

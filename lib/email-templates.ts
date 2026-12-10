@@ -1,6 +1,8 @@
 import { normaliseCopy, type LocalisedCopy } from '@/lib/copy'
 import { formatPrice } from '@/lib/format'
 import { isLocale, type Locale } from '@/lib/i18n/dictionaries'
+import { isArranged, marketLink, marketWhen, type PickupChoice } from '@/lib/market-days'
+import { pieceName, type ItemChange } from '@/lib/order-changes'
 
 interface OrderItem {
   product_name: string
@@ -31,6 +33,10 @@ export const EMAIL_TEXT_DEFAULTS = {
   discount: 'Desconto',
   shipping: 'Envio',
   total: 'Total',
+  // A hand-delivered order's market, chosen in the checkout (9 Dec 2026):
+  // the words over it, and what goes there when none of the dates suited.
+  pickupPlace: 'Levantamento',
+  pickupArranged: 'Combinamos contigo o dia e o local por email.',
   pendingSubject: 'Recebemos o teu pedido | Jafui Ecobags',
   pendingTitle: 'Pedido Recebido',
   pendingMessage:
@@ -42,6 +48,11 @@ export const EMAIL_TEXT_DEFAULTS = {
   approvedButton: 'Concluir Pagamento',
   approvedMethods: 'Podes pagar com cartão, Apple Pay, Google Pay ou qualquer método disponível no checkout.',
   approvedFallback: 'Se o botão não funcionar, copia este link:',
+  // When she took pieces off the order or swapped them before approving it
+  // (9 Dec 2026): {peca} is the piece that left, {nova} the one that came in.
+  changesTitle: 'O que mudou no teu pedido',
+  changeRemoved: '{peca} já não está disponível, por isso saiu do pedido.',
+  changeReplaced: 'Trocámos {peca} por {nova}.',
   processingSubject: 'Pagamento recebido | Já Fui Ecobags',
   processingTitle: 'Pagamento Recebido',
   processingMessage:
@@ -98,6 +109,8 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   discount: 'Discount',
   shipping: 'Shipping',
   total: 'Total',
+  pickupPlace: 'Collection',
+  pickupArranged: 'We will arrange the day and place with you by email.',
   pendingSubject: 'We received your order | Jafui Ecobags',
   pendingTitle: 'Order received',
   pendingMessage:
@@ -109,6 +122,9 @@ export const EMAIL_TEXT_DEFAULTS_EN: EmailText = {
   approvedButton: 'Complete payment',
   approvedMethods: 'You can pay by card, Apple Pay, Google Pay or any method available at checkout.',
   approvedFallback: 'If the button does not work, copy this link:',
+  changesTitle: 'What changed in your order',
+  changeRemoved: '{peca} is no longer available, so it has been taken off your order.',
+  changeReplaced: 'We replaced {peca} with {nova}.',
   processingSubject: 'Payment received | Já Fui Ecobags',
   processingTitle: 'Payment received',
   processingMessage:
@@ -251,19 +267,47 @@ interface BaseEmailProps {
   text?: EmailText
   /** The order's language (orderLocale): the page's language and how prices are written. */
   locale?: Locale
+  /** A hand-delivered order's market (orders.pickup_market, read with pickupChoiceFrom). */
+  pickup?: PickupChoice | null
+  /**
+   * The coupon's discount (orders.discount_amount), so the pieces, the
+   * discount and the shipping add up to the total. Only the first email had
+   * it until 9 Dec 2026; the others showed the discounted subtotal.
+   */
+  discount?: number
 }
 
 interface ApprovedEmailProps extends BaseEmailProps {
   paymentUrl: string
   shippingFee?: number
+  /** The pieces she took off or swapped before approving (orders.item_changes). */
+  changes?: ItemChange[]
 }
 
+/**
+ * The site's own colours (app/globals.css: the front page's sand, its ink
+ * and hairline), so an email looks like the shop it comes from. They were
+ * the old cream, brown and Georgia until 8 Dec 2026.
+ */
 const palette = {
-  bg: '#F7F3EE',
-  ink: '#2C2416',
-  muted: '#8C7D67',
-  border: '#D5C5B0',
-  accent: '#C4B49C',
+  bg: '#EDE4D6',
+  card: '#FFFFFF',
+  ink: '#2B2A26',
+  muted: '#5C574D',
+  faint: '#8A8170',
+  border: '#CFC5B4',
+  green: '#6B7D37',
+}
+
+/** The site's face is Satoshi, which email apps do not load: the nearest sans they all have. */
+const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+
+/** Where the shop lives, for when NEXT_PUBLIC_SITE_URL is not set where the email is sent from. */
+const SHOP_URL = 'https://www.jafui.store'
+
+/** The shop's address, without a trailing slash: the mark's image and the link at the foot of every email. */
+function siteAddress(): string {
+  return ((process.env.NEXT_PUBLIC_SITE_URL ?? '').trim() || SHOP_URL).replace(/\/$/, '')
 }
 
 /** Her text is written into HTML, so a "<" or "&" in it must not break the email. */
@@ -272,23 +316,36 @@ function esc(value: string): string {
 }
 
 
+/**
+ * Every email's frame: the JÁ FUI mark on the sand, as the site's header
+ * sets it; the email itself on a white sheet; and under it the footer line
+ * and the shop's address, a link back to it (client, 8 Dec 2026).
+ *
+ * The mark is the site's own image, so it needs the site's address; without
+ * one (a local test) the brand name stands in, as it does where an email
+ * app holds images back.
+ */
 function base(title: string, body: string, text: EmailText, locale: Locale = 'pt') {
+  const site = siteAddress()
+  const host = site.replace(/^https?:\/\//, '')
+  const mark = site
+    ? `<a href="${esc(site)}" style="text-decoration:none;"><img src="${esc(site)}/brand/jafui-mark-black.png" width="48" height="48" alt="${esc(text.brand)}" style="display:block;border:0;width:48px;height:auto;color:${palette.ink};font-family:${FONT};font-size:13px;"></a>`
+    : `<p style="margin:0;color:${palette.ink};font-size:13px;letter-spacing:2px;text-transform:uppercase;">${esc(text.brand)}</p>`
   return `<!DOCTYPE html>
 <html lang="${locale}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:0;background:${palette.bg};font-family:Georgia,serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:40px 0;">
+<body style="margin:0;padding:0;background:${palette.bg};font-family:${FONT};color:${palette.ink};">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:${palette.bg};padding:32px 12px 40px;">
     <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border:1px solid ${palette.border};">
-        <!-- Header -->
-        <tr><td style="background:${palette.ink};padding:32px 40px;">
-          <p style="margin:0;color:#F7F3EE;font-size:11px;letter-spacing:4px;text-transform:uppercase;">${esc(text.brand)}</p>
-        </td></tr>
-        <!-- Body -->
-        <tr><td style="padding:40px;">${body}</td></tr>
-        <!-- Footer -->
-        <tr><td style="padding:24px 40px;border-top:1px solid ${palette.border};">
-          <p style="margin:0;color:${palette.muted};font-size:11px;letter-spacing:1px;">${esc(text.footer)}</p>
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+        <!-- Header: the mark on the sand -->
+        <tr><td style="padding:0 0 24px;">${mark}</td></tr>
+        <!-- Body: a white sheet -->
+        <tr><td style="background:${palette.card};border:1px solid ${palette.border};padding:40px 36px;">${body}</td></tr>
+        <!-- Footer: the line and the way back to the shop -->
+        <tr><td style="padding:24px 4px 0;">
+          <p style="margin:0;color:${palette.muted};font-size:12px;line-height:1.6;">${esc(text.footer)}</p>
+          ${site ? `<p style="margin:8px 0 0;font-size:12px;line-height:1.6;"><a href="${esc(site)}" style="color:${palette.ink};text-decoration:underline;">${esc(host)}</a></p>` : ''}
         </td></tr>
       </table>
     </td></tr>
@@ -303,10 +360,10 @@ function base(title: string, body: string, text: EmailText, locale: Locale = 'pt
  */
 function opening(heading: string, message: string, text: EmailText) {
   return `
-    <h1 style="margin:0 0 8px;font-size:22px;font-weight:normal;letter-spacing:2px;text-transform:uppercase;color:${palette.ink};">${esc(heading)}</h1>
-    <p style="margin:0 0 24px;font-size:12px;letter-spacing:2px;color:${palette.muted};text-transform:uppercase;">${esc(text.orderNumber)}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(text.greeting)}</p>
-    <p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
+    <h1 style="margin:0 0 6px;font-family:${FONT};font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-0.3px;color:${palette.ink};">${esc(heading)}</h1>
+    <p style="margin:0 0 28px;font-size:12px;color:${palette.faint};">${esc(text.orderNumber)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(text.greeting)}</p>
+    <p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(message).replace(/\r?\n/g, '<br>')}</p>`
 }
 
 function itemsTable(
@@ -319,11 +376,11 @@ function itemsTable(
 ) {
   const money = (amount: number) => formatPrice(amount, locale)
   const rows = items.map((item) => {
-    const variant = item.variant_value ? ` <span style="color:${palette.muted};font-size:12px;">(${esc(item.variant_value)})</span>` : ''
+    const variant = item.variant_value ? ` <span style="color:${palette.faint};font-size:13px;">(${esc(item.variant_value)})</span>` : ''
     return `<tr>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${esc(item.product_name)}${variant}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.muted};text-align:center;">${item.quantity}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;">${money(item.price * item.quantity)}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};">${esc(item.product_name)}${variant}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.faint};text-align:center;">${item.quantity}</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${palette.border};font-size:14px;color:${palette.ink};text-align:right;white-space:nowrap;">${money(item.price * item.quantity)}</td>
     </tr>`
   }).join('')
 
@@ -333,8 +390,8 @@ function itemsTable(
 
   const line = (label: string, value: string, colour = palette.ink) => `
     <tr>
-      <td colspan="2" style="padding-top:6px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};">${esc(label)}</td>
-      <td style="padding-top:6px;font-size:14px;color:${colour};text-align:right;">${value}</td>
+      <td colspan="2" style="padding-top:8px;font-size:13px;color:${palette.muted};">${esc(label)}</td>
+      <td style="padding-top:8px;font-size:14px;color:${colour};text-align:right;white-space:nowrap;">${value}</td>
     </tr>`
 
   // Only worth breaking the total down when something modifies it.
@@ -342,13 +399,13 @@ function itemsTable(
     hasDiscount || hasShipping
       ? [
           line(text.subtotal, money(subtotal)),
-          hasDiscount ? line(text.discount, `−${money(discount!)}`, '#2D6A2D') : '',
+          hasDiscount ? line(text.discount, `−${money(discount!)}`, palette.green) : '',
           hasShipping ? line(text.shipping, money(shippingFee!)) : '',
         ].join('')
       : ''
 
   const th = (align: string) =>
-    `text-align:${align};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${palette.muted};padding-bottom:8px;border-bottom:1px solid ${palette.border};`
+    `text-align:${align};font-size:12px;font-weight:normal;color:${palette.faint};padding-bottom:8px;border-bottom:1px solid ${palette.ink};`
 
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
@@ -359,21 +416,70 @@ function itemsTable(
     ${rows}
     ${summaryRows}
     <tr>
-      <td colspan="2" style="padding-top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${palette.muted};border-top:1px solid ${palette.border};">${esc(text.total)}</td>
-      <td style="padding-top:12px;font-size:16px;color:${palette.ink};text-align:right;font-weight:bold;border-top:1px solid ${palette.border};">${money(total)}</td>
+      <td colspan="2" style="padding-top:14px;font-size:14px;color:${palette.ink};border-top:1px solid ${palette.ink};">${esc(text.total)}</td>
+      <td style="padding-top:14px;font-size:18px;color:${palette.ink};text-align:right;font-weight:500;white-space:nowrap;border-top:1px solid ${palette.ink};">${money(total)}</td>
     </tr>
   </table>`
 }
 
+/**
+ * Where a hand-delivered order is collected: the market the customer chose
+ * in the checkout (client, 9 Dec 2026), on the sand under the message. Its
+ * name links to its page when it has one. Nothing for a posted order, nor
+ * for one from before the markets were listed.
+ */
+function pickupBlock(choice: PickupChoice | null | undefined, text: EmailText, locale: Locale): string {
+  if (!choice) return ''
+  let detail: string
+  if (isArranged(choice)) {
+    detail = `<p style="margin:0;font-size:15px;color:${palette.ink};line-height:1.55;">${esc(text.pickupArranged)}</p>`
+  } else {
+    const link = marketLink(choice)
+    const name = link
+      ? `<a href="${esc(link)}" style="color:${palette.ink};text-decoration:underline;">${esc(choice.name)}</a>`
+      : esc(choice.name)
+    const rest = [marketWhen(choice, locale), choice.place?.trim()].filter(Boolean).map((line) => esc(line!)).join('<br>')
+    detail = `<p style="margin:0;font-size:15px;font-weight:500;color:${palette.ink};line-height:1.55;">${name}</p>${
+      rest ? `<p style="margin:2px 0 0;font-size:14px;color:${palette.muted};line-height:1.55;">${rest}</p>` : ''
+    }`
+  }
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:${palette.bg};padding:16px 18px;">
+      <p style="margin:0 0 6px;font-size:12px;color:${palette.faint};">${esc(text.pickupPlace)}</p>
+      ${detail}
+    </td></tr></table>`
+}
+
+/**
+ * What she changed before approving: a line per piece that left or was
+ * swapped, the pieces in bold. Under the message, before the pieces as they
+ * now are and the new total.
+ */
+function changesBlock(changes: ItemChange[] | undefined, text: EmailText): string {
+  if (!changes?.length) return ''
+  const bold = (name: string) => `<strong style="font-weight:600;">${esc(name)}</strong>`
+  const lines = changes
+    .map((c) => {
+      let line = esc(c.kind === 'removed' ? text.changeRemoved : text.changeReplaced).split('{peca}').join(bold(pieceName(c.item)))
+      if (c.kind === 'replaced') line = line.split('{nova}').join(bold(pieceName(c.by)))
+      return `<li style="margin:0 0 6px;">${line}</li>`
+    })
+    .join('')
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="border-left:2px solid ${palette.ink};padding:2px 0 2px 16px;">
+      <p style="margin:0 0 8px;font-size:12px;color:${palette.faint};">${esc(text.changesTitle)}</p>
+      <ul style="margin:0;padding:0 0 0 18px;font-size:15px;color:${palette.ink};line-height:1.55;">${lines}</ul>
+    </td></tr></table>`
+}
+
 const closing = (line: string) =>
-  `<p style="font-size:13px;color:${palette.muted};line-height:1.7;margin-top:24px;">${esc(line)}</p>`
+  `<p style="font-size:14px;color:${palette.muted};line-height:1.65;margin-top:28px;">${esc(line)}</p>`
 
 export function pendingEmail({
-  customerName, orderId, items, total, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, discount, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { discount?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.pendingTitle, text.pendingMessage, text)}
+    ${pickupBlock(pickup, text, locale)}
     ${itemsTable(items, total, text, locale, undefined, discount)}
     ${closing(text.pendingClosing)}
   `
@@ -381,19 +487,21 @@ export function pendingEmail({
 }
 
 export function approvedEmail({
-  customerName, orderId, items, total, paymentUrl, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, paymentUrl, shippingFee, discount, pickup, changes, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: ApprovedEmailProps) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.approvedTitle, text.approvedMessage, text)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${changesBlock(changes, text)}
+    ${pickupBlock(pickup, text, locale)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0;"><tr><td align="center">
-      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:#F7F3EE;text-decoration:none;font-size:11px;letter-spacing:3px;text-transform:uppercase;padding:16px 40px;">${esc(text.approvedButton)}</a>
+      <a href="${paymentUrl}" style="display:inline-block;background:${palette.ink};color:${palette.bg};text-decoration:none;font-family:${FONT};font-size:13px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;padding:16px 32px;">${esc(text.approvedButton)} &rarr;</a>
     </td></tr></table>
 
-    <p style="font-size:12px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
-    <p style="font-size:11px;color:${palette.muted};text-align:center;margin-top:8px;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
+    <p style="font-size:13px;color:${palette.muted};text-align:center;">${esc(text.approvedMethods)}</p>
+    <p style="font-size:12px;color:${palette.faint};text-align:center;margin-top:8px;word-break:break-all;">${esc(text.approvedFallback)} <a href="${paymentUrl}" style="color:${palette.muted};">${paymentUrl}</a></p>
   `
   return base(`${text.approvedTitle} | ${text.brand}`, body, text, locale)
 }
@@ -415,15 +523,16 @@ function trackingSentence(text: EmailText, code: string): string {
 
 /** `trackingNumber`: typed as she marked it sent; its sentence is left out without one. */
 export function sentEmail({
-  customerName, orderId, items, total, shippingFee, isMail, trackingNumber, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, isMail, trackingNumber, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number; isMail?: boolean; trackingNumber?: string | null }) {
   const text = forOrder(saved, orderId, customerName, trackingNumber ? { seguimento: trackingNumber } : undefined)
   const heading = isMail ? text.sentTitleMail : text.sentTitlePickup
   const message = isMail ? text.sentMessageMail : text.sentMessage
   const body = `
     ${opening(heading, message, text)}
-    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${trackingSentence(text, trackingNumber)}</p>` : ''}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${trackingNumber ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${trackingSentence(text, trackingNumber)}</p>` : ''}
+    ${isMail ? '' : pickupBlock(pickup, text, locale)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.sentClosing)}
   `
   return base(`${heading} | ${text.brand}`, body, text, locale)
@@ -431,12 +540,13 @@ export function sentEmail({
 
 /** Her payment is in and the order is being prepared. */
 export function processingEmail({
-  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, pickup, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.processingTitle, text.processingMessage, text)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${pickupBlock(pickup, text, locale)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.processingClosing)}
   `
   return base(`${text.processingTitle} | ${text.brand}`, body, text, locale)
@@ -444,12 +554,12 @@ export function processingEmail({
 
 /** The order came back to the atelier. */
 export function returnedEmail({
-  customerName, orderId, items, total, shippingFee, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+  customerName, orderId, items, total, shippingFee, discount, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
 }: BaseEmailProps & { shippingFee?: number }) {
   const text = forOrder(saved, orderId, customerName)
   const body = `
     ${opening(text.returnedTitle, text.returnedMessage, text)}
-    ${itemsTable(items, total, text, locale, shippingFee)}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.returnedClosing)}
   `
   return base(`${text.returnedTitle} | ${text.brand}`, body, text, locale)
@@ -466,16 +576,16 @@ export function declinedSubject(text: EmailText, expired: boolean): string {
  * the money went back through SumUp or goes back the way it came.
  */
 export function declinedEmail({
-  customerName, orderId, items, total, expired, refund, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
-}: BaseEmailProps & { expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
+  customerName, orderId, items, total, shippingFee, discount, expired, refund, locale = 'pt', text: saved = EMAIL_DEFAULTS[locale],
+}: BaseEmailProps & { shippingFee?: number; expired?: boolean; refund?: 'sumup' | 'manual' | null }) {
   const text = forOrder(saved, orderId, customerName)
   const heading = expired ? text.expiredTitle : text.declinedTitle
   const message = expired ? text.expiredMessage : text.declinedMessage
   const refundLine = refund === 'sumup' ? text.refundedSumUp : refund === 'manual' ? text.refundedManual : null
   const body = `
     ${opening(heading, message, text)}
-    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.7;">${esc(refundLine)}</p>` : ''}
-    ${itemsTable(items, total, text, locale)}
+    ${refundLine ? `<p style="font-size:15px;color:${palette.ink};line-height:1.65;">${esc(refundLine)}</p>` : ''}
+    ${itemsTable(items, total, text, locale, shippingFee, discount)}
     ${closing(text.declinedClosing)}
   `
   return base(`${heading} | ${text.brand}`, body, text, locale)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { putBack, takePiece, type StockProduct, type Taken } from '@/lib/stock'
 import { sendEmail } from '@/lib/resend'
 import { pendingEmail, emailText, emailSubject } from '@/lib/email-templates'
 import { linesInLanguage } from '@/lib/order-email'
@@ -10,83 +11,22 @@ import type { Coupon as CouponRow, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { isCountryCode } from '@/lib/countries'
 import { addressLine, checkAddress, regionLabel } from '@/lib/address'
+import { normaliseCopy } from '@/lib/copy'
+import {
+  ARRANGE_BY_EMAIL,
+  marketDaysFrom,
+  pickupChoiceText,
+  upcomingMarkets,
+  type PickupChoice,
+} from '@/lib/market-days'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-type Db = ReturnType<typeof createServiceClient>
-
-/** A product as the stock check reads it. `stock` is absent before the 2026-11-19 migration. */
-interface StockProduct {
-  id: string
-  price: number
-  is_active: boolean
-  stock?: number
-  variants: Array<{ id: string; price_modifier: number; stock: number; is_active: boolean }>
-}
-
-/** A piece this order took, and the stock it had, so it can be put back. */
-interface Taken {
-  table: 'products' | 'product_variants'
-  id: string
-  stock: number
-}
-
 /** The checkout shows its own "no longer available" words for this code. */
 function unavailable(reason: string) {
   return NextResponse.json({ error: reason, code: 'unavailable' }, { status: 409 })
-}
-
-/**
- * Takes one piece: the variant's, or the product's own when it has no
- * variants. Only succeeds if the stock is still what was read, so of two
- * customers ordering the last piece at once, one gets it and the other is
- * told it is gone. A variant left with none is switched off.
- *
- * Returns null when the piece is gone, and 'untracked' for a product
- * without variants on a database that has no products.stock yet.
- */
-async function takePiece(
-  db: Db,
-  product: StockProduct,
-  variantId: string | null
-): Promise<Taken | 'untracked' | null> {
-  if (variantId) {
-    const v = product.variants.find((x) => x.id === variantId)
-    if (!v) return null
-    const left = v.stock - 1
-    const { data, error } = await db
-      .from('product_variants')
-      .update({ stock: left, is_active: left > 0 })
-      .eq('id', v.id)
-      .eq('stock', v.stock)
-      .eq('is_active', true)
-      .select('id')
-    if (error) console.error('Taking variant stock failed:', error)
-    return data?.length ? { table: 'product_variants', id: v.id, stock: v.stock } : null
-  }
-
-  if (typeof product.stock !== 'number') return 'untracked'
-  const { data, error } = await db
-    .from('products')
-    .update({ stock: product.stock - 1 })
-    .eq('id', product.id)
-    .eq('stock', product.stock)
-    .select('id')
-  if (error) console.error('Taking product stock failed:', error)
-  return data?.length ? { table: 'products', id: product.id, stock: product.stock } : null
-}
-
-/** Returns pieces taken for an order that did not go through. */
-async function putBack(db: Db, taken: Taken[]) {
-  for (const t of taken) {
-    const back = t.table === 'product_variants' ? { stock: t.stock, is_active: true } : { stock: t.stock }
-    // Only if nothing has changed it since; otherwise the backoffice's
-    // newer number stands.
-    const { error } = await db.from(t.table).update(back).eq('id', t.id).eq('stock', t.stock - 1)
-    if (error) console.error(`Putting stock back failed (${t.table} ${t.id}):`, error)
-  }
 }
 
 interface CheckoutItem {
@@ -116,11 +56,14 @@ export async function POST(req: NextRequest) {
       items,
       shippingMethod,
       couponCode,
+      pickupMarketId,
     }: {
       customer: CustomerInfo
       items: CheckoutItem[]
       shippingMethod?: string
       couponCode?: string
+      /** Hand delivery: the id of the market chosen, or ARRANGE_BY_EMAIL. */
+      pickupMarketId?: string
     } = await req.json()
 
     // The phone is required: it is how the atelier arranges delivery.
@@ -159,6 +102,27 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = createServiceClient()
+
+    // The settings: the markets now, and later the emails' texts (Textos →
+    // Emails). `*`: the older subject and message columns still count where
+    // nothing newer was saved.
+    const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
+
+    // Hand delivery: the market she chose, checked against the list as it is
+    // now (Localizações), before any piece is set aside. The checkout sends
+    // one only when there were markets to choose from: without, or from a
+    // page opened before the list existed, it is arranged by email, as
+    // before. A market that has passed or left the list since the page
+    // opened is refused, so she can choose again; when no market is left at
+    // all, it is arranged by email.
+    let pickup: PickupChoice | null = null
+    if (shippingMethod !== 'mail' && typeof pickupMarketId === 'string' && pickupMarketId) {
+      const upcoming = upcomingMarkets(marketDaysFrom(normaliseCopy(settings?.copy)))
+      const market = upcoming.find((m) => m.id === pickupMarketId)
+      if (market) pickup = market
+      else if (pickupMarketId === ARRANGE_BY_EMAIL || !upcoming.length) pickup = { id: ARRANGE_BY_EMAIL }
+      else return NextResponse.json({ error: 'That market is no longer available', code: 'market' }, { status: 400 })
+    }
 
     // Validate prices and stock server-side to prevent tampering. `*` rather
     // than named columns: products.stock only exists once
@@ -306,16 +270,19 @@ export async function POST(req: NextRequest) {
       country: 'supabase/migrations/2026-11-18-order-country.sql',
       region: 'supabase/migrations/2026-11-21-shipping-zones.sql',
       locale: 'supabase/migrations/2026-11-29-order-locale.sql',
+      pickup_market: 'supabase/migrations/2026-12-09-order-pickup-market.sql',
     } as const
     // The language she shopped in, from the site's (the PT / EN switch):
     // every email about this order goes out in it. Without the column, the
     // emails go out in Portuguese, as before.
     const locale = await getLocale()
-    const optional: Partial<Record<keyof typeof migrations, string | null>> = { country, region, locale }
+    const optional: Partial<Record<keyof typeof migrations, string | PickupChoice | null>> = { country, region, locale }
+    // Only on a hand-delivered order with a market: a posted one leaves it empty.
+    if (pickup) optional.pickup_market = pickup
     const insert = () => supabase.from('orders').insert({ ...row, ...optional }).select('id').single()
     let { data: order, error: orderError } = await insert()
     // The error names one missing column at a time.
-    for (let tries = 0; orderError && tries < 3; tries++) {
+    for (let tries = 0; orderError && tries < Object.keys(migrations).length; tries++) {
       const message = orderError.message ?? ''
       const column = (Object.keys(optional) as Array<keyof typeof migrations>).find((c) =>
         new RegExp(`\\b${c}\\b`, 'i').test(message)
@@ -324,8 +291,11 @@ export async function POST(req: NextRequest) {
       console.warn(`orders.${column} is missing: run ${migrations[column]}`)
       const value = optional[column]
       delete optional[column]
-      if (value && column === 'region') row.city = [row.city, regionLabel(country, value)].filter(Boolean).join(', ')
-      if (value && column === 'country') row.address = addressLine({ address: row.address, country: value })
+      if (typeof value === 'string' && column === 'region') row.city = [row.city, regionLabel(country, value)].filter(Boolean).join(', ')
+      if (typeof value === 'string' && column === 'country') row.address = addressLine({ address: row.address, country: value })
+      if (value && typeof value === 'object' && column === 'pickup_market') {
+        row.notes = [row.notes, `Levantamento: ${pickupChoiceText(value, 'pt', 'a combinar por email')}`].filter(Boolean).join('\n\n')
+      }
       ;({ data: order, error: orderError } = await insert())
     }
 
@@ -357,9 +327,6 @@ export async function POST(req: NextRequest) {
       if (rpcError) console.error('Coupon usage increment failed:', rpcError)
     }
 
-    // The email's texts (Textos → Emails). `*`: the older subject and
-    // message columns still count where nothing newer was saved.
-    const { data: settings } = await supabase.from('site_settings').select('*').eq('id', 1).single()
     // In her language only when the order could keep it: otherwise every
     // later email would come in Portuguese after an English first one.
     const emailLocale = 'locale' in optional ? locale : 'pt'
@@ -378,6 +345,7 @@ export async function POST(req: NextRequest) {
           items: await linesInLanguage(supabase, validatedItems, emailLocale),
           total: orderTotal,
           discount: discount > 0 ? discount : undefined,
+          pickup,
           text,
           locale: emailLocale,
         })
@@ -404,7 +372,7 @@ export async function POST(req: NextRequest) {
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;width:100px;">Cliente</td><td style="font-size:14px;color:#2C2416;">${esc(customer.name)}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Email</td><td style="font-size:14px;color:#2C2416;">${esc(customer.email)}</td></tr>
               ${customer.phone ? `<tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Telefone</td><td style="font-size:14px;color:#2C2416;">${esc(customer.phone)}</td></tr>` : ''}
-              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${shippingMethod === 'mail' ? esc(addressLine({ ...customer, country, region })) : 'Entrega em mãos (Porto)'}</td></tr>
+              <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Morada</td><td style="font-size:14px;color:#2C2416;">${shippingMethod === 'mail' ? esc(addressLine({ ...customer, country, region })) : `Entrega em mãos${pickup ? `: ${esc(pickupChoiceText(pickup, 'pt', 'a combinar por email'))}` : ' (Porto)'}`}</td></tr>
               <tr><td style="padding:6px 0;font-size:13px;color:#8C7D67;">Total</td><td style="font-size:14px;color:#2C2416;font-weight:bold;">${formatPrice(orderTotal)}</td></tr>
             </table>
             <div style="padding:20px;background:#EDE5D8;border:1px solid #D5C5B0;margin-bottom:24px;">

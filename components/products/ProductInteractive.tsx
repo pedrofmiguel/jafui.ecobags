@@ -12,7 +12,7 @@ import { BackLink } from '@/components/ui/BackLink'
 import { Lightbox } from '@/components/ui/Lightbox'
 import { ProductGallery } from '@/components/products/ProductGallery'
 import { toast } from 'sonner'
-import { galleryFor, isSoldOut, productDescription, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
+import { galleryFor, isSoldOut, leadImage, productDescription, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { tagName } from '@/lib/tags'
@@ -59,12 +59,16 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
     variants.find(variantAvailable) ??
     variants[0] ??
     null
-  const fallback = product.images[0] ?? null
+  const fallback = leadImage(product)
   const soldOut = isSoldOut(product)
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(firstVariant)
+  // The page opens on the general photograph, first in the gallery; arriving
+  // from one colour's dot on a card, on that colour's own.
   const [activeImage, setActiveImage] = useState<string | null>(
-    galleryFor(product, firstVariant)[0] ?? fallback
+    (firstVariant && firstVariant.id === openOn ? variantImages(firstVariant)[0] : undefined) ??
+      galleryFor(product, firstVariant)[0] ??
+      fallback
   )
   // Which photograph is open large, or null when none is.
   const [viewing, setViewing] = useState<number | null>(null)
@@ -101,11 +105,18 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
 
   function handleVariantChange(v: ProductVariant, end: 'first' | 'last' = 'first') {
     setSelectedVariant(v)
-    // Options that share the product's photographs (one photograph of all
-    // the pieces, numbered) keep the one on screen; an option with photos of
-    // its own opens on its first, or on its last when stepped back into.
+    // An option with photos of its own shows its first (its last when
+    // stepped back into), past the general ones at the head of the gallery,
+    // so choosing a colour shows that colour. Options that share the
+    // product's photographs (one photograph of all the pieces, numbered)
+    // keep the one on screen.
+    const own = variantImages(v)
+    if (own.length) {
+      setActiveImage(end === 'last' ? own[own.length - 1] : own[0])
+      return
+    }
     const next = galleryFor(product, v)
-    if (activeImage && next.includes(activeImage) && variantImages(v).length === 0) return
+    if (activeImage && next.includes(activeImage)) return
     setActiveImage((end === 'last' ? next[next.length - 1] : next[0]) ?? fallback)
   }
 

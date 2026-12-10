@@ -2,7 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { DeleteStoreButton } from './DeleteStoreButton'
 import { MarketsImage } from './MarketsImage'
+import { MarketDays } from './MarketDays'
 import { normaliseCopy } from '@/lib/copy'
+import { marketDaysFrom } from '@/lib/market-days'
 
 export default async function AdminStoresPage() {
   const supabase = await createClient()
@@ -10,13 +12,15 @@ export default async function AdminStoresPage() {
     supabase.from('store_locations').select('*').order('name'),
     supabase.from('site_settings').select('copy').eq('id', 1).single(),
   ])
-  const markets = normaliseCopy(settings?.copy).pt?.markets ?? null
+  const copy = normaliseCopy(settings?.copy)
+  const markets = copy.pt?.markets ?? null
 
   return (
     <div>
       <h1 className="text-xl font-semibold text-[#0D0D0D] mb-8">Localizações</h1>
 
       <MarketsImage initial={markets} />
+      <MarketDays initial={marketDaysFrom(copy)} />
 
       {/* The list is the site's «Lojas de revenda». */}
       <div className="flex items-center justify-between mb-4">

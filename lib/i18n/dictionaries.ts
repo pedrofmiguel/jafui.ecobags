@@ -178,6 +178,15 @@ const pt = {
     pickupNoteTitle: 'Como funciona:',
     pickupNote:
       'Após confirmarmos o teu pedido, iremos contactar-te para combinar o local e data de entrega num mercado ou feira na zona do Porto.',
+    /* Under hand delivery, when Localizações lists markets still to come:
+       she chooses the one to collect it at (9 Dec 2026). The note above
+       shows instead when none is listed. */
+    pickupChooseTitle: 'Onde queres levantar?',
+    pickupChooseNote: 'Escolhe o mercado onde vais buscar a encomenda. Confirmamos tudo por email quando aprovarmos o pedido.',
+    pickupArrangeLabel: 'Nenhuma destas datas me dá jeito',
+    pickupArrangeDesc: 'Combinamos outro dia por email.',
+    /* The link beside a market that has a page of its own. */
+    pickupMarketLink: 'Saber mais',
     estimateTitle: 'Estimativa de envio:',
     estimateNote:
       'Calculada com base no peso total ({weight}, embalagem incluída). O valor final é confirmado por nós antes do pagamento.',
@@ -247,6 +256,8 @@ const pt = {
     couponUsedUp: 'Este cupão atingiu o limite de utilizações.',
     couponMinimum: 'Este cupão exige um mínimo de {min}.',
     selectShipping: 'Seleciona um método de envio.',
+    selectMarket: 'Escolhe onde queres levantar a encomenda.',
+    marketError: 'O mercado que escolheste já não está disponível. Escolhe outro.',
     genericError: 'Algo correu mal. Tenta novamente.',
     unavailableError: 'Uma das peças do teu cesto já não está disponível. Remove-a e tenta novamente.',
     addressError: 'A morada está incompleta. Confirma o código postal e os campos obrigatórios.',
@@ -584,6 +595,11 @@ const en: Dictionary = {
     pickupNoteTitle: 'How it works:',
     pickupNote:
       'Once we confirm your order, we will contact you to arrange a place and date to hand it over at a market or fair in the Porto area.',
+    pickupChooseTitle: 'Where would you like to collect it?',
+    pickupChooseNote: 'Choose the market where you will collect your order. We confirm everything by email once we approve it.',
+    pickupArrangeLabel: 'None of these dates work for me',
+    pickupArrangeDesc: 'We will arrange another day by email.',
+    pickupMarketLink: 'More info',
     estimateTitle: 'Shipping estimate:',
     estimateNote:
       'Based on the total weight ({weight}, packaging included). We confirm the final amount before payment.',
@@ -644,6 +660,8 @@ const en: Dictionary = {
     couponUsedUp: 'This coupon has reached its usage limit.',
     couponMinimum: 'This coupon needs a minimum order of {min}.',
     selectShipping: 'Please choose a delivery method.',
+    selectMarket: 'Please choose where you would like to collect your order.',
+    marketError: 'The market you chose is no longer available. Please choose another.',
     genericError: 'Something went wrong. Please try again.',
     unavailableError: 'One of the pieces in your basket is no longer available. Remove it and try again.',
     addressError: 'The address is incomplete. Check the postcode and the required fields.',

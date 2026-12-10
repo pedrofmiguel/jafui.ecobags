@@ -24,6 +24,15 @@ import { toast } from 'sonner'
 import { formatPrice } from '@/lib/format'
 import { productName } from '@/lib/products'
 import { consentText, PRIVACY_PATH, TERMS_LIVE, TERMS_PATH } from '@/lib/legal'
+import { normaliseCopy } from '@/lib/copy'
+import {
+  ARRANGE_BY_EMAIL,
+  marketDaysFrom,
+  marketLink,
+  marketWhen,
+  upcomingMarkets,
+  type MarketDay,
+} from '@/lib/market-days'
 
 type ShippingMethod = 'mail' | 'pickup'
 
@@ -58,6 +67,12 @@ export default function CheckoutPage() {
   const [ratesLoaded, setRatesLoaded] = useState(false)
   const [packagingWeight, setPackagingWeight] = useState(DEFAULT_PACKAGING_WEIGHT_G)
   const [dbWeights, setDbWeights] = useState<Record<string, number>>({})
+  // Hand delivery: the markets still to come (Localizações), and the one
+  // chosen, or ARRANGE_BY_EMAIL. With none listed, the note says she will
+  // be in touch, as before.
+  const [markets, setMarkets] = useState<MarketDay[]>([])
+  const [pickupMarket, setPickupMarket] = useState<string | null>(null)
+  const choosingMarket = shippingMethod === 'pickup' && markets.length > 0
 
   const productIdKey = [...new Set(items.map((i) => i.product_id))].sort().join(',')
 
@@ -67,7 +82,7 @@ export default function CheckoutPage() {
 
     Promise.all([
       supabase.from('shipping_rates').select('*').order('max_weight_g'),
-      supabase.from('site_settings').select('shipping_packaging_weight_g').eq('id', 1).single(),
+      supabase.from('site_settings').select('shipping_packaging_weight_g, copy').eq('id', 1).single(),
       productIds.length > 0
         ? supabase
             .from('products')
@@ -82,6 +97,7 @@ export default function CheckoutPage() {
 
       const pkg = settingsRes.data?.shipping_packaging_weight_g
       if (typeof pkg === 'number') setPackagingWeight(pkg)
+      setMarkets(upcomingMarkets(marketDaysFrom(normaliseCopy(settingsRes.data?.copy))))
 
       // Keyed by variant id where the variant carries its own type, and by
       // product id as the fallback for items bought without a variant.
@@ -211,6 +227,10 @@ export default function CheckoutPage() {
       toast.error(t.checkout.selectShipping)
       return
     }
+    if (choosingMarket && !pickupMarket) {
+      toast.error(t.checkout.selectMarket)
+      return
+    }
 
     setLoading(true)
     const form = e.currentTarget
@@ -259,6 +279,7 @@ export default function CheckoutPage() {
           items: orderItems,
           shippingMethod,
           couponCode: appliedCoupon?.code,
+          pickupMarketId: choosingMarket ? pickupMarket : undefined,
         }),
       })
 
@@ -268,12 +289,20 @@ export default function CheckoutPage() {
         // The server's own reasons are technical and in English; the
         // customer gets the dictionary's words.
         console.error('Order failed:', json.error)
+        // The market passed or left the list while the page was open: it
+        // goes from the choices, to choose again.
+        if (json.code === 'market') {
+          setMarkets((prev) => prev.filter((m) => m.id !== pickupMarket))
+          setPickupMarket(null)
+        }
         toast.error(
           json.code === 'unavailable'
             ? t.checkout.unavailableError
             : json.code === 'address'
               ? t.checkout.addressError
-              : t.checkout.genericError
+              : json.code === 'market'
+                ? t.checkout.marketError
+                : t.checkout.genericError
         )
         setLoading(false)
         return
@@ -536,7 +565,69 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {shippingMethod === 'pickup' && (
+            {/* Hand delivery: which market to collect it at, from the ones
+                still to come in Localizações, or none of them (arranged by
+                email). Real radio buttons, required, as the cards above;
+                a market's link sits beside its row rather than inside it. */}
+            {choosingMarket && (
+              <fieldset className="mt-8" aria-describedby="checkout-market-note">
+                <legend className={label}>{t.checkout.pickupChooseTitle} *</legend>
+                <p id="checkout-market-note" className="text-[13px] text-ink-muted leading-[1.6] mb-3">
+                  {t.checkout.pickupChooseNote}
+                </p>
+                <div className="border-t border-border">
+                  {[
+                    ...markets.map((m) => ({
+                      id: m.id,
+                      title: m.name,
+                      detail: [marketWhen(m, locale), m.place?.trim()].filter(Boolean).join(' · '),
+                      link: marketLink(m),
+                    })),
+                    { id: ARRANGE_BY_EMAIL, title: t.checkout.pickupArrangeLabel, detail: t.checkout.pickupArrangeDesc, link: null },
+                  ].map(({ id, title, detail, link }) => {
+                    const active = pickupMarket === id
+                    return (
+                      <div key={id} className="flex items-stretch gap-3 border-b border-border">
+                        <label className="flex flex-1 min-w-0 items-start gap-3 py-4 cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+                          <input
+                            type="radio"
+                            name="pickupMarket"
+                            value={id}
+                            required
+                            checked={active}
+                            onChange={() => setPickupMarket(id)}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden
+                            className={`mt-[3px] grid h-4 w-4 flex-shrink-0 place-items-center rounded-full border transition-colors duration-150 ${active ? 'border-ink' : 'border-ink-muted'}`}
+                          >
+                            <span className={`h-2 w-2 rounded-full bg-ink transition-transform duration-150 ${active ? 'scale-100' : 'scale-0'}`} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className={`block text-[14px] leading-[1.4] ${active ? 'text-ink' : 'text-ink-muted'}`}>{title}</span>
+                            {detail && <span className="block mt-0.5 text-[12px] leading-[1.5] text-ink-muted">{detail}</span>}
+                          </span>
+                        </label>
+                        {link && (
+                          <a
+                            href={link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-shrink-0 self-center inline-flex items-center min-h-11 text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink transition-colors"
+                          >
+                            {t.checkout.pickupMarketLink}
+                            <span className="sr-only">: {title}</span>
+                          </a>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
+
+            {shippingMethod === 'pickup' && !choosingMarket && (
               <p className="mt-5 text-[13px] text-ink-muted leading-[1.6]">
                 <span className="text-ink">{t.checkout.pickupNoteTitle}</span>{' '}
                 {t.checkout.pickupNote}
