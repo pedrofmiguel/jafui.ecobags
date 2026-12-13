@@ -88,6 +88,10 @@ const pt = {
     /* Heard by screen readers, and shown on hover, on the photo arrows once they move on to another colour or option. */
     prevOption: 'Anterior: {name}',
     nextOption: 'Seguinte: {name}',
+    /* Over the colours until one is chosen; in red after "Adicionar ao cesto" is pressed first. */
+    chooseColour: 'Escolhe uma cor',
+    /* Under options that are not colours, after "Adicionar ao cesto" is pressed before one is chosen. */
+    chooseOption: 'Escolhe uma opção',
   },
   wishlist: {
     savedLabel: 'Itens guardados',
@@ -178,6 +182,15 @@ const pt = {
     pickupNoteTitle: 'Como funciona:',
     pickupNote:
       'Após confirmarmos o teu pedido, iremos contactar-te para combinar o local e data de entrega num mercado ou feira na zona do Porto.',
+    /* Under hand delivery, when Localizações lists markets still to come:
+       she chooses the one to collect it at (9 Dec 2026). The note above
+       shows instead when none is listed. */
+    pickupChooseTitle: 'Onde queres levantar?',
+    pickupChooseNote: 'Escolhe o mercado onde vais buscar a encomenda. Confirmamos tudo por email quando aprovarmos o pedido.',
+    pickupArrangeLabel: 'Nenhuma destas datas me dá jeito',
+    pickupArrangeDesc: 'Combinamos outro dia por email.',
+    /* The link beside a market that has a page of its own. */
+    pickupMarketLink: 'Saber mais',
     estimateTitle: 'Estimativa de envio:',
     estimateNote:
       'Calculada com base no peso total ({weight}, embalagem incluída). O valor final é confirmado por nós antes do pagamento.',
@@ -210,6 +223,8 @@ const pt = {
     unpricedTitle: 'Envio a orçamentar:',
     unpricedNote:
       'Ainda não temos uma tarifa automática para este destino. Calculamos o custo e enviamos-te por email antes do pagamento.',
+    notShippedTitle: 'Não enviamos para aqui:',
+    notShippedNote: 'Ainda não enviamos para as Ilhas Baleares, as Canárias, Ceuta e Melilla.',
     customsTitle: 'Alfândega:',
     customsNote:
       'Este envio passa uma fronteira aduaneira. No destino podem ser cobrados impostos ou taxas de importação, pagos por ti.',
@@ -247,6 +262,8 @@ const pt = {
     couponUsedUp: 'Este cupão atingiu o limite de utilizações.',
     couponMinimum: 'Este cupão exige um mínimo de {min}.',
     selectShipping: 'Seleciona um método de envio.',
+    selectMarket: 'Escolhe onde queres levantar a encomenda.',
+    marketError: 'O mercado que escolheste já não está disponível. Escolhe outro.',
     genericError: 'Algo correu mal. Tenta novamente.',
     unavailableError: 'Uma das peças do teu cesto já não está disponível. Remove-a e tenta novamente.',
     addressError: 'A morada está incompleta. Confirma o código postal e os campos obrigatórios.',
@@ -506,6 +523,8 @@ const en: Dictionary = {
     fewerOptions: 'Show fewer',
     prevOption: 'Previous: {name}',
     nextOption: 'Next: {name}',
+    chooseColour: 'Choose a colour',
+    chooseOption: 'Choose an option',
   },
   wishlist: {
     savedLabel: 'Saved items',
@@ -584,6 +603,11 @@ const en: Dictionary = {
     pickupNoteTitle: 'How it works:',
     pickupNote:
       'Once we confirm your order, we will contact you to arrange a place and date to hand it over at a market or fair in the Porto area.',
+    pickupChooseTitle: 'Where would you like to collect it?',
+    pickupChooseNote: 'Choose the market where you will collect your order. We confirm everything by email once we approve it.',
+    pickupArrangeLabel: 'None of these dates work for me',
+    pickupArrangeDesc: 'We will arrange another day by email.',
+    pickupMarketLink: 'More info',
     estimateTitle: 'Shipping estimate:',
     estimateNote:
       'Based on the total weight ({weight}, packaging included). We confirm the final amount before payment.',
@@ -610,6 +634,8 @@ const en: Dictionary = {
     unpricedTitle: 'Shipping to be quoted:',
     unpricedNote:
       "We don't have an automatic rate for this destination yet. We will work out the cost and email it to you before payment.",
+    notShippedTitle: "We don't ship here:",
+    notShippedNote: "We don't ship to the Balearic Islands, the Canary Islands, Ceuta or Melilla yet.",
     customsTitle: 'Customs:',
     customsNote:
       'This parcel crosses a customs border. Import taxes or fees may be charged on arrival, paid by you.',
@@ -644,6 +670,8 @@ const en: Dictionary = {
     couponUsedUp: 'This coupon has reached its usage limit.',
     couponMinimum: 'This coupon needs a minimum order of {min}.',
     selectShipping: 'Please choose a delivery method.',
+    selectMarket: 'Please choose where you would like to collect your order.',
+    marketError: 'The market you chose is no longer available. Please choose another.',
     genericError: 'Something went wrong. Please try again.',
     unavailableError: 'One of the pieces in your basket is no longer available. Remove it and try again.',
     addressError: 'The address is incomplete. Check the postcode and the required fields.',

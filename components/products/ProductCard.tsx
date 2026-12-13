@@ -10,7 +10,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { interpolate } from '@/lib/i18n/dictionaries'
 import type { Product, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
-import { isSoldOut, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
+import { isSoldOut, leadImage, productName, sortVariants, variantAvailable, variantImages } from '@/lib/products'
 
 interface ProductCardProps {
   product: Product
@@ -77,7 +77,8 @@ export function ProductCard({ product, surface = 'paper' }: ProductCardProps) {
   const { t, locale } = useT()
   const { addItem, removeItem, hasItem } = useWishlistStore()
   const mounted = useIsMounted()
-  const image = product.images[0] ?? null
+  // The product's first photograph, or a colour's when it has none of its own.
+  const image = leadImage(product)
   const name = productName(product, locale)
   const wished = mounted && hasItem(product.id)
   // Nothing left of it: still shown, greyed out, so the work stays visible.

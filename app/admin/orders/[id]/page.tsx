@@ -3,12 +3,15 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { OrderActions } from './OrderActions'
+import { PendingItemActions } from './PendingItemActions'
+import { itemChangesFrom, pieceName } from '@/lib/order-changes'
 import { estimateShipping, formatWeight, ratesForZone, DEFAULT_PACKAGING_WEIGHT_G } from '@/lib/shipping'
 import { zoneFor, zoneName } from '@/lib/shipping-zones'
 import { statusLabel, STATUS_COLORS, shippingMethodLabel, paymentDeadline, paymentExpired } from '@/lib/orders'
 import type { OrderStatus, OrderItem, ShippingRate } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { addressLine } from '@/lib/address'
+import { isArranged, marketLink, marketWhen, pickupChoiceFrom } from '@/lib/market-days'
 
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +28,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
   const status = order.status as OrderStatus
   const items = (order.items ?? []) as OrderItem[]
+  // Pieces she took off or swapped before approving.
+  const changes = itemChangesFrom(order.item_changes)
+  const pending = status === 'pending_approval'
+  // The market a hand-delivered order is collected at, chosen in the checkout.
+  const pickup = order.address === '-' ? pickupChoiceFrom(order.pickup_market) : null
+  const pickupLink = pickup && !isArranged(pickup) ? marketLink(pickup) : null
   const isPaid = status === 'paid' || status === 'processing' || status === 'sent' || status === 'returned'
 
   // When each step happened. The later dates only exist once the
@@ -224,10 +233,34 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <span className="text-[#0D0D0D] font-mono break-all">{order.tracking_number}</span>
             </>
           )}
-          <span className="text-gray-600">Morada</span>
-          <span className="text-[#0D0D0D]">
-            {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}
-          </span>
+          {pickup ? (
+            <>
+              <span className="text-gray-600">Levantamento</span>
+              {isArranged(pickup) ? (
+                <span className="text-[#0D0D0D]">A combinar por email: nenhuma das datas dava jeito ao cliente</span>
+              ) : (
+                <span className="text-[#0D0D0D]">
+                  {pickupLink ? (
+                    <a href={pickupLink} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2 hover:text-gray-500">
+                      {pickup.name}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{pickup.name}</span>
+                  )}
+                  <span className="block text-gray-600">
+                    {[marketWhen(pickup, 'pt'), pickup.place].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="text-gray-600">Morada</span>
+              <span className="text-[#0D0D0D]">
+                {order.address !== '-' ? addressLine(order) : 'Entrega em mãos (Porto)'}
+              </span>
+            </>
+          )}
           {order.notes && (
             <>
               <span className="text-gray-600">Notas</span>
@@ -239,23 +272,39 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
 
       {/* Order items */}
       <div className="bg-white border border-gray-200 rounded-sm p-5">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-4">Artigos</p>
-        <div className="space-y-3">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-1">Artigos</p>
+        {pending && (
+          <p className="text-[13px] text-gray-600 mb-4">
+            Se uma peça já não estiver disponível, fala com o cliente e tira-a ou troca-a antes de aprovar.
+          </p>
+        )}
+        <div className={`space-y-3 ${pending ? '' : 'mt-3'}`}>
           {items.map((item) => (
-            <div key={item.id} className="flex gap-4 items-center py-2 border-b border-gray-50 last:border-0">
-              <div className="relative w-12 h-14 bg-gray-100 flex-shrink-0 overflow-hidden rounded-sm">
-                {item.image && (
-                  <Image src={item.image} alt={item.product_name} fill className="object-cover" />
-                )}
+            <div key={item.id} className="py-2 border-b border-gray-50 last:border-0">
+              <div className="flex gap-4 items-center">
+                <div className="relative w-12 h-14 bg-gray-100 flex-shrink-0 overflow-hidden rounded-sm">
+                  {item.image && (
+                    <Image src={item.image} alt={item.product_name} fill className="object-cover" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm text-[#0D0D0D] font-medium">{item.product_name}</p>
+                  {item.variant_value && (
+                    <p className="text-[13px] text-gray-600 mt-0.5">{item.variant_label}: {item.variant_value}</p>
+                  )}
+                  <p className="text-[13px] text-gray-600 mt-0.5">×{item.quantity}</p>
+                </div>
+                <p className="text-sm text-[#0D0D0D] font-semibold">{formatPrice(Number(item.price) * item.quantity)}</p>
               </div>
-              <div className="flex-1">
-                <p className="text-sm text-[#0D0D0D] font-medium">{item.product_name}</p>
-                {item.variant_value && (
-                  <p className="text-[13px] text-gray-600 mt-0.5">{item.variant_label}: {item.variant_value}</p>
-                )}
-                <p className="text-[13px] text-gray-600 mt-0.5">×{item.quantity}</p>
-              </div>
-              <p className="text-sm text-[#0D0D0D] font-semibold">{formatPrice(Number(item.price) * item.quantity)}</p>
+              {pending && (
+                <PendingItemActions
+                  orderId={order.id}
+                  itemId={item.id}
+                  name={pieceName(item)}
+                  only={items.length === 1}
+                  inOrder={items.map((i) => i.variant_id ?? i.product_id).filter((x): x is string => !!x)}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -278,6 +327,30 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <span className="text-xl font-bold text-[#0D0D0D]">{formatPrice(order.total)}</span>
           </div>
         </div>
+        {changes.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-600 mb-2">Alterações ao pedido</p>
+            <ul className="space-y-1.5 text-[13px] text-gray-700">
+              {changes.map((c) => (
+                <li key={c.at + pieceName(c.item)}>
+                  {c.kind === 'removed' ? (
+                    <>
+                      Tirada: <span className="text-[#0D0D0D] font-medium">{pieceName(c.item)}</span>
+                    </>
+                  ) : (
+                    <>
+                      Trocada: {pieceName(c.item)} por{' '}
+                      <span className="text-[#0D0D0D] font-medium">{pieceName(c.by)}</span> ({formatPrice(c.by.price)})
+                    </>
+                  )}
+                  {c.restocked ? ', voltou à venda' : ''}
+                  <span className="text-gray-500"> · {when(c.at)}</span>
+                </li>
+              ))}
+            </ul>
+            {pending && <p className="text-xs text-gray-500 mt-2">O cliente vê estas alterações no email de aprovação.</p>}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -31,6 +31,9 @@ export const COUNTRY_CODES = [
   'UA', 'UG', 'US', 'UY', 'UZ',
   'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU',
   'WF', 'WS',
+  // Kosovo has no ISO code of its own: XK is the one in common use, and Intl
+  // names it.
+  'XK',
   'YE', 'YT',
   'ZA', 'ZM', 'ZW',
 ] as const

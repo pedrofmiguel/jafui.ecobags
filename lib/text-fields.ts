@@ -70,6 +70,8 @@ export const PLACEHOLDERS: Record<string, string> = {
   morada: 'a morada, em Termos e condições → Dados da loja',
   email: 'o email da loja (Redes sociais e email)',
   horas: `as ${PAYMENT_WINDOW_HOURS} horas que o cliente tem para pagar`,
+  peca: 'a peça que saiu do pedido',
+  nova: 'a peça que entrou no lugar dela',
 }
 
 /** The labels every email box shares. */
@@ -168,6 +170,16 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.backToShop', label: 'Link para voltar à Loja' },
       { key: 'product.addToCart', label: 'Botão de pôr no cesto' },
       { key: 'product.inCart', label: 'O mesmo botão, quando a peça já está no cesto' },
+      {
+        key: 'product.chooseColour',
+        label: 'Por cima das cores, enquanto o cliente ainda não escolheu nenhuma',
+        help: 'A página abre sem nenhuma cor escolhida, só com as fotografias gerais da peça. Esta frase fica a vermelho se o cliente carregar no botão do cesto antes de escolher.',
+      },
+      {
+        key: 'product.chooseOption',
+        label: 'O mesmo, quando as opções não são cores (números, tecidos)',
+        help: 'Só aparece, a vermelho e por baixo das opções, se o cliente carregar no botão do cesto antes de escolher.',
+      },
       {
         key: 'product.soldOut',
         label: 'Peça esgotada',
@@ -286,7 +298,11 @@ export const TEXT_GROUPS: TextGroup[] = [
       ...inPart(
         { title: 'Notas sobre o envio', hint: 'As notas que aparecem por baixo das opções de envio, conforme o caso. Cada uma tem um título e um texto.' },
         [
-          { key: 'checkout.pickupNoteTitle', label: 'Entrega em mãos: título' },
+          {
+            key: 'checkout.pickupNoteTitle',
+            label: 'Entrega em mãos: título',
+            help: 'Só aparece quando não tens mercados por vir em Localizações. Com mercados, aparece a escolha do mercado (a parte a seguir).',
+          },
           { key: 'checkout.pickupNote', label: 'Entrega em mãos: texto' },
           { key: 'checkout.estimateTitle', label: 'Preço do envio estimado: título' },
           { key: 'checkout.estimateNote', label: 'Preço do envio estimado: texto' },
@@ -294,12 +310,31 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'checkout.overweightNote', label: 'Encomenda pesada demais para o preço automático: texto' },
           { key: 'checkout.unpricedTitle', label: 'País sem preço automático: título' },
           { key: 'checkout.unpricedNote', label: 'País sem preço automático: texto' },
+          {
+            key: 'checkout.notShippedTitle',
+            label: 'Destino para onde não enviamos: título',
+            help: 'Aparece quando o código postal é das Baleares, das Canárias, de Ceuta ou de Melilla.',
+          },
+          { key: 'checkout.notShippedNote', label: 'Destino para onde não enviamos: texto' },
           { key: 'checkout.customsTitle', label: 'Alfândega: título' },
           {
             key: 'checkout.customsNote',
             label: 'Alfândega: texto',
-            help: 'Aparece nos envios para fora da União Europeia e para as Canárias, Ceuta e Melilla.',
+            help: 'Aparece nos envios para fora da União Europeia.',
           },
+        ]
+      ),
+      ...inPart(
+        {
+          title: 'Escolha do mercado',
+          hint: 'Na entrega em mãos, quando tens mercados por vir em Localizações: o cliente escolhe em qual levanta a encomenda.',
+        },
+        [
+          { key: 'checkout.pickupChooseTitle', label: 'Título por cima dos mercados' },
+          { key: 'checkout.pickupChooseNote', label: 'Texto por baixo do título' },
+          { key: 'checkout.pickupArrangeLabel', label: 'Última opção, quando nenhum mercado dá jeito' },
+          { key: 'checkout.pickupArrangeDesc', label: 'Por baixo da última opção' },
+          { key: 'checkout.pickupMarketLink', label: 'Link ao lado de um mercado que tem link' },
         ]
       ),
       ...inPart({ title: 'Morada', hint: 'O título desta parte e o nome escrito por cima de cada caixa da morada.' }, [
@@ -376,6 +411,8 @@ export const TEXT_GROUPS: TextGroup[] = [
       ]),
       ...inPart({ title: 'Avisos de erro', hint: 'O que aparece quando o pedido não pode seguir.' }, [
         { key: 'checkout.selectShipping', label: 'Falta escolher o envio' },
+        { key: 'checkout.selectMarket', label: 'Falta escolher o mercado (entrega em mãos)' },
+        { key: 'checkout.marketError', label: 'O mercado escolhido já passou ou saiu da lista entretanto' },
         { key: 'checkout.unavailableError', label: 'Uma das peças já não está disponível' },
         { key: 'checkout.addressError', label: 'A morada não está completa' },
         { key: 'checkout.genericError', label: 'Erro inesperado' },
@@ -659,7 +696,7 @@ export const TEXT_GROUPS: TextGroup[] = [
     scope: 'email',
     fields: [
       ...inPart({ title: 'Em todos os emails: topo e fundo' }, [
-        { key: 'email.brand', label: 'Nome da marca, na faixa escura do topo' },
+        { key: 'email.brand', label: 'Nome da marca (aparece no lugar do logótipo quando o email não mostra imagens)' },
         { key: 'email.orderNumber', label: 'Número do pedido, por baixo do título' },
         { key: 'email.greeting', label: 'Cumprimento ao cliente («Olá …»)' },
         { key: 'email.footer', label: 'Frase no fundo do email' },
@@ -679,6 +716,16 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'email.total', label: 'Linha do total' },
         ]
       ),
+      ...inPart(
+        {
+          title: 'Em todos os emails: entrega em mãos',
+          hint: 'Nas encomendas de entrega em mãos, os emails mostram por baixo da mensagem o mercado que o cliente escolheu no checkout (o que tens em Localizações).',
+        },
+        [
+          { key: 'email.pickupPlace', label: 'Título por cima do mercado' },
+          { key: 'email.pickupArranged', label: 'Em vez do mercado, quando nenhuma das datas dava jeito ao cliente' },
+        ]
+      ),
       ...inPart({ title: '1. Pedido recebido', hint: 'Sai quando o cliente faz o pedido.' }, [
         { key: 'email.pendingSubject', label: EMAIL_SUBJECT },
         { key: 'email.pendingTitle', label: EMAIL_TITLE },
@@ -692,6 +739,13 @@ export const TEXT_GROUPS: TextGroup[] = [
         { key: 'email.approvedButton', label: 'Botão de pagar' },
         { key: 'email.approvedMethods', label: 'Frase por baixo do botão (as formas de pagamento)' },
         { key: 'email.approvedFallback', label: 'Frase antes do link de pagamento (para quando o botão não funciona)' },
+        {
+          key: 'email.changesTitle',
+          label: 'Título das alterações ao pedido',
+          help: 'Só aparece quando tiras ou trocas peças de uma encomenda antes de a aprovares: uma frase por peça, por baixo da mensagem.',
+        },
+        { key: 'email.changeRemoved', label: 'Frase de uma peça que tiraste do pedido' },
+        { key: 'email.changeReplaced', label: 'Frase de uma peça que trocaste por outra' },
       ]),
       ...inPart(
         {

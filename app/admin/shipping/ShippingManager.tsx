@@ -10,8 +10,10 @@ import { toast } from 'sonner'
 import { X, Plus } from 'lucide-react'
 import { rateForWeight, ratesForZone, formatWeight } from '@/lib/shipping'
 import {
+  NOT_SHIPPED_TEXT,
   SHIPPING_ZONES,
   ZONE_POSTCODES,
+  shipsTo,
   zoneCountries,
   zoneFor,
   zoneName,
@@ -32,7 +34,7 @@ interface Props {
 const byWeight = (a: ShippingRate, b: ShippingRate) => a.max_weight_g - b.max_weight_g
 
 /** Countries in no zone: the checkout shows "a orçamentar" for them. */
-const UNZONED = COUNTRY_CODES.filter((c) => zoneFor(c) === null)
+const UNZONED = COUNTRY_CODES.filter((c) => zoneFor(c) === null && shipsTo(c))
 
 /** A zone's destinations, by name, for people. */
 function destinations(zone: ZoneKey): string {
@@ -467,6 +469,13 @@ export function ShippingManager({
               entra ao aprovar.
             </span>
           </div>
+          <div className="px-4 py-2.5 bg-white">
+            <span className="block text-sm text-[#0D0D0D]">Não enviamos</span>
+            <span className="block text-[12px] text-gray-600 leading-relaxed">
+              {NOT_SHIPPED_TEXT}: não estão nas folhas da BOU de 13 Dez 2026. O checkout não os
+              aceita.
+            </span>
+          </div>
         </div>
       </section>
 
@@ -710,7 +719,9 @@ export function ShippingManager({
             <div className="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div>
                 <p className={labelClass}>Zona</p>
-                <p className="text-sm text-[#0D0D0D] mt-1">{simZone ? zoneName(simZone) : 'Sem zona'}</p>
+                <p className="text-sm text-[#0D0D0D] mt-1">
+                  {simZone ? zoneName(simZone) : shipsTo(simCountry, simPostcode) ? 'Sem zona' : 'Não enviamos'}
+                </p>
               </div>
               <div>
                 <p className={labelClass}>Peso total</p>
@@ -735,9 +746,11 @@ export function ShippingManager({
                   </p>
                 ) : (
                   <p className="text-xs text-amber-700 mt-1 leading-snug">
-                    {simZoneRates.length === 0
-                      ? 'Sem tarifas para este destino: orçamentado à mão.'
-                      : 'Acima das tarifas: a calcular manualmente.'}
+                    {!shipsTo(simCountry, simPostcode)
+                      ? 'Não enviamos para este destino.'
+                      : simZoneRates.length === 0
+                        ? 'Sem tarifas para este destino: orçamentado à mão.'
+                        : 'Acima das tarifas: a calcular manualmente.'}
                   </p>
                 )}
               </div>

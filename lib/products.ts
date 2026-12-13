@@ -64,13 +64,42 @@ export function sortVariants<T extends { value: string }>(variants: readonly T[]
   )
 }
 
-/** The gallery to show for a product, swapping in the variant's when it has one. */
+/**
+ * The product's general photographs: its own, less any picked for one of its
+ * options. The same whichever option is chosen (a piece worn, the whole
+ * range together).
+ */
+export function generalImages(product: Pick<Product, 'images' | 'variants'>): string[] {
+  const used = new Set((product.variants ?? []).flatMap(variantImages))
+  return product.images.filter((src) => !used.has(src))
+}
+
+/**
+ * The gallery to show for a product: with an option that has photographs of
+ * its own, the general ones first, then the option's (client, 9 Dec 2026:
+ * the general photo disappeared once a colour had photos, as the option's
+ * used to replace the product's). Options without photos of their own share
+ * the product's, as before.
+ *
+ * With no option chosen yet, the general ones only: no colour's photographs
+ * before the customer picks one (client, 13 Dec 2026: a colour nobody chose
+ * confused people). All the product's when every one of them belongs to an
+ * option, so the page is never blank.
+ */
 export function galleryFor(
   product: Product,
   variant: ProductVariant | null
 ): string[] {
-  const own = variant ? variantImages(variant) : []
-  return own.length ? own : product.images
+  const general = generalImages(product)
+  if (!variant) return general.length ? general : product.images
+  const own = variantImages(variant)
+  if (!own.length) return product.images
+  return [...general, ...own.filter((src) => !general.includes(src))]
+}
+
+/** A product's first photograph: its own, or else its first option's, so a card is never blank while there is one. */
+export function leadImage(product: Pick<Product, 'images' | 'variants'>): string | null {
+  return product.images[0] ?? sortVariants(product.variants ?? []).map((v) => variantImages(v)[0]).find(Boolean) ?? null
 }
 
 /**
