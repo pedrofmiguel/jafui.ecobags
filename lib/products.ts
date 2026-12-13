@@ -80,14 +80,20 @@ export function generalImages(product: Pick<Product, 'images' | 'variants'>): st
  * the general photo disappeared once a colour had photos, as the option's
  * used to replace the product's). Options without photos of their own share
  * the product's, as before.
+ *
+ * With no option chosen yet, the general ones only: no colour's photographs
+ * before the customer picks one (client, 13 Dec 2026: a colour nobody chose
+ * confused people). All the product's when every one of them belongs to an
+ * option, so the page is never blank.
  */
 export function galleryFor(
   product: Product,
   variant: ProductVariant | null
 ): string[] {
-  const own = variant ? variantImages(variant) : []
-  if (!own.length) return product.images
   const general = generalImages(product)
+  if (!variant) return general.length ? general : product.images
+  const own = variantImages(variant)
+  if (!own.length) return product.images
   return [...general, ...own.filter((src) => !general.includes(src))]
 }
 

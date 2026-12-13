@@ -171,6 +171,16 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'product.addToCart', label: 'Botão de pôr no cesto' },
       { key: 'product.inCart', label: 'O mesmo botão, quando a peça já está no cesto' },
       {
+        key: 'product.chooseColour',
+        label: 'Por cima das cores, enquanto o cliente ainda não escolheu nenhuma',
+        help: 'A página abre sem nenhuma cor escolhida, só com as fotografias gerais da peça. Esta frase fica a vermelho se o cliente carregar no botão do cesto antes de escolher.',
+      },
+      {
+        key: 'product.chooseOption',
+        label: 'O mesmo, quando as opções não são cores (números, tecidos)',
+        help: 'Só aparece, a vermelho e por baixo das opções, se o cliente carregar no botão do cesto antes de escolher.',
+      },
+      {
         key: 'product.soldOut',
         label: 'Peça esgotada',
         help: 'Aparece sobre a fotografia, a cinzento, quando já não há stock da peça (na Loja e na página dela), e no lugar do botão do cesto.',

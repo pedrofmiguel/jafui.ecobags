@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCartStore, pieceKey } from '@/lib/stores/cart'
 import { useCartDrawer } from '@/lib/stores/ui'
 import { useWishlistStore } from '@/lib/stores/wishlist'
@@ -50,26 +50,28 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
   const description = productDescription(product, locale)
   // In a natural order (1, 2 … 10), whatever order the database returned.
   const variants = sortVariants(product.variants ?? [])
-  // Opens on the variant asked for, or else on a variant that can still be
-  // bought. A sold-out one is never chosen for her, or it could go in the
-  // cart; the first is shown only when every one is gone, and then nothing
-  // can be added.
-  const firstVariant =
-    variants.find((v) => v.id === openOn && variantAvailable(v)) ??
-    variants.find(variantAvailable) ??
-    variants[0] ??
-    null
+  // No option is chosen for the customer: the page opens on the general
+  // photographs, and a colour's own show once she picks it (client, 13 Dec
+  // 2026: a colour nobody had chosen, its photos already in the gallery,
+  // confused people). It used to open on the first that could be bought.
+  // Arriving from a colour's dot on a card is a choice made, if it can still
+  // be bought.
+  const firstVariant = variants.find((v) => v.id === openOn && variantAvailable(v)) ?? null
   const fallback = leadImage(product)
   const soldOut = isSoldOut(product)
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(firstVariant)
-  // The page opens on the general photograph, first in the gallery; arriving
-  // from one colour's dot on a card, on that colour's own.
+  // The general photograph, first in the gallery; a colour arrived at from
+  // its dot, on its own.
   const [activeImage, setActiveImage] = useState<string | null>(
-    (firstVariant && firstVariant.id === openOn ? variantImages(firstVariant)[0] : undefined) ??
+    (firstVariant ? variantImages(firstVariant)[0] : undefined) ??
       galleryFor(product, firstVariant)[0] ??
       fallback
   )
+  // "Adicionar ao cesto" pressed before any option was chosen: "Escolhe uma
+  // cor" turns red until one is.
+  const [mustChoose, setMustChoose] = useState(false)
+  const optionsRef = useRef<HTMLDivElement>(null)
   // Which photograph is open large, or null when none is.
   const [viewing, setViewing] = useState<number | null>(null)
   // Option groups opened past PHONE_MAX_OPTIONS on a phone, by type.
@@ -88,8 +90,8 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
   const inCartStored = useCartStore((s) => s.items.some((i) => pieceKey(i) === piece))
   const inCart = mounted && inCartStored
 
-  // The strip is whatever gallery is in play: the chosen variant's own
-  // photographs when it has them, the product's otherwise.
+  // The strip is whatever gallery is in play: the general photographs, and
+  // the chosen variant's own once there is one (galleryFor).
   const gallery = galleryFor(product, selectedVariant)
   // What the page and the large view page through: the gallery, or the one
   // photograph on show when the gallery is empty.
@@ -105,6 +107,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
 
   function handleVariantChange(v: ProductVariant, end: 'first' | 'last' = 'first') {
     setSelectedVariant(v)
+    setMustChoose(false)
     // An option with photos of its own shows its first (its last when
     // stepped back into), past the general ones at the head of the gallery,
     // so choosing a colour shows that colour. Options that share the
@@ -141,6 +144,15 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
       return
     }
     if (soldOut || (selectedVariant && !variantAvailable(selectedVariant))) return
+    // Nothing is chosen for her (see firstVariant): she picks the piece first.
+    // The first option she can pick takes the focus, which brings the
+    // options back into view on a phone, where they sit above the button.
+    if (variants.length > 0 && !selectedVariant) {
+      setMustChoose(true)
+      const options = optionsRef.current?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]:not([disabled])')
+      Array.from(options ?? []).find((b) => b.offsetParent !== null)?.focus()
+      return
+    }
     const price = product.price + (selectedVariant?.price_modifier ?? 0)
     addToCart({
       product_id: product.id,
@@ -243,7 +255,7 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
             )}
 
             {Object.keys(byType).length > 0 && (
-              <div className="mt-7 space-y-6">
+              <div ref={optionsRef} className="mt-7 space-y-6">
                 {Object.entries(byType).map(([type, items]) => {
                   // Swatches only where the options actually carry colours; a
                   // group of sizes would otherwise be a row of identical dots.
@@ -269,11 +281,21 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                           above the row. Options that are words (a number, a
                           fabric) already say which is chosen by its underline,
                           and naming it again above only repeated it. */}
-                      {asSwatches && (
-                        <p className="text-[15px] text-ink mb-1.5">
-                          {chosen?.value ?? items[0]?.label ?? type}
-                        </p>
-                      )}
+                      {/* Before any is chosen, the same line asks for one, in
+                          red once "Adicionar ao cesto" was pressed first
+                          (mustChoose; a new element, so it is announced). */}
+                      {asSwatches &&
+                        (chosen || selectedVariant ? (
+                          <p className="text-[15px] text-ink mb-1.5">
+                            {chosen?.value ?? items[0]?.label ?? type}
+                          </p>
+                        ) : mustChoose ? (
+                          <p key="must" role="alert" className="text-[15px] text-[#B3261E] mb-1.5">
+                            {t.product.chooseColour}
+                          </p>
+                        ) : (
+                          <p className="text-[15px] text-ink-muted mb-1.5">{t.product.chooseColour}</p>
+                        ))}
 
                       {/* Every option is at least 44px square to the finger,
                           the size a tap can be trusted to land on. The dots
@@ -386,6 +408,15 @@ export function ProductInteractive({ product, openOn }: ProductInteractiveProps)
                     </div>
                   )
                 })}
+
+                {/* Options that are words (a number, a fabric) have no line
+                    above them: after "Adicionar ao cesto" with none chosen,
+                    it is said under them. Colours say it above (asSwatches). */}
+                {mustChoose && !selectedVariant && !variants.some((v) => v.color) && (
+                  <p role="alert" className="-mt-3 text-[13px] text-[#B3261E]">
+                    {t.product.chooseOption}
+                  </p>
+                )}
               </div>
             )}
 

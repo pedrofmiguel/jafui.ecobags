@@ -88,6 +88,10 @@ const pt = {
     /* Heard by screen readers, and shown on hover, on the photo arrows once they move on to another colour or option. */
     prevOption: 'Anterior: {name}',
     nextOption: 'Seguinte: {name}',
+    /* Over the colours until one is chosen; in red after "Adicionar ao cesto" is pressed first. */
+    chooseColour: 'Escolhe uma cor',
+    /* Under options that are not colours, after "Adicionar ao cesto" is pressed before one is chosen. */
+    chooseOption: 'Escolhe uma opção',
   },
   wishlist: {
     savedLabel: 'Itens guardados',
@@ -517,6 +521,8 @@ const en: Dictionary = {
     fewerOptions: 'Show fewer',
     prevOption: 'Previous: {name}',
     nextOption: 'Next: {name}',
+    chooseColour: 'Choose a colour',
+    chooseOption: 'Choose an option',
   },
   wishlist: {
     savedLabel: 'Saved items',
