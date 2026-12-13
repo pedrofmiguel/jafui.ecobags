@@ -4,10 +4,13 @@
  * Spain, its postcode; the prices themselves are shipping_rates rows for
  * that zone, set in Admin → Envios.
  *
- * The zones follow BOU express's (CTT Expresso) table in force from
- * 1 Feb 2025, sending from Porto to a home address. Their prices were
- * seeded from it (BOU's price + 23% IVA, no fuel surcharge) by
- * supabase/migrations/2026-11-21-shipping-zones.sql.
+ * The zones follow BOU express's (CTT Expresso) price list as the client
+ * sent it on 13 Dec 2026, sending from mainland Portugal to a home address,
+ * which is the one to follow. Their prices are set from it by
+ * `npm run shipping:rates` (scripts/shipping-rates.ts): BOU's price + 23%
+ * IVA, no fuel surcharge. The two Spanish zones outside the mainland are not
+ * on it: they keep the prices of BOU's table from 1 Feb 2025 until she
+ * confirms them.
  *
  * A country in no zone has no automatic price: the checkout says the
  * shipping will be quoted, and the atelier sets it when approving. So does
@@ -26,11 +29,6 @@ export const SHIPPING_ZONES = [
   },
   { key: 'EUROPA_Z2', name: 'Europa, zona 2', service: 'Europa (EMS Economy), cerca de 4 dias' },
   { key: 'EUROPA_Z3', name: 'Europa, zona 3', service: 'Europa (EMS Economy), cerca de 4 dias' },
-  {
-    key: 'NORUEGA',
-    name: 'Noruega',
-    service: 'Europa, zona 3, com a taxa de alfândega da Noruega (19,76 € + IVA) incluída',
-  },
   { key: 'PREMIUM_Z2_3_4', name: 'Internacional, zonas 2 a 4', service: 'Internacional Premium' },
   { key: 'PREMIUM_Z5_6', name: 'Internacional, zonas 5 e 6', service: 'Internacional Premium' },
   { key: 'PREMIUM_Z9', name: 'Estados Unidos e Canadá', service: 'Internacional Premium, zona 9' },
@@ -47,14 +45,17 @@ export const HOME_ZONE: ZoneKey = 'PT_CONT'
  * The countries each zone takes as a whole. Portugal, Spain and Gibraltar
  * are decided in zoneFor(). From BOU's lists: a country on its Europa list
  * goes by Europa, which is cheaper than Premium; the rest by its Premium
- * zone.
+ * zone. Europe included: Andorra, Bulgaria, Croatia... are on the Premium
+ * list only.
+ *
+ * Norway is plain Europa zona 3, as on her list of 13 Dec 2026. It had a
+ * zone of its own until then, with a customs fee of 19,76 € on top.
  */
 const ZONE_COUNTRIES: Partial<Record<ZoneKey, readonly string[]>> = {
   EUROPA_Z2: ['AT', 'BE', 'CH', 'CZ', 'DE', 'FR', 'GB', 'GR', 'HU', 'IE', 'IS', 'IT', 'LT', 'LU', 'NL', 'SI', 'SK'],
-  EUROPA_Z3: ['DK', 'EE', 'FI', 'LV', 'MT', 'PL', 'SE'],
-  NORUEGA: ['NO'],
+  EUROPA_Z3: ['DK', 'EE', 'FI', 'LV', 'MT', 'NO', 'PL', 'SE'],
   PREMIUM_Z2_3_4: ['AD', 'MC', 'VA'],
-  PREMIUM_Z5_6: ['AL', 'BA', 'BG', 'CY', 'FO', 'GG', 'HR', 'JE', 'LI', 'ME', 'MK', 'RO', 'RS', 'SM'],
+  PREMIUM_Z5_6: ['AL', 'BA', 'BG', 'CY', 'FO', 'GG', 'GL', 'HR', 'JE', 'LI', 'ME', 'MK', 'RO', 'RS', 'SM', 'XK'],
   PREMIUM_Z9: ['CA', 'US'],
   PREMIUM_Z7_15: [
     'AE', 'AG', 'AI', 'AM', 'AO', 'AR', 'AU', 'AW', 'AZ', 'BB', 'BD', 'BH', 'BL', 'BM', 'BO', 'BQ', 'BR', 'BS', 'BY',

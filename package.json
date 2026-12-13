@@ -12,6 +12,7 @@
     "photos:recompress": "tsx scripts/recompress-photos.ts",
     "photos:cleanup": "tsx scripts/storage-cleanup.ts",
     "snapshot": "tsx scripts/snapshot-catalogue.ts",
+    "shipping:rates": "tsx scripts/shipping-rates.ts",
     "address-formats": "tsx scripts/fetch-address-formats.ts"
   },
   "dependencies": {
