@@ -14,11 +14,11 @@
  * islands, as before; the sheets also price a CTT pickup point.
  *
  * Every zone below ends up with exactly these brackets: prices brought in
- * line, missing ones added, others removed. Zones not below are left alone:
- * the Baleares and Canárias/Ceuta/Melilla/Gibraltar are not on her sheets,
- * so they keep their prices until she confirms them. Rows of a zone the code
- * no longer has (NORUEGA, which became Europa zona 3 on 13 Dec 2026) are
- * removed, so run this on prod only once that code is live there.
+ * line, missing ones added, others removed. Rows of a zone the code no longer
+ * has are removed, so run this on prod only once that code is live there: on
+ * 13 Dec 2026, NORUEGA (now Europa zona 3) and the Spanish islands' two
+ * zones, ES_BALEARES and ES_FORA_UE (Canárias, Ceuta, Melilla, Gibraltar),
+ * which are not on her sheets and are no longer shipped to.
  *
  * Take a snapshot first (npm run snapshot): it keeps shipping_rates.
  *

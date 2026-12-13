@@ -310,11 +310,17 @@ export const TEXT_GROUPS: TextGroup[] = [
           { key: 'checkout.overweightNote', label: 'Encomenda pesada demais para o preço automático: texto' },
           { key: 'checkout.unpricedTitle', label: 'País sem preço automático: título' },
           { key: 'checkout.unpricedNote', label: 'País sem preço automático: texto' },
+          {
+            key: 'checkout.notShippedTitle',
+            label: 'Destino para onde não enviamos: título',
+            help: 'Aparece quando o código postal é das Baleares, das Canárias, de Ceuta ou de Melilla.',
+          },
+          { key: 'checkout.notShippedNote', label: 'Destino para onde não enviamos: texto' },
           { key: 'checkout.customsTitle', label: 'Alfândega: título' },
           {
             key: 'checkout.customsNote',
             label: 'Alfândega: texto',
-            help: 'Aparece nos envios para fora da União Europeia e para as Canárias, Ceuta e Melilla.',
+            help: 'Aparece nos envios para fora da União Europeia.',
           },
         ]
       ),

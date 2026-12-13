@@ -10,6 +10,7 @@ import { isSoldOut, variantAvailable, variantImages } from '@/lib/products'
 import type { Coupon as CouponRow, ProductVariant } from '@/types'
 import { formatPrice } from '@/lib/format'
 import { isCountryCode } from '@/lib/countries'
+import { shipsTo } from '@/lib/shipping-zones'
 import { addressLine, checkAddress, regionLabel } from '@/lib/address'
 import { normaliseCopy } from '@/lib/copy'
 import {
@@ -73,10 +74,11 @@ export async function POST(req: NextRequest) {
     // A parcel needs somewhere to go: a country from the list (a code, "PT",
     // which shipping zones key on) and an address that has what that
     // country's addresses need, checked by the same rules as the checkout
-    // (lib/address.ts). It comes back as it is stored.
+    // (lib/address.ts). It comes back as it is stored. Nor where the shop
+    // does not send (lib/shipping-zones.ts), as the checkout says.
     if (shippingMethod === 'mail') {
       const checked = isCountryCode(customer.country) ? checkAddress(customer.country, customer) : null
-      if (!checked) {
+      if (!checked || !shipsTo(customer.country, checked.postal_code)) {
         return NextResponse.json({ error: 'Missing or invalid delivery address', code: 'address' }, { status: 400 })
       }
       Object.assign(customer, checked)

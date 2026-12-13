@@ -687,10 +687,10 @@ where not exists (select 1 from product_categories);
 -- BOU express (CTT Expresso), the price list the client sent on 13 Dec 2026,
 -- from mainland Portugal to a home address: BOU's price + 23% IVA, to the cent
 -- (npm run shipping:rates sets the same on a live database). The fuel
--- surcharge is NOT included. The Baleares and Canárias/Ceuta/Melilla/
--- Gibraltar are not on that list: BOU's table from 1 Feb 2025, until she
--- confirms them. Only a zone with no brackets yet gets them, so prices
--- tuned in the backoffice are never overwritten.
+-- surcharge is NOT included. The Baleares, Canárias, Ceuta, Melilla and
+-- Gibraltar are not on that list and are not shipped to. Only a zone with no
+-- brackets yet gets them, so prices tuned in the backoffice are never
+-- overwritten.
 insert into shipping_rates (zone, max_weight_g, price, sort_order)
 select v.zone, v.max_weight_g, v.price, v.sort_order
 from (values
@@ -718,18 +718,6 @@ from (values
   ('ES', 20000, 14.19, 5),
   ('ES', 25000, 17.12, 6),
   ('ES', 30000, 19.91, 7),
-  -- Ilhas Baleares: 48
-  ('ES_BALEARES', 1000, 13.23, 1),
-  ('ES_BALEARES', 5000, 25.25, 2),
-  ('ES_BALEARES', 10000, 44.03, 3),
-  ('ES_BALEARES', 15000, 58.42, 4),
-  ('ES_BALEARES', 20000, 75.89, 5),
-  -- Canárias, Ceuta, Melilla, Gibraltar: 48 + DUA (25,8489)
-  ('ES_FORA_UE', 1000, 45.02, 1),
-  ('ES_FORA_UE', 5000, 57.04, 2),
-  ('ES_FORA_UE', 10000, 75.82, 3),
-  ('ES_FORA_UE', 15000, 90.21, 4),
-  ('ES_FORA_UE', 20000, 107.69, 5),
   -- Europa (EMS Economy), zona 2
   ('EUROPA_Z2', 1000, 13.46, 1),
   ('EUROPA_Z2', 2000, 14.43, 2),

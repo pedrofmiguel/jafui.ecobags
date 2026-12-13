@@ -6,7 +6,7 @@ import { useIsMounted } from '@/lib/hooks/useIsMounted'
 import { OpeningSaved } from '@/components/ui/OpeningSaved'
 import { countryOptions, HOME_COUNTRY } from '@/lib/countries'
 import { addressFormat, normalizePostcode, postcodeFits } from '@/lib/address'
-import { crossesCustoms, zoneFor } from '@/lib/shipping-zones'
+import { crossesCustoms, shipsTo, zoneFor } from '@/lib/shipping-zones'
 import { createClient } from '@/lib/supabase/client'
 import {
   estimateShipping,
@@ -48,7 +48,8 @@ export default function CheckoutPage() {
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null)
   // A code ("PT"), not a name: see lib/countries.ts. Portugal to begin with.
   const [country, setCountry] = useState<string>(HOME_COUNTRY)
-  const countries = useMemo(() => countryOptions(locale), [locale])
+  // Only where the shop sends: Gibraltar is not on the list (lib/shipping-zones.ts).
+  const countries = useMemo(() => countryOptions(locale).filter((c) => shipsTo(c.code)), [locale])
   const isHome = country === HOME_COUNTRY
   // Which address fields the country has, their names and formats.
   const addr = useMemo(() => addressFormat(country), [country])
@@ -122,7 +123,8 @@ export default function CheckoutPage() {
   }, [productIdKey])
 
   // The postcode's own message when it does not fit the country's format,
-  // shown by the browser on submit like any other field's.
+  // or is somewhere the shop does not send (the Spanish islands, Ceuta,
+  // Melilla), shown by the browser on submit like any other field's.
   useEffect(() => {
     const input = postcodeRef.current
     if (!input) return
@@ -130,7 +132,7 @@ export default function CheckoutPage() {
     const message = isHome
       ? t.checkout.postalCodeFormat
       : interpolate(t.checkout.postalCodeExample, { example: addr.postcodeExample ?? '' })
-    input.setCustomValidity(fits ? '' : message)
+    input.setCustomValidity(!fits ? message : !shipsTo(country, postcode) ? t.checkout.notShippedNote : '')
   }, [postcode, country, isHome, addr.postcodeExample, t, shippingMethod])
 
   // A postcode or state from another country never fits the new one, and
@@ -145,7 +147,8 @@ export default function CheckoutPage() {
   // The destination's price list (lib/shipping-zones.ts): by country, and by
   // postcode in Portugal and Spain, mainland until one is typed.
   const zone = zoneFor(country, postcode)
-  const customs = crossesCustoms(country, postcode)
+  const served = shipsTo(country, postcode)
+  const customs = crossesCustoms(country)
 
   // The database is the source of truth; the cart snapshot is only a fallback
   // for items added before this lookup resolves or if the fetch fails.
@@ -299,7 +302,9 @@ export default function CheckoutPage() {
           json.code === 'unavailable'
             ? t.checkout.unavailableError
             : json.code === 'address'
-              ? t.checkout.addressError
+              ? served
+                ? t.checkout.addressError
+                : t.checkout.notShippedNote
               : json.code === 'market'
                 ? t.checkout.marketError
                 : t.checkout.genericError
@@ -537,8 +542,13 @@ export default function CheckoutPage() {
 
             {shippingMethod === 'mail' && (
               <div className="mt-5 space-y-3 text-[13px] text-ink-muted leading-[1.6]">
-                <p>
-                  {estimate.unpriced && ratesLoaded ? (
+                <p role={served ? undefined : 'alert'}>
+                  {!served ? (
+                    <>
+                      <span className="text-[#B3261E]">{t.checkout.notShippedTitle}</span>{' '}
+                      {t.checkout.notShippedNote}
+                    </>
+                  ) : estimate.unpriced && ratesLoaded ? (
                     <>
                       <span className="text-ink">{t.checkout.unpricedTitle}</span>{' '}
                       {t.checkout.unpricedNote}

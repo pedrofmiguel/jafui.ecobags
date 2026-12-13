@@ -223,6 +223,8 @@ const pt = {
     unpricedTitle: 'Envio a orçamentar:',
     unpricedNote:
       'Ainda não temos uma tarifa automática para este destino. Calculamos o custo e enviamos-te por email antes do pagamento.',
+    notShippedTitle: 'Não enviamos para aqui:',
+    notShippedNote: 'Ainda não enviamos para as Ilhas Baleares, as Canárias, Ceuta e Melilla.',
     customsTitle: 'Alfândega:',
     customsNote:
       'Este envio passa uma fronteira aduaneira. No destino podem ser cobrados impostos ou taxas de importação, pagos por ti.',
@@ -632,6 +634,8 @@ const en: Dictionary = {
     unpricedTitle: 'Shipping to be quoted:',
     unpricedNote:
       "We don't have an automatic rate for this destination yet. We will work out the cost and email it to you before payment.",
+    notShippedTitle: "We don't ship here:",
+    notShippedNote: "We don't ship to the Balearic Islands, the Canary Islands, Ceuta or Melilla yet.",
     customsTitle: 'Customs:',
     customsNote:
       'This parcel crosses a customs border. Import taxes or fees may be charged on arrival, paid by you.',
